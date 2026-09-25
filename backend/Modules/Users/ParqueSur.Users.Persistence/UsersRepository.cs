@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using ParqueSur.Users.Contracts.Dtos;
+using ParqueSur.Users.Contracts.Repositories;
+using ParqueSur.Users.Domain.Entities;
+using ParqueSur.Users.Persistence.Exceptions;
+using ParqueSur.Users.Persistence.Extensions;
+
+namespace ParqueSur.Users.Persistence;
+
+internal class UsersRepository(
+	ILogger<UsersRepository> logger,
+	UserManager<User> userManager) : IUsersRepository
+{
+    public async Task<Guid> CreateUser(CreateUserRequest request, CancellationToken cancellationToken)
+    {
+		cancellationToken.ThrowIfCancellationRequested();
+
+		User newUser = User.Create(
+			request.FirstName,
+			request.LastName,
+			request.Address,
+			request.City,
+			request.BirthDate,
+			request.Email,
+			request.PhoneNumber);
+
+		var result = await userManager.CreateAsync(newUser, request.Password);
+		if (!result.Succeeded)
+		{
+			var errors = result.Errors.Select(e => e.Description).ToArray();
+			throw new UserCreationFailedException(errors);
+		}
+
+		logger.LogUserCreated(newUser.Id);
+		return newUser.Id;
+    }
+}

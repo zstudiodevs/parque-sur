@@ -1,0 +1,48 @@
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug*/
+[Rr]elease*/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
+
+# Test results
+TestResults/
+*.trx
+
+# ASP.NET and local settings
+*.publishsettings
+appsettings.local.json
+
+# Generated files
+GeneratedFiles/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Angular
+.angular/
+node_modules/
+dist/
+coverage/
+
+# Angular cache (latest versions)
+.angular/cache/
+.angular/*
+
+

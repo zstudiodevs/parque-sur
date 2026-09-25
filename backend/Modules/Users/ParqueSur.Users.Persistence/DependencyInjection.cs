@@ -1,0 +1,37 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Users.Contracts.Repositories;
+using ParqueSur.Users.Domain.Constants;
+using ParqueSur.Users.Domain.Entities;
+
+namespace ParqueSur.Users.Persistence;
+
+public static class DependencyInjection
+{
+    private const string ConnectionStringName = "DefaultConnection";
+    private const string Schema = "Users";
+
+    public static IServiceCollection AddUsersPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString(ConnectionStringName)
+            ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' not found.");
+
+        services.AddDbContext<UsersDbContext>(options =>
+            options.UseSqlServer(connectionString, sql =>
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema)));
+
+        services.AddIdentityCore<User>(options =>
+        {
+            options.User.RequireUniqueEmail = true;
+            options.Password.RequiredLength = UserConstants.PasswordMinLength;
+        })
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<UsersDbContext>();
+
+        services.AddScoped<IUsersRepository, UsersRepository>();
+
+        return services;
+    }
+}
