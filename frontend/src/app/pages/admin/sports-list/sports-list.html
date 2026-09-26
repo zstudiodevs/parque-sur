@@ -1,0 +1,66 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Deportes</h1>
+  </div>
+  <div class="header-actions reveal" style="--i: 2">
+    <button mat-flat-button type="button" (click)="createSport()">
+      <mat-icon>add</mat-icon>
+      Nuevo deporte
+    </button>
+  </div>
+</header>
+
+<div class="toolbar reveal" style="--i: 3">
+  <mat-slide-toggle [checked]="showInactive()" (change)="showInactive.set($event.checked)">
+    Mostrar inactivos
+  </mat-slide-toggle>
+</div>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (sports.isLoading() && !sports.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (list().length === 0) {
+  <div class="state surface">
+    <mat-icon>sports</mat-icon>
+    <p>Todavía no hay deportes{{ showInactive() ? '' : ' activos' }}. Crea el primero para cargar sus categorías y aranceles.</p>
+  </div>
+} @else {
+  <ul class="grid" [class.refreshing]="sports.isLoading()" aria-label="Deportes">
+    @for (sport of list(); track sport.id; let i = $index) {
+      <li class="reveal" [style.--i]="i + 4">
+        <a class="card surface" [routerLink]="[sport.id]" [class.inactive]="!sport.isActive">
+          <div class="card-title">
+            <h2>{{ sport.name }}</h2>
+            @if (!sport.isActive) {
+              <span class="badge">Inactivo</span>
+            }
+          </div>
+          <dl>
+            <div>
+              <dt>Categorías</dt>
+              <dd>{{ activeCategories(sport) }}</dd>
+            </div>
+            <div>
+              <dt>Arancel</dt>
+              <dd>
+                @if (sport.currentFee; as fee) {
+                  {{ formatMoney(fee.amount) }}
+                } @else {
+                  <span class="muted">Sin arancel</span>
+                }
+              </dd>
+            </div>
+          </dl>
+          <mat-icon class="chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+}

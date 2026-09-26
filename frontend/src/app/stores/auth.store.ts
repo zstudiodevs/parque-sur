@@ -1,5 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { AuthTokens } from '../types/auth.type';
+import { AuthTokens, ROLES } from '../types/auth.type';
 import { User } from '../types/user.type';
 
 const ACCESS_TOKEN_KEY = 'parquesur.accessToken';
@@ -20,6 +20,7 @@ export class AuthStore {
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => !!this._accessToken());
   readonly roles = computed(() => readRoles(this._accessToken()));
+  readonly isAdmin = computed(() => this.roles().includes(ROLES.admin));
 
   setTokens(tokens: Pick<AuthTokens, 'accessToken' | 'refreshToken'>): void {
     this._accessToken.set(tokens.accessToken);

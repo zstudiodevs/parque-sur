@@ -9,6 +9,31 @@ export const USER_LIMITS = {
   password: { min: 8, max: 100 },
 } as const;
 
+/** Límites espejo de `SportConstants`, `CategoryConstants` y `SportFeeConstants` (Sports.Domain/Constants). */
+export const SPORT_LIMITS = {
+  sportName: { min: 2, max: 50 },
+  categoryName: { min: 2, max: 50 },
+  age: { min: 0, max: 99 },
+  feeDecimals: 2,
+} as const;
+
+/** Edad deportiva máxima (inclusive) de una categoría mixta: a partir de ahí se separan por género. */
+export const MIXED_CATEGORY_MAX_AGE = 10;
+
+/**
+ * Límites espejo de Members.Domain/Constants (`PlanConstants`, `MembershipConstants`, `MemberConstants`).
+ * Los nombres de los menores usan los mismos límites que los de los usuarios.
+ */
+export const MEMBERSHIP_LIMITS = {
+  planName: { min: 2, max: 50 },
+  planDescription: { max: 250 },
+  rejectionReason: { max: 500 },
+  /** Los menores sin cuenta deben tener menos de esta edad al darse de alta. */
+  dependentMaxAge: 15,
+  /** Edad mínima del titular de un plan familiar. */
+  familyHolderMinAge: 18,
+} as const;
+
 /** Requisitos de contraseña por defecto de ASP.NET Identity, más la longitud mínima del backend. */
 export const PASSWORD_RULES = [
   { id: 'length', label: `${USER_LIMITS.password.min}+ caracteres`, test: (v: string) => v.length >= USER_LIMITS.password.min },

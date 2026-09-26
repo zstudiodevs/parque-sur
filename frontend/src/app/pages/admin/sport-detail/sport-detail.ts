@@ -1,0 +1,167 @@
+import { Component, computed, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { RouterLink } from '@angular/router';
+import { filter, Observable, switchMap } from 'rxjs';
+import { confirm } from '../../../components/confirm-dialog/confirm-dialog';
+import { SportsService } from '../../../services/sports.service';
+import { Category, CATEGORY_GENDER_OPTIONS, Sport, SportFee } from '../../../types/sport.type';
+import { toApiErrorMessage } from '../../../utils/api-errors';
+import { formatIsoDate } from '../../../utils/dates';
+import { formatMoney } from '../../../utils/money';
+import { describeAgeRange } from '../../../utils/sports';
+import { CategoryDialog, CategoryDialogData } from '../dialogs/category-dialog';
+import { FeeDialog, FeeDialogData } from '../dialogs/fee-dialog';
+import { SportDialog, SportDialogData } from '../dialogs/sport-dialog';
+import { FeeSection } from '../fee-section/fee-section';
+
+/** Administración de un deporte: nombre, estado, categorías y aranceles. */
+@Component({
+  selector: 'app-sport-detail',
+  imports: [
+    RouterLink,
+    FeeSection,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressSpinnerModule,
+  ],
+  templateUrl: './sport-detail.html',
+  styleUrls: ['../../page.scss', './sport-detail.scss'],
+})
+export class SportDetail {
+  private readonly sportsService = inject(SportsService);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+
+  /** Parámetro de ruta `:id` (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  protected readonly formatMoney = formatMoney;
+  protected readonly formatIsoDate = formatIsoDate;
+  protected readonly describeAgeRange = describeAgeRange;
+
+  protected readonly sport = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.sportsService.getSport(params),
+  });
+  protected readonly fees = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.sportsService.getFees(params),
+  });
+
+  protected readonly errorMessage = computed(() => {
+    const error = this.sport.error();
+    return error ? toApiErrorMessage(error) : null;
+  });
+
+  /** Categorías agrupadas por género, en el orden de CATEGORY_GENDER_OPTIONS; sin grupos vacíos. */
+  protected readonly categoryGroups = computed(() => {
+    const categories = this.sport.hasValue() ? this.sport.value().categories : [];
+    return CATEGORY_GENDER_OPTIONS.map((option) => ({
+      ...option,
+      categories: categories.filter((c) => c.gender === option.value),
+    })).filter((group) => group.categories.length > 0);
+  });
+
+  protected renameSport(sport: Sport): void {
+    this.dialog
+      .open<SportDialog, SportDialogData, Sport>(SportDialog, { data: { sport } })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (saved) this.sport.set(saved);
+      });
+  }
+
+  protected toggleSport(sport: Sport): void {
+    const activate = !sport.isActive;
+    const request = () => this.sportsService.setSportActive(sport.id, activate);
+    const confirmed$ = activate
+      ? request()
+      : confirm(this.dialog, {
+          title: `¿Desactivar ${sport.name}?`,
+          message: 'Dejará de ofrecerse para nuevas inscripciones. Sus categorías y aranceles se conservan y puedes reactivarlo cuando quieras.',
+          confirmLabel: 'Desactivar',
+          danger: true,
+        }).pipe(filter(Boolean), switchMap(request));
+
+    this.run(confirmed$, activate ? 'Deporte activado' : 'Deporte desactivado', (saved) =>
+      this.sport.set(saved),
+    );
+  }
+
+  protected openCategory(sport: Sport, category?: Category): void {
+    this.dialog
+      .open<CategoryDialog, CategoryDialogData, Category>(CategoryDialog, {
+        data: { sportId: sport.id, category },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.sport.reload();
+        this.snackBar.open(category ? 'Categoría guardada' : 'Categoría creada', undefined, { duration: 3000 });
+      });
+  }
+
+  protected toggleCategory(sport: Sport, category: Category): void {
+    const activate = !category.isActive;
+    this.run(
+      this.sportsService.setCategoryActive(sport.id, category.id, activate),
+      activate ? 'Categoría activada' : 'Categoría desactivada',
+      () => this.sport.reload(),
+    );
+  }
+
+  protected addFee(sport: Sport): void {
+    const latest = this.fees.hasValue() ? this.fees.value()[0] : undefined;
+    this.dialog
+      .open<FeeDialog, FeeDialogData, SportFee>(FeeDialog, {
+        data: {
+          title: 'Nuevo arancel',
+          amountHint: 'Se suma a la cuota social por practicar el deporte',
+          latestValidFrom: latest?.validFrom,
+          save: (request) => this.sportsService.addFee(sport.id, request),
+        },
+      })
+      .afterClosed()
+      .subscribe((fee) => {
+        if (!fee) return;
+        this.reloadFees();
+        this.snackBar.open('Arancel creado', undefined, { duration: 3000 });
+      });
+  }
+
+  protected removeFee(sport: Sport, fee: SportFee): void {
+    const removed$ = confirm(this.dialog, {
+      title: '¿Quitar el arancel programado?',
+      message: `Se quitará el arancel de ${formatMoney(fee.amount)} que iba a regir desde el ${formatIsoDate(fee.validFrom)}.`,
+      confirmLabel: 'Quitar',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.sportsService.removeFee(sport.id, fee.id)),
+    );
+    this.run(removed$, 'Arancel quitado', () => this.reloadFees());
+  }
+
+  /** Los aranceles cambian también el vigente que muestra el deporte. */
+  private reloadFees(): void {
+    this.fees.reload();
+    this.sport.reload();
+  }
+
+  private run<T>(action$: Observable<T>, successMessage: string, onSuccess: (value: T) => void): void {
+    action$.subscribe({
+      next: (value) => {
+        onSuccess(value);
+        this.snackBar.open(successMessage, undefined, { duration: 3000 });
+      },
+      error: (error) => this.snackBar.open(toApiErrorMessage(error), 'Cerrar', { duration: 6000 }),
+    });
+  }
+}

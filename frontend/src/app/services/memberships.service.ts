@@ -1,0 +1,114 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../environment/environment';
+import {
+  AddMinorRequest,
+  Membership,
+  MembershipSearch,
+  MembershipSummary,
+  PagedResult,
+} from '../types/membership.type';
+
+/**
+ * Comunicación con /api/Memberships. Los métodos `my*` son la autogestión del usuario sobre su propia afiliación
+ * (lo que pide queda pendiente); el resto es administración (Admin; lo que da de alta nace aprobado).
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class MembershipsService {
+  static readonly baseUrl = `${environment.apiUrl}/memberships`;
+
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = MembershipsService.baseUrl;
+  private readonly meUrl = `${MembershipsService.baseUrl}/me`;
+
+  // --- Autogestión -----------------------------------------------------------------------------
+
+  /** La afiliación viva del usuario o la última en la que fue titular. 404 (`NoMembership`) si nunca tuvo. */
+  getMine(): Observable<Membership> {
+    return this.http.get<Membership>(this.meUrl);
+  }
+
+  requestMembership(planId: string): Observable<Membership> {
+    return this.http.post<Membership>(this.meUrl, { planId });
+  }
+
+  withdrawMine(): Observable<Membership> {
+    return this.http.post<Membership>(`${this.meUrl}/withdraw`, null);
+  }
+
+  addMyMemberWithAccount(email: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.meUrl}/members/account`, { email });
+  }
+
+  addMyMinor(request: AddMinorRequest): Observable<Membership> {
+    return this.http.post<Membership>(`${this.meUrl}/members/minor`, request);
+  }
+
+  removeMyMember(memberId: string): Observable<Membership> {
+    return this.http.delete<Membership>(`${this.meUrl}/members/${memberId}`);
+  }
+
+  // --- Administración --------------------------------------------------------------------------
+
+  search(criteria: MembershipSearch = {}): Observable<PagedResult<MembershipSummary>> {
+    let params = new HttpParams()
+      .set('page', criteria.page ?? 1)
+      .set('pageSize', criteria.pageSize ?? 20);
+    if (criteria.status) params = params.set('status', criteria.status);
+    if (criteria.search?.trim()) params = params.set('search', criteria.search.trim());
+    return this.http.get<PagedResult<MembershipSummary>>(this.baseUrl, { params });
+  }
+
+  get(membershipId: string): Observable<Membership> {
+    return this.http.get<Membership>(`${this.baseUrl}/${membershipId}`);
+  }
+
+  /** Alta en ventanilla para el usuario con ese email: nace aprobada. */
+  create(email: string, planId: string): Observable<Membership> {
+    return this.http.post<Membership>(this.baseUrl, { email, planId });
+  }
+
+  /** Aprueba la solicitud y sus miembros pendientes; `planId` si se aprueba con otro plan. */
+  approve(membershipId: string, planId: string | null = null): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/approve`, { planId });
+  }
+
+  reject(membershipId: string, reason: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/reject`, { reason });
+  }
+
+  suspend(membershipId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/suspend`, null);
+  }
+
+  reactivate(membershipId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/reactivate`, null);
+  }
+
+  cancel(membershipId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/cancel`, null);
+  }
+
+  addMemberWithAccount(membershipId: string, email: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/account`, { email });
+  }
+
+  addMinor(membershipId: string, request: AddMinorRequest): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/minor`, request);
+  }
+
+  approveMember(membershipId: string, memberId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}/approve`, null);
+  }
+
+  rejectMember(membershipId: string, memberId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}/reject`, null);
+  }
+
+  removeMember(membershipId: string, memberId: string): Observable<Membership> {
+    return this.http.delete<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}`);
+  }
+}

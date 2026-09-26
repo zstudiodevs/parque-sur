@@ -1,0 +1,49 @@
+<h2 mat-dialog-title>{{ data.title }}</h2>
+<form (submit)="onSubmit($event)" novalidate>
+  <mat-dialog-content>
+    @if (error(); as message) {
+      <div class="alert" role="alert" animate.enter="enter-collapse">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Monto mensual</mat-label>
+      <span matTextPrefix>$&nbsp;</span>
+      <input matInput inputmode="decimal" autocomplete="off" [formField]="feeForm.amount" />
+      <mat-hint>{{ data.amountHint }}</mat-hint>
+      <mat-error>{{ feeForm.amount().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Vigente desde</mat-label>
+      <input
+        matInput
+        inputmode="numeric"
+        placeholder="dd/mm/aaaa"
+        [matDatepicker]="validFromPicker"
+        [min]="minDate"
+        [formField]="feeForm.validFrom"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="validFromPicker" />
+      <mat-datepicker #validFromPicker [touchUi]="isHandset()" />
+      @if (startsToday()) {
+        <mat-hint>Queda vigente desde ya y no se podrá quitar</mat-hint>
+      } @else if (latestLabel) {
+        <mat-hint>Después del {{ latestLabel }} (último cargado)</mat-hint>
+      }
+      <mat-error>{{ validFromError() }}</mat-error>
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+      }
+      Crear
+    </button>
+  </mat-dialog-actions>
+</form>

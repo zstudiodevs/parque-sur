@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Modules\Users\ParqueSur.Users.Application\ParqueSur.Users.Application.csproj" />
+    <ProjectReference Include="..\Modules\Sports\ParqueSur.Sports.Application\ParqueSur.Sports.Application.csproj" />
+    <ProjectReference Include="..\Modules\Members\ParqueSur.Members.Application\ParqueSur.Members.Application.csproj" />
   </ItemGroup>
 
 </Project>

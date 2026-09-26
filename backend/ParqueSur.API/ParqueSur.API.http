@@ -78,3 +78,235 @@ Content-Type: application/json
 }
 
 ###
+
+# ---------------------------------------------------------------------------------------------
+# Sports. Lectura: cualquier usuario con sesión. Escritura: rol Admin (sql/assign-roles.sql).
+# Copiar los Id de las respuestas.
+@SportId = <sportId>
+@CategoryId = <categoryId>
+@FeeId = <feeId>
+
+GET {{ParqueSur.API_HostAddress}}/api/Sports?includeInactive=true
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Sports
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Hockey"
+}
+
+###
+
+PUT {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Hockey"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/deactivate
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/activate
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# gender: Male | Female | Mixed (Mixed exige maxAge <= 10). Edades = edad al 31/12; null = sin límite
+POST {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/categories
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "1ra A",
+  "gender": "Female",
+  "minAge": 16,
+  "maxAge": null
+}
+
+###
+
+PUT {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/categories/{{CategoryId}}
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Mini",
+  "gender": "Mixed",
+  "minAge": 5,
+  "maxAge": 10
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/categories/{{CategoryId}}/deactivate
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/fees
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# validFrom debe ser posterior al último arancel del deporte
+POST {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/fees
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "amount": 15000,
+  "validFrom": "2026-10-01"
+}
+
+###
+
+# Solo aranceles que todavía no empezaron
+DELETE {{ParqueSur.API_HostAddress}}/api/Sports/{{SportId}}/fees/{{FeeId}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# ---------------------------------------------------------------------------------------------
+# Plans (tipos de socio). Listado público para cualquier usuario con sesión; el resto, Admin.
+@PlanId = <planId>
+
+GET {{ParqueSur.API_HostAddress}}/api/Plans
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Plans?includeAll=true
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# kind: Individual | Family (no se puede cambiar). isPublic=false: solo lo asigna un Admin
+POST {{ParqueSur.API_HostAddress}}/api/Plans
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "name": "Grupo familiar",
+  "kind": "Family",
+  "description": "Titular mayor de edad y su familia",
+  "isPublic": true
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Plans/{{PlanId}}/fees
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "amount": 35000,
+  "validFrom": "2026-10-01"
+}
+
+###
+
+# ---------------------------------------------------------------------------------------------
+# Memberships: autogestión (me) y administración (Admin).
+@MembershipId = <membershipId>
+@MemberId = <memberId>
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/me
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/me
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "planId": "{{PlanId}}"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/me/members/account
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "email": "otro@example.com"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/me/members/minor
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "Tomas",
+  "lastName": "Doe",
+  "birthDate": "2017-03-10",
+  "gender": "Male"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/me/withdraw
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships?status=Pending&search=doe&page=1&pageSize=20
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# Alta en ventanilla: nace aprobada
+POST {{ParqueSur.API_HostAddress}}/api/Memberships
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "planId": "{{PlanId}}"
+}
+
+###
+
+# planId: opcional, para aprobar con otro plan
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/approve
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "planId": null
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/reject
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "reason": "Falta presentar la documentacion"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/members/{{MemberId}}/approve
+Authorization: Bearer {{AccessToken}}
+
+###

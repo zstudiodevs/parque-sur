@@ -1,7 +1,19 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Members/">
+    <Project Path="Modules/Members/ParqueSur.Members.Application/ParqueSur.Members.Application.csproj" />
+    <Project Path="Modules/Members/ParqueSur.Members.Contracts/ParqueSur.Members.Contracts.csproj" />
+    <Project Path="Modules/Members/ParqueSur.Members.Domain/ParqueSur.Members.Domain.csproj" />
+    <Project Path="Modules/Members/ParqueSur.Members.Persistence/ParqueSur.Members.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Modules/Shared/">
     <Project Path="Modules/Shared/ParqueSur.Shared/ParqueSur.Shared.csproj" Id="9e508830-b86e-4e56-ae58-631a264800ec" />
+  </Folder>
+  <Folder Name="/Modules/Sports/">
+    <Project Path="Modules/Sports/ParqueSur.Sports.Application/ParqueSur.Sports.Application.csproj" />
+    <Project Path="Modules/Sports/ParqueSur.Sports.Contracts/ParqueSur.Sports.Contracts.csproj" />
+    <Project Path="Modules/Sports/ParqueSur.Sports.Domain/ParqueSur.Sports.Domain.csproj" />
+    <Project Path="Modules/Sports/ParqueSur.Sports.Persistence/ParqueSur.Sports.Persistence.csproj" />
   </Folder>
   <Folder Name="/Modules/Users/">
     <Project Path="Modules/Users/ParqueSur.Users.Application/ParqueSur.Users.Application.csproj" />

@@ -1,4 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { GENERIC_ERROR as GENERIC, OFFLINE_ERROR as OFFLINE } from './api-errors';
 
 export type AuthErrorContext = 'login' | 'register';
 
@@ -7,9 +8,6 @@ export interface AuthError {
   /** El email ya está registrado: el formulario debe marcar el campo email. */
   emailTaken?: boolean;
 }
-
-const GENERIC = 'Algo ha fallado. Inténtalo de nuevo en unos segundos.';
-const OFFLINE = 'No se puede conectar con el servidor. Revisa tu conexión.';
 
 /** Traduce los errores de la API (ProblemDetails en inglés) a mensajes para el usuario. */
 export function toAuthError(error: unknown, context: AuthErrorContext): AuthError {

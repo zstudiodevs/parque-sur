@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { AuthStore } from '../stores/auth.store';
-import { authGuard, guestGuard } from './auth.guards';
+import { adminGuard, authGuard, guestGuard } from './auth.guards';
+
+const fakeJwt = (payload: object) =>
+  `h.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.s`;
 
 describe('auth guards', () => {
   let store: AuthStore;
@@ -35,5 +38,15 @@ describe('auth guards', () => {
   it('guestGuard redirects authenticated users home', () => {
     store.setTokens({ accessToken: 'a', refreshToken: 'r' });
     expect(router.serializeUrl(run(guestGuard) as UrlTree)).toBe('/');
+  });
+
+  it('adminGuard allows users with the Admin role', () => {
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Admin' }), refreshToken: 'r' });
+    expect(run(adminGuard)).toBe(true);
+  });
+
+  it('adminGuard redirects other users home', () => {
+    store.setTokens({ accessToken: fakeJwt({ sub: '1' }), refreshToken: 'r' });
+    expect(router.serializeUrl(run(adminGuard) as UrlTree)).toBe('/');
   });
 });

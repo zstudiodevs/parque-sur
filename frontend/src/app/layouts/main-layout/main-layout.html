@@ -24,6 +24,27 @@
         <span>{{ user.email }}</span>
       </div>
     }
+    <a mat-menu-item routerLink="/membership">
+      <mat-icon>badge</mat-icon>
+      <span>Mi afiliación</span>
+    </a>
+    <mat-divider />
+    @if (store.isAdmin()) {
+      <span class="menu-section">Administración</span>
+      <a mat-menu-item routerLink="/admin/memberships">
+        <mat-icon>how_to_reg</mat-icon>
+        <span>Afiliaciones</span>
+      </a>
+      <a mat-menu-item routerLink="/admin/plans">
+        <mat-icon>card_membership</mat-icon>
+        <span>Planes</span>
+      </a>
+      <a mat-menu-item routerLink="/admin/sports">
+        <mat-icon>sports_hockey</mat-icon>
+        <span>Deportes</span>
+      </a>
+      <mat-divider />
+    }
     <button mat-menu-item type="button" (click)="logout()">
       <mat-icon>logout</mat-icon>
       <span>Cerrar sesión</span>

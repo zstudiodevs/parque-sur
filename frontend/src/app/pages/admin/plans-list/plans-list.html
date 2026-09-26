@@ -1,0 +1,62 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Planes</h1>
+  </div>
+  <div class="header-actions reveal" style="--i: 2">
+    <button mat-flat-button type="button" (click)="createPlan()">
+      <mat-icon>add</mat-icon>
+      Nuevo plan
+    </button>
+  </div>
+</header>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (plans.isLoading() && !plans.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (list().length === 0) {
+  <div class="state surface">
+    <mat-icon>badge</mat-icon>
+    <p>Todavía no hay planes. Crea los tipos de socio (individual, grupo familiar…) con su cuota social.</p>
+  </div>
+} @else {
+  <ul class="grid" aria-label="Planes">
+    @for (plan of list(); track plan.id; let i = $index) {
+      <li class="reveal" [style.--i]="i + 3">
+        <a class="card surface" [routerLink]="[plan.id]" [class.inactive]="!plan.isActive">
+          <div class="card-title">
+            <h2>{{ plan.name }}</h2>
+            @if (!plan.isActive) {
+              <span class="badge">Inactivo</span>
+            } @else if (!plan.isPublic) {
+              <span class="badge pending">Solo personal</span>
+            }
+          </div>
+          <dl>
+            <div>
+              <dt>Tipo</dt>
+              <dd>{{ planKindLabels[plan.kind] }}</dd>
+            </div>
+            <div>
+              <dt>Cuota</dt>
+              <dd>
+                @if (plan.currentFee; as fee) {
+                  {{ formatMoney(fee.amount) }}
+                } @else {
+                  <span class="muted">Sin cuota</span>
+                }
+              </dd>
+            </div>
+          </dl>
+          <mat-icon class="chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+}

@@ -1,0 +1,103 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import {
+  form,
+  FormField,
+  FormSubmitOptions,
+  maxLength,
+  minLength,
+  required,
+  submit,
+} from '@angular/forms/signals';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { firstValueFrom } from 'rxjs';
+import { PlansService } from '../../../services/plans.service';
+import { Plan, PlanKind } from '../../../types/membership.type';
+import { toApiErrorMessage } from '../../../utils/api-errors';
+import { PLAN_KIND_LABELS } from '../../../utils/membership';
+import { MEMBERSHIP_LIMITS as L } from '../../../utils/validation';
+
+export interface PlanDialogData {
+  /** Plan a editar; sin él, el diálogo crea uno nuevo. */
+  plan?: Plan;
+}
+
+interface PlanModel {
+  name: string;
+  kind: PlanKind | '';
+  description: string;
+  isPublic: boolean;
+}
+
+/** Alta o edición de un plan. El tipo solo se elige al crearlo. Se cierra con el plan guardado. */
+@Component({
+  selector: 'app-plan-dialog',
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatSelectModule,
+    MatSlideToggleModule,
+  ],
+  templateUrl: './plan-dialog.html',
+  styleUrls: ['../../../components/dialog-form.scss', './plan-dialog.scss'],
+})
+export class PlanDialog {
+  protected readonly data = inject<PlanDialogData>(MAT_DIALOG_DATA);
+  private readonly dialogRef = inject<MatDialogRef<PlanDialog, Plan>>(MatDialogRef);
+  private readonly plansService = inject(PlansService);
+
+  protected readonly kindOptions = Object.entries(PLAN_KIND_LABELS) as [PlanKind, string][];
+  protected readonly error = signal<string | null>(null);
+  protected readonly model = signal<PlanModel>({
+    name: this.data.plan?.name ?? '',
+    kind: this.data.plan?.kind ?? '',
+    description: this.data.plan?.description ?? '',
+    isPublic: this.data.plan?.isPublic ?? true,
+  });
+
+  protected readonly planForm = form(this.model, (path) => {
+    required(path.name, { message: 'Introduce un nombre' });
+    minLength(path.name, L.planName.min, { message: `Mínimo ${L.planName.min} caracteres` });
+    maxLength(path.name, L.planName.max, { message: `Máximo ${L.planName.max} caracteres` });
+    required(path.kind, { message: 'Elige el tipo' });
+    maxLength(path.description, L.planDescription.max, { message: `Máximo ${L.planDescription.max} caracteres` });
+  });
+
+  protected readonly submitting = computed(() => this.planForm().submitting());
+
+  private readonly submission: FormSubmitOptions<unknown, PlanModel> = {
+    action: async () => {
+      this.error.set(null);
+      const { name, kind, description, isPublic } = this.model();
+      const request = { name: name.trim(), description: description.trim() || null, isPublic };
+      const plan = this.data.plan;
+      try {
+        const saved = await firstValueFrom(
+          plan
+            ? this.plansService.updatePlan(plan.id, request)
+            : this.plansService.createPlan({ ...request, kind: kind as PlanKind }),
+        );
+        this.dialogRef.close(saved);
+      } catch (error) {
+        this.error.set(toApiErrorMessage(error));
+      }
+      return undefined;
+    },
+  };
+
+  protected onSubmit(event: Event): void {
+    event.preventDefault();
+    void submit(this.planForm, this.submission);
+  }
+}

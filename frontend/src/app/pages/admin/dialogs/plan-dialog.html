@@ -1,0 +1,51 @@
+<h2 mat-dialog-title>{{ data.plan ? 'Editar plan' : 'Nuevo plan' }}</h2>
+<form (submit)="onSubmit($event)" novalidate>
+  <mat-dialog-content>
+    @if (error(); as message) {
+      <div class="alert" role="alert" animate.enter="enter-collapse">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre</mat-label>
+      <input matInput autocomplete="off" placeholder="Individual, Grupo familiar…" [formField]="planForm.name" />
+      <mat-error>{{ planForm.name().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+
+    @if (!data.plan) {
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo</mat-label>
+        <mat-select aria-label="Tipo" [formField]="planForm.kind">
+          @for (option of kindOptions; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>No se puede cambiar después</mat-hint>
+        <mat-error>{{ planForm.kind().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Descripción (opcional)</mat-label>
+      <textarea matInput rows="2" [formField]="planForm.description"></textarea>
+      <mat-error>{{ planForm.description().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+
+    <div class="toggle">
+      <mat-slide-toggle [formField]="planForm.isPublic">Se ofrece a los socios</mat-slide-toggle>
+      <span class="hint">Si no, solo lo asigna el personal del club (p. ej. "Personal bonificado").</span>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+      }
+      {{ data.plan ? 'Guardar' : 'Crear' }}
+    </button>
+  </mat-dialog-actions>
+</form>

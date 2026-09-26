@@ -1,5 +1,10 @@
 import { User } from './user.type';
 
+/** Roles de autorización. Espejo de `Roles` del backend (Users.Contracts/Authorization/Roles.cs). */
+export const ROLES = {
+  admin: 'Admin',
+} as const;
+
 export interface LoginRequest {
   email: string;
   password: string;

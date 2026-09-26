@@ -1,0 +1,192 @@
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
+import { Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { catchError, filter, Observable, of, switchMap, throwError } from 'rxjs';
+import { confirm } from '../../components/confirm-dialog/confirm-dialog';
+import {
+  AccountMemberDialog,
+  AccountMemberDialogData,
+} from '../../components/membership/account-member-dialog';
+import { MemberList } from '../../components/membership/member-list';
+import { MinorDialog, MinorDialogData } from '../../components/membership/minor-dialog';
+import { MembershipsService } from '../../services/memberships.service';
+import { PlansService } from '../../services/plans.service';
+import { AuthStore } from '../../stores/auth.store';
+import { Member, Membership, Plan } from '../../types/membership.type';
+import { toApiErrorMessage } from '../../utils/api-errors';
+import { formatIsoDate } from '../../utils/dates';
+import {
+  ageFrom,
+  describePlan,
+  formatMemberNumber,
+  holderOf,
+  isLivingMembership,
+  MEMBERSHIP_STATUS,
+  PLAN_KIND_LABELS,
+} from '../../utils/membership';
+import { formatMoney } from '../../utils/money';
+import { MEMBERSHIP_LIMITS } from '../../utils/validation';
+
+/**
+ * "Mi afiliación": solicitar ser socio (queda pendiente de aprobación), ver el estado, la cuota y el número de socio,
+ * y — si es titular de un grupo familiar — sumar o quitar miembros.
+ */
+@Component({
+  selector: 'app-my-membership',
+  imports: [MemberList, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  templateUrl: './my-membership.html',
+  styleUrls: ['../page.scss', './my-membership.scss'],
+})
+export class MyMembership {
+  private readonly membershipsService = inject(MembershipsService);
+  private readonly plansService = inject(PlansService);
+  private readonly authStore = inject(AuthStore);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackBar = inject(MatSnackBar);
+
+  protected readonly formatMoney = formatMoney;
+  protected readonly formatIsoDate = formatIsoDate;
+  protected readonly formatMemberNumber = formatMemberNumber;
+  protected readonly planKindLabels = PLAN_KIND_LABELS;
+  protected readonly describePlan = describePlan;
+  protected readonly membershipStatus = MEMBERSHIP_STATUS;
+  protected readonly familyHolderMinAge = MEMBERSHIP_LIMITS.familyHolderMinAge;
+
+  /** La afiliación del usuario; `null` si nunca tuvo (la API responde 404). */
+  protected readonly membership = rxResource<Membership | null, unknown>({
+    stream: () =>
+      this.membershipsService.getMine().pipe(
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound
+            ? of(null)
+            : throwError(() => error),
+        ),
+      ),
+  });
+  protected readonly plans = rxResource({ stream: () => this.plansService.getPlans() });
+
+  protected readonly errorMessage = computed(() => {
+    const error = this.membership.error();
+    return error ? toApiErrorMessage(error) : null;
+  });
+
+  /** Viva = pendiente, activa o suspendida. Si no, se ofrece solicitar una nueva. */
+  protected readonly current = computed(() => {
+    const membership = this.membership.hasValue() ? this.membership.value() : null;
+    return membership && isLivingMembership(membership.status) ? membership : null;
+  });
+  /** La última afiliación terminada (rechazada, retirada o cancelada), para explicar por qué no hay una viva. */
+  protected readonly previous = computed(() => {
+    const membership = this.membership.hasValue() ? this.membership.value() : null;
+    return membership && !isLivingMembership(membership.status) ? membership : null;
+  });
+
+  protected readonly me = computed(() => {
+    const userId = this.authStore.user()?.id;
+    return this.current()?.members.find((m) => m.userId === userId) ?? null;
+  });
+  protected readonly isHolder = computed(() => !!this.me()?.isHolder);
+  protected readonly holderName = computed(() => {
+    const membership = this.current();
+    if (!membership) return '';
+    const holder = holderOf(membership);
+    return `${holder.firstName} ${holder.lastName}`;
+  });
+  protected readonly isFamily = computed(() => this.current()?.plan.kind === 'Family');
+  /** El titular puede sumar miembros mientras la afiliación está pendiente o activa. */
+  protected readonly canAddMembers = computed(() => {
+    const membership = this.current();
+    return this.isHolder() && this.isFamily() && (membership?.status === 'Pending' || membership?.status === 'Active');
+  });
+
+  protected readonly userAge = computed(() => {
+    const birthDate = this.authStore.user()?.birthDate;
+    return birthDate ? ageFrom(birthDate) : null;
+  });
+
+  /** Un plan familiar exige titular mayor de edad. */
+  protected canRequest(plan: Plan): boolean {
+    const age = this.userAge();
+    return plan.kind !== 'Family' || (age !== null && age >= MEMBERSHIP_LIMITS.familyHolderMinAge);
+  }
+
+  protected request(plan: Plan): void {
+    const fee = plan.currentFee ? ` por ${formatMoney(plan.currentFee.amount)} al mes` : '';
+    const requested$ = confirm(this.dialog, {
+      title: `¿Solicitar el plan ${plan.name}?`,
+      message: `Tu solicitud${fee} quedará pendiente hasta que el club la apruebe.`,
+      confirmLabel: 'Solicitar',
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.membershipsService.requestMembership(plan.id)),
+    );
+    this.run(requested$, 'Solicitud enviada');
+  }
+
+  protected withdraw(): void {
+    const withdrawn$ = confirm(this.dialog, {
+      title: '¿Retirar la solicitud?',
+      message: 'El club dejará de revisarla. Puedes volver a solicitar cuando quieras.',
+      confirmLabel: 'Retirar',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.membershipsService.withdrawMine()),
+    );
+    this.run(withdrawn$, 'Solicitud retirada');
+  }
+
+  protected addWithAccount(): void {
+    this.dialog
+      .open<AccountMemberDialog, AccountMemberDialogData, Membership>(AccountMemberDialog, {
+        data: { save: (email) => this.membershipsService.addMyMemberWithAccount(email) },
+      })
+      .afterClosed()
+      .subscribe((membership) => this.afterAdd(membership));
+  }
+
+  protected addMinor(): void {
+    this.dialog
+      .open<MinorDialog, MinorDialogData, Membership>(MinorDialog, {
+        data: { save: (request) => this.membershipsService.addMyMinor(request) },
+      })
+      .afterClosed()
+      .subscribe((membership) => this.afterAdd(membership));
+  }
+
+  protected remove(member: Member): void {
+    const removed$ = confirm(this.dialog, {
+      title: `¿Quitar a ${member.firstName} del grupo?`,
+      message: 'Dejará de ser socio con esta afiliación. Para volver a sumarlo, el club tendrá que aprobarlo de nuevo.',
+      confirmLabel: 'Quitar',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.membershipsService.removeMyMember(member.id)),
+    );
+    this.run(removed$, `${member.firstName} ya no está en el grupo`);
+  }
+
+  private afterAdd(membership: Membership | undefined): void {
+    if (!membership) return;
+    this.membership.set(membership);
+    const pending = membership.status === 'Active' ? ' Queda pendiente hasta que el club lo apruebe.' : '';
+    this.snackBar.open(`Miembro sumado.${pending}`, undefined, { duration: 4000 });
+  }
+
+  private run(action$: Observable<Membership>, successMessage: string): void {
+    action$.subscribe({
+      next: (membership) => {
+        this.membership.set(membership);
+        this.snackBar.open(successMessage, undefined, { duration: 3000 });
+      },
+      error: (error) => this.snackBar.open(toApiErrorMessage(error), 'Cerrar', { duration: 6000 }),
+    });
+  }
+}

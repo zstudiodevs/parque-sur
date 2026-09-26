@@ -1,0 +1,129 @@
+@if (errorMessage(); as message) {
+  <a class="eyebrow" routerLink="/admin/memberships"><mat-icon>arrow_back</mat-icon>Afiliaciones</a>
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!membership.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let m = membership.value();
+  @let h = holder()!;
+  @let status = membershipStatus[m.status];
+
+  <header class="page-header">
+    <div>
+      <a class="eyebrow reveal" style="--i: 0" routerLink="/admin/memberships">
+        <mat-icon>arrow_back</mat-icon>Afiliaciones
+      </a>
+      <div class="title reveal" style="--i: 1">
+        <h1>{{ h.firstName }} {{ h.lastName }}</h1>
+        <span class="badge" [class]="status.tone">{{ status.label }}</span>
+      </div>
+      <p class="muted subtitle reveal" style="--i: 2">{{ h.email }}</p>
+    </div>
+    <div class="header-actions reveal" style="--i: 2">
+      @switch (m.status) {
+        @case ('Pending') {
+          <button mat-stroked-button type="button" (click)="reject(m)">
+            <mat-icon>cancel</mat-icon>
+            Rechazar
+          </button>
+          <button mat-flat-button type="button" (click)="approve(m)">
+            <mat-icon>check_circle</mat-icon>
+            Aprobar
+          </button>
+        }
+        @case ('Active') {
+          <button mat-stroked-button type="button" (click)="suspend(m)">
+            <mat-icon>pause_circle</mat-icon>
+            Suspender
+          </button>
+          <button mat-stroked-button type="button" (click)="cancel(m)">
+            <mat-icon>block</mat-icon>
+            Cancelar
+          </button>
+        }
+        @case ('Suspended') {
+          <button mat-flat-button type="button" (click)="reactivate(m)">
+            <mat-icon>play_circle</mat-icon>
+            Reactivar
+          </button>
+          <button mat-stroked-button type="button" (click)="cancel(m)">
+            <mat-icon>block</mat-icon>
+            Cancelar
+          </button>
+        }
+      }
+    </div>
+  </header>
+
+  @if (m.status === 'Rejected' && m.rejectionReason) {
+    <div class="alert reveal" style="--i: 3" role="status">
+      <mat-icon>info</mat-icon>
+      <span>Motivo del rechazo: «{{ m.rejectionReason }}»</span>
+    </div>
+  }
+
+  <dl class="facts surface reveal" style="--i: 3">
+    <div>
+      <dt>Plan</dt>
+      <dd>{{ describePlan(m.plan) }}</dd>
+    </div>
+    <div>
+      <dt>Cuota mensual</dt>
+      <dd>{{ m.currentFee ? formatMoney(m.currentFee.amount) : 'Sin cuota' }}</dd>
+    </div>
+    <div>
+      <dt>Titular</dt>
+      <dd>
+        {{ ageFrom(h.birthDate) }} años
+        @if (h.memberNumber !== null) {
+          · {{ formatMemberNumber(h.memberNumber) }}
+        }
+      </dd>
+    </div>
+    <div>
+      <dt>Solicitada</dt>
+      <dd>{{ formatDate(m.requestedAt) }}</dd>
+    </div>
+    @if (m.reviewedAt) {
+      <div>
+        <dt>{{ m.status === 'Rejected' ? 'Rechazada' : 'Aprobada' }}</dt>
+        <dd>{{ formatDate(m.reviewedAt) }}</dd>
+      </div>
+    }
+  </dl>
+
+  <section class="section reveal" style="--i: 4" aria-labelledby="members-title">
+    <div class="section-header">
+      <h2 id="members-title">Miembros</h2>
+      @if (canAddMembers()) {
+        <button mat-button type="button" [matMenuTriggerFor]="addMenu">
+          <mat-icon>person_add</mat-icon>
+          Sumar
+        </button>
+        <mat-menu #addMenu="matMenu" xPosition="before">
+          <button mat-menu-item type="button" (click)="addWithAccount(m)">
+            <mat-icon>person</mat-icon>
+            <span>Alguien con cuenta (15+)</span>
+          </button>
+          <button mat-menu-item type="button" (click)="addMinor(m)">
+            <mat-icon>child_care</mat-icon>
+            <span>Un menor de 15</span>
+          </button>
+        </mat-menu>
+      }
+    </div>
+    <app-member-list
+      [members]="m.members"
+      [membershipStatus]="m.status"
+      mode="admin"
+      (approve)="approveMember(m, $event)"
+      (reject)="rejectMember(m, $event)"
+      (remove)="removeMember(m, $event)"
+    />
+  </section>
+}

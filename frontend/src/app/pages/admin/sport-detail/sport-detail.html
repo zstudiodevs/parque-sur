@@ -1,0 +1,110 @@
+@if (errorMessage(); as message) {
+  <a class="eyebrow" routerLink="/admin/sports"><mat-icon>arrow_back</mat-icon>Deportes</a>
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!sport.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let s = sport.value();
+
+  <header class="page-header">
+    <div>
+      <a class="eyebrow reveal" style="--i: 0" routerLink="/admin/sports">
+        <mat-icon>arrow_back</mat-icon>Deportes
+      </a>
+      <div class="title reveal" style="--i: 1">
+        <h1>{{ s.name }}</h1>
+        @if (!s.isActive) {
+          <span class="badge">Inactivo</span>
+        }
+      </div>
+    </div>
+    <div class="header-actions reveal" style="--i: 2">
+      <button mat-stroked-button type="button" (click)="renameSport(s)">
+        <mat-icon>edit</mat-icon>
+        Renombrar
+      </button>
+      <button mat-stroked-button type="button" (click)="toggleSport(s)">
+        <mat-icon>{{ s.isActive ? 'visibility_off' : 'visibility' }}</mat-icon>
+        {{ s.isActive ? 'Desactivar' : 'Activar' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- Aranceles -->
+  <app-fee-section
+    class="section reveal"
+    style="--i: 3"
+    heading="Arancel mensual"
+    addLabel="Nuevo arancel"
+    noneLabel="Sin arancel"
+    emptyHint="Carga uno para que el deporte sume a la cuota social."
+    [currentFee]="s.currentFee"
+    [fees]="fees.hasValue() ? fees.value() : []"
+    (add)="addFee(s)"
+    (remove)="removeFee(s, $event)"
+  />
+
+  <!-- Categorías -->
+  <section class="section reveal" style="--i: 4" aria-labelledby="categories-title">
+    <div class="section-header">
+      <h2 id="categories-title">Categorías</h2>
+      <button mat-button type="button" (click)="openCategory(s)">
+        <mat-icon>add</mat-icon>
+        Nueva categoría
+      </button>
+    </div>
+
+    @if (categoryGroups().length === 0) {
+      <div class="state surface">
+        <mat-icon>groups</mat-icon>
+        <p>Todavía no hay categorías. Crea las de cada género, y las mixtas para los más chicos.</p>
+      </div>
+    } @else {
+      <div class="groups">
+        @for (group of categoryGroups(); track group.value) {
+          <div class="surface group">
+            <h3>{{ group.plural }}</h3>
+            <ul>
+              @for (category of group.categories; track category.id) {
+                <li [class.inactive]="!category.isActive">
+                  <div class="category-text">
+                    <span class="category-name">
+                      {{ category.name }}
+                      @if (!category.isActive) {
+                        <span class="badge">Inactiva</span>
+                      }
+                    </span>
+                    <span class="muted">{{ describeAgeRange(category.minAge, category.maxAge) }}</span>
+                  </div>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [matMenuTriggerFor]="categoryMenu"
+                    [attr.aria-label]="'Acciones de ' + category.name"
+                  >
+                    <mat-icon>more_vert</mat-icon>
+                  </button>
+                  <mat-menu #categoryMenu="matMenu" xPosition="before">
+                    <button mat-menu-item type="button" (click)="openCategory(s, category)">
+                      <mat-icon>edit</mat-icon>
+                      <span>Editar</span>
+                    </button>
+                    <button mat-menu-item type="button" (click)="toggleCategory(s, category)">
+                      <mat-icon>{{ category.isActive ? 'visibility_off' : 'visibility' }}</mat-icon>
+                      <span>{{ category.isActive ? 'Desactivar' : 'Activar' }}</span>
+                    </button>
+                  </mat-menu>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}

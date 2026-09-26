@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Constants;
 using ParqueSur.Users.Domain.Entities;
@@ -13,6 +14,7 @@ public static class DependencyInjection
 {
     private const string ConnectionStringName = "DefaultConnection";
     private const string Schema = "Users";
+
     public static IServiceCollection AddUsersPersistence(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
@@ -32,6 +34,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUsersRepository, UsersRepository>();
         services.AddScoped<IAuthRepository, AuthRepository>();
+        services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddHostedService<IdentitySeeder>();
 

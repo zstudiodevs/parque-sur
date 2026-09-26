@@ -1,0 +1,43 @@
+using Microsoft.Extensions.Logging;
+using ParqueSur.Members.Contracts.Enums;
+
+namespace ParqueSur.Members.Persistence.Extensions;
+
+internal static partial class LoggingExtensions
+{
+    [LoggerMessage(
+        EventId = 5001,
+        Level = LogLevel.Information,
+        Message = "Plan saved with Id: {PlanId}")]
+    internal static partial void LogPlanSaved(this ILogger logger, Guid planId);
+
+    [LoggerMessage(
+        EventId = 5002,
+        Level = LogLevel.Information,
+        Message = "Fee {FeeId} added for plan Id: {PlanId}, valid from {ValidFrom}")]
+    internal static partial void LogPlanFeeAdded(this ILogger logger, Guid feeId, Guid planId, DateOnly validFrom);
+
+    [LoggerMessage(
+        EventId = 5003,
+        Level = LogLevel.Information,
+        Message = "Fee {FeeId} removed for plan Id: {PlanId}")]
+    internal static partial void LogPlanFeeRemoved(this ILogger logger, Guid feeId, Guid planId);
+
+    [LoggerMessage(
+        EventId = 5004,
+        Level = LogLevel.Information,
+        Message = "Membership {MembershipId} created with status {Status}")]
+    internal static partial void LogMembershipCreated(this ILogger logger, Guid membershipId, MembershipStatus status);
+
+    [LoggerMessage(
+        EventId = 5005,
+        Level = LogLevel.Information,
+        Message = "Membership {MembershipId} changed to status {Status}")]
+    internal static partial void LogMembershipStatusChanged(this ILogger logger, Guid membershipId, MembershipStatus status);
+
+    [LoggerMessage(
+        EventId = 5006,
+        Level = LogLevel.Information,
+        Message = "Member {MemberId} of membership {MembershipId} changed to status {Status}")]
+    internal static partial void LogMemberStatusChanged(this ILogger logger, Guid memberId, Guid membershipId, MemberStatus status);
+}

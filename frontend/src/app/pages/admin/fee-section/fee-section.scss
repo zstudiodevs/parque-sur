@@ -1,0 +1,88 @@
+.fees {
+  overflow: hidden;
+}
+
+.current-fee {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-4);
+
+  > span:first-child {
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  strong {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span:last-child {
+    font-size: 0.875rem;
+  }
+}
+
+.fee-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'date status'
+      'amount status';
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+
+    & + li {
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+
+    &.past {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}
+
+.fee-date {
+  grid-area: date;
+  font-size: 0.8125rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.fee-amount {
+  grid-area: amount;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fee-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  // Alinea las filas sin botón con las que lo tienen
+  min-width: 96px;
+}
+
+@media (min-width: 600px) {
+  .fee-list li {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: 'date amount status';
+    column-gap: var(--space-5);
+  }
+
+  .fee-date {
+    font-size: 0.875rem;
+    color: inherit;
+  }
+}

@@ -8,6 +8,12 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
+/** Solo administradores (usar debajo de authGuard). El resto vuelve al inicio. */
+export const adminGuard: CanActivateFn = () => {
+  if (inject(AuthStore).isAdmin()) return true;
+  return inject(Router).createUrlTree(['/']);
+};
+
 /** Solo usuarios sin sesión (login, registro). Si ya hay sesión, redirige al inicio. */
 export const guestGuard: CanActivateFn = () => {
   if (!inject(AuthStore).isAuthenticated()) return true;

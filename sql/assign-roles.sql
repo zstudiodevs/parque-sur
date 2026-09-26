@@ -19,7 +19,9 @@ INSERT INTO @Roles (Name) VALUES
 
 IF NOT EXISTS (SELECT 1 FROM [Users].[AspNetUsers] WHERE [Id] = @UserId AND [DeletedAt] IS NULL)
 BEGIN
-    RAISERROR(N'No existe un usuario activo con Id %s.', 16, 1, @UserId);
+    -- RAISERROR no acepta uniqueidentifier como parámetro
+    DECLARE @UserIdText NVARCHAR(36) = CONVERT(NVARCHAR(36), @UserId);
+    RAISERROR(N'No existe un usuario activo con Id %s.', 16, 1, @UserIdText);
     RETURN;
 END;
 

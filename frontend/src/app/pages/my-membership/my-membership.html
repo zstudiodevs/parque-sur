@@ -1,0 +1,166 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Socios</p>
+    <h1 class="reveal" style="--i: 1">Mi afiliación</h1>
+  </div>
+</header>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!membership.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (current(); as m) {
+  <!-- Afiliación viva: pendiente, activa o suspendida -->
+  @switch (m.status) {
+    @case ('Pending') {
+      <div class="notice reveal" style="--i: 2" role="status">
+        <mat-icon>hourglass_top</mat-icon>
+        <div>
+          <strong>Solicitud en revisión</strong>
+          <span>El club la revisará y te avisaremos por aquí. Mientras tanto puedes completar tu grupo.</span>
+        </div>
+      </div>
+    }
+    @case ('Suspended') {
+      <div class="alert reveal" style="--i: 2" role="status">
+        <mat-icon>pause_circle</mat-icon>
+        <span>Tu afiliación está suspendida. Acércate a la secretaría del club para regularizarla.</span>
+      </div>
+    }
+  }
+
+  <section class="summary surface reveal" style="--i: 3" aria-label="Resumen de la afiliación">
+    <div class="summary-main">
+      <span class="muted">Cuota mensual</span>
+      <strong class="fee">{{ m.currentFee ? formatMoney(m.currentFee.amount) : '—' }}</strong>
+      <span class="muted">{{ describePlan(m.plan) }}</span>
+    </div>
+    <dl class="summary-facts">
+      <div>
+        <dt>Estado</dt>
+        <dd>
+          @let status = membershipStatus[m.status];
+          <span class="badge" [class]="status.tone">{{ status.label }}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Número de socio</dt>
+        <dd>{{ formatMemberNumber(me()?.memberNumber ?? null) }}</dd>
+      </div>
+      <div>
+        <dt>{{ m.reviewedAt ? 'Socio desde' : 'Solicitada' }}</dt>
+        <dd>{{ formatIsoDate((m.reviewedAt ?? m.requestedAt).slice(0, 10)) }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  @if (isFamily() || m.members.length > 1) {
+    <section class="section reveal" style="--i: 4" aria-labelledby="group-title">
+      <div class="section-header">
+        <h2 id="group-title">Grupo familiar</h2>
+        @if (canAddMembers()) {
+          <button mat-button type="button" [matMenuTriggerFor]="addMenu">
+            <mat-icon>person_add</mat-icon>
+            Sumar
+          </button>
+          <mat-menu #addMenu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="addWithAccount()">
+              <mat-icon>person</mat-icon>
+              <span>Alguien con cuenta (15+)</span>
+            </button>
+            <button mat-menu-item type="button" (click)="addMinor()">
+              <mat-icon>child_care</mat-icon>
+              <span>Un menor de 15</span>
+            </button>
+          </mat-menu>
+        }
+      </div>
+      @if (!isHolder()) {
+        <p class="muted hint">El grupo lo gestiona {{ holderName() }}, titular de la afiliación.</p>
+      }
+      <app-member-list
+        [members]="m.members"
+        [membershipStatus]="m.status"
+        [mode]="isHolder() ? 'holder' : 'readonly'"
+        (remove)="remove($event)"
+      />
+    </section>
+  }
+
+  @if (isHolder() && m.status === 'Pending') {
+    <div class="footer-actions reveal" style="--i: 5">
+      <button mat-stroked-button type="button" (click)="withdraw()">
+        <mat-icon>undo</mat-icon>
+        Retirar solicitud
+      </button>
+    </div>
+  }
+} @else {
+  <!-- Sin afiliación viva: se ofrece solicitar una -->
+  @if (previous(); as p) {
+    @switch (p.status) {
+      @case ('Rejected') {
+        <div class="alert reveal" style="--i: 2" role="status">
+          <mat-icon>info</mat-icon>
+          <span>
+            El club rechazó tu solicitud del plan {{ p.plan.name }}@if (p.rejectionReason) {: «{{ p.rejectionReason }}»}.
+            Puedes volver a solicitar.
+          </span>
+        </div>
+      }
+      @case ('Cancelled') {
+        <p class="muted lead reveal" style="--i: 2">Tu afiliación anterior ({{ p.plan.name }}) fue cancelada.</p>
+      }
+    }
+  }
+
+  <p class="lead reveal" style="--i: 3">
+    Para practicar deportes en el club tienes que ser socio. Elige un plan: tu solicitud quedará pendiente hasta
+    que el club la apruebe.
+  </p>
+
+  @if (plans.hasValue()) {
+    @if (plans.value().length === 0) {
+      <div class="state surface">
+        <mat-icon>badge</mat-icon>
+        <p>Todavía no hay planes disponibles. Consulta en la secretaría del club.</p>
+      </div>
+    } @else {
+      <ul class="plans" aria-label="Planes">
+        @for (plan of plans.value(); track plan.id; let i = $index) {
+          <li class="reveal" [style.--i]="i + 4">
+            <article class="plan surface">
+              <span class="badge">{{ planKindLabels[plan.kind] }}</span>
+              <h2>{{ plan.name }}</h2>
+              @if (plan.description) {
+                <p class="muted">{{ plan.description }}</p>
+              }
+              <p class="plan-fee">
+                @if (plan.currentFee; as fee) {
+                  <strong>{{ formatMoney(fee.amount) }}</strong><span class="muted">&nbsp;/ mes</span>
+                } @else {
+                  <span class="muted">Cuota a confirmar</span>
+                }
+              </p>
+              <button mat-flat-button type="button" [disabled]="!canRequest(plan)" (click)="request(plan)">
+                Solicitar
+              </button>
+              @if (!canRequest(plan)) {
+                <span class="muted small">El titular de un grupo familiar debe ser mayor de {{ familyHolderMinAge }} años.</span>
+              }
+            </article>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="state" aria-live="polite">
+      <mat-progress-spinner mode="indeterminate" diameter="32" />
+    </div>
+  }
+}

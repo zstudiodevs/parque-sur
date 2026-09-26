@@ -1,0 +1,115 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Afiliaciones</h1>
+  </div>
+  <div class="header-actions reveal" style="--i: 2">
+    <button mat-flat-button type="button" (click)="createMembership()">
+      <mat-icon>add</mat-icon>
+      Nueva afiliación
+    </button>
+  </div>
+</header>
+
+<div class="toolbar reveal" style="--i: 3">
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    aria-label="Vista"
+    [value]="view()"
+    (change)="setView($event.value)"
+  >
+    <mat-button-toggle value="pending">
+      Pendientes
+      @if (pendingCount(); as count) {
+        <span class="count">{{ count }}</span>
+      }
+    </mat-button-toggle>
+    <mat-button-toggle value="all">Todas</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-icon matPrefix>search</mat-icon>
+      <mat-label>Buscar por nombre o email</mat-label>
+      <input matInput type="search" [value]="searchText()" (input)="setSearch($any($event.target).value)" />
+    </mat-form-field>
+
+    @if (view() === 'all') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+        <mat-label>Estado</mat-label>
+        <mat-select [value]="statusFilter()" (selectionChange)="setStatus($event.value)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (option of statusOptions; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1].label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+</div>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!result()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (result()!.items.length === 0) {
+  <div class="state surface">
+    <mat-icon>{{ view() === 'pending' ? 'task_alt' : 'badge' }}</mat-icon>
+    <p>
+      @if (searchText()) {
+        No hay afiliaciones que coincidan con la búsqueda.
+      } @else if (view() === 'pending') {
+        No hay solicitudes pendientes.
+      } @else {
+        Todavía no hay afiliaciones.
+      }
+    </p>
+  </div>
+} @else {
+  <ul class="rows surface" [class.refreshing]="memberships.isLoading()" aria-label="Afiliaciones">
+    @for (m of result()!.items; track m.id) {
+      <li>
+        <a [routerLink]="[m.id]">
+          <div class="holder">
+            <span class="name">{{ m.holderName || 'Usuario eliminado' }}</span>
+            <span class="muted">{{ m.holderEmail }}</span>
+          </div>
+          <div class="plan">
+            <span>{{ m.planName }}</span>
+            <span class="muted">
+              {{ m.memberCount }} {{ m.memberCount === 1 ? 'miembro' : 'miembros' }}
+              @if (m.pendingMemberCount > 0 && m.status !== 'Pending') {
+                · {{ m.pendingMemberCount }} por aprobar
+              }
+            </span>
+          </div>
+          <div class="meta">
+            @let status = membershipStatus[m.status];
+            <span class="badge" [class]="status.tone">{{ status.label }}</span>
+            @if (m.pendingMemberCount > 0 && m.status === 'Active') {
+              <span class="badge pending">Miembros pendientes</span>
+            }
+            <span class="muted date">{{ formatDate(m.requestedAt) }}</span>
+          </div>
+          <mat-icon class="chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+
+  @if (result()!.total > pageSize) {
+    <mat-paginator
+      [length]="result()!.total"
+      [pageIndex]="result()!.page - 1"
+      [pageSize]="pageSize"
+      [hidePageSize]="true"
+      (page)="changePage($event)"
+      aria-label="Páginas"
+    />
+  }
+}

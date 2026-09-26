@@ -1,0 +1,62 @@
+<ul class="members surface" aria-label="Miembros">
+  @for (member of sorted(); track member.id) {
+    <li [class.gone]="!isLivingMember(member.status)">
+      <span class="avatar" [class.minor]="!member.userId" aria-hidden="true">
+        <mat-icon>{{ member.userId ? 'person' : 'child_care' }}</mat-icon>
+      </span>
+
+      <div class="text">
+        <span class="name">
+          {{ member.firstName }} {{ member.lastName }}
+          @if (member.isHolder) {
+            <span class="badge">Titular</span>
+          }
+        </span>
+        <span class="muted detail">
+          @if (member.email) {
+            {{ member.email }}
+          } @else {
+            Sin cuenta · {{ ageFrom(member.birthDate) }} años
+          }
+        </span>
+      </div>
+
+      <div class="meta">
+        <span class="number">{{ formatMemberNumber(member.memberNumber) }}</span>
+        @let status = memberStatus[member.status];
+        <span class="badge" [class]="status.tone">{{ status.label }}</span>
+      </div>
+
+      @if (canReview(member) || canRemove(member)) {
+        <button
+          mat-icon-button
+          type="button"
+          [matMenuTriggerFor]="memberMenu"
+          [attr.aria-label]="'Acciones de ' + member.firstName"
+        >
+          <mat-icon>more_vert</mat-icon>
+        </button>
+        <mat-menu #memberMenu="matMenu" xPosition="before">
+          @if (canReview(member)) {
+            <button mat-menu-item type="button" (click)="approve.emit(member)">
+              <mat-icon>check_circle</mat-icon>
+              <span>Aprobar</span>
+            </button>
+            <button mat-menu-item type="button" (click)="reject.emit(member)">
+              <mat-icon>cancel</mat-icon>
+              <span>Rechazar</span>
+            </button>
+          }
+          @if (canRemove(member)) {
+            <button mat-menu-item type="button" (click)="remove.emit(member)">
+              <mat-icon>person_remove</mat-icon>
+              <span>Quitar del grupo</span>
+            </button>
+          }
+        </mat-menu>
+      } @else {
+        <span class="action-spacer"></span>
+      }
+    </li>
+  }
+</ul>

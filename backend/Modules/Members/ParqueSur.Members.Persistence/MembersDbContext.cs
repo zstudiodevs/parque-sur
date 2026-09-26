@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using ParqueSur.Members.Domain.Entities;
+using ParqueSur.Members.Persistence.Configurations;
+
+namespace ParqueSur.Members.Persistence;
+
+internal class MembersDbContext(DbContextOptions<MembersDbContext> options) : DbContext(options)
+{
+    /// <summary>Secuencia de SQL Server para los números de socio (se asignan al aprobar a cada miembro).</summary>
+    public const string MemberNumberSequence = "MemberNumbers";
+
+    public DbSet<MembershipPlan> Plans => Set<MembershipPlan>();
+    public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<Member> Members => Set<Member>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+        builder.HasDefaultSchema(DependencyInjection.Schema);
+        builder.HasSequence<long>(MemberNumberSequence)
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        builder.ApplyConfiguration(new MembershipPlanEntityTypeConfiguration());
+        builder.ApplyConfiguration(new PlanFeeEntityTypeConfiguration());
+        builder.ApplyConfiguration(new MembershipEntityTypeConfiguration());
+        builder.ApplyConfiguration(new MemberEntityTypeConfiguration());
+    }
+}

@@ -74,6 +74,17 @@ export function toIsoDate(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Fecha yyyy-MM-dd de la API a Date local (sin desfase horario de `new Date(iso)`). */
+export function fromIsoDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/** Fecha yyyy-MM-dd de la API como dd/mm/aaaa. */
+export function formatIsoDate(iso: string): string {
+  return fromIsoDate(iso).toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
 /** Hoy a las 00:00 (hora local). */
 export function startOfToday(): Date {
   const now = new Date();

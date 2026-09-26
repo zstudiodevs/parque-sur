@@ -1,0 +1,60 @@
+<h2 mat-dialog-title>{{ data.category ? 'Editar categoría' : 'Nueva categoría' }}</h2>
+<form (submit)="onSubmit($event)" novalidate>
+  <mat-dialog-content>
+    @if (error(); as message) {
+      <div class="alert" role="alert" animate.enter="enter-collapse">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nombre</mat-label>
+      <input
+        matInput
+        autocomplete="off"
+        placeholder="1ra A, Sub-14, Masters…"
+        [formField]="categoryForm.name"
+      />
+      <mat-error>{{ categoryForm.name().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Género</mat-label>
+      <mat-select aria-label="Género" [formField]="categoryForm.gender">
+        @for (option of genderOptions; track option.value) {
+          <mat-option [value]="option.value">{{ option.label }}</mat-option>
+        }
+      </mat-select>
+      @if (isMixed()) {
+        <mat-hint>Solo para menores de hasta {{ mixedMaxAge }} años</mat-hint>
+      }
+      <mat-error>{{ categoryForm.gender().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+
+    <p class="group-label">Edad al 31/12 del año · vacía = sin límite</p>
+    <div class="row">
+      <mat-form-field appearance="outline">
+        <mat-label>Mínima</mat-label>
+        <input matInput inputmode="numeric" autocomplete="off" [formField]="categoryForm.minAge" />
+        <mat-error>{{ categoryForm.minAge().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Máxima</mat-label>
+        <input matInput inputmode="numeric" autocomplete="off" [formField]="categoryForm.maxAge" />
+        <mat-error>{{ categoryForm.maxAge().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+    </div>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+      }
+      {{ data.category ? 'Guardar' : 'Crear' }}
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <!-- Enums públicos del módulo (PlanKind, MembershipStatus, MemberStatus) -->
+    <ProjectReference Include="..\ParqueSur.Members.Contracts\ParqueSur.Members.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Members.Persistence" />
+  </ItemGroup>
+
+</Project>

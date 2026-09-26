@@ -1,0 +1,18 @@
+using Microsoft.Extensions.Logging;
+
+namespace ParqueSur.Members.Application.Extensions;
+
+internal static partial class LoggingExtensions
+{
+    [LoggerMessage(
+        EventId = 6001,
+        Level = LogLevel.Warning,
+        Message = "Plans operation {Operation} failed for plan Id: {PlanId}")]
+    internal static partial void LogPlansOperationFailed(this ILogger logger, string operation, Guid? planId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 6002,
+        Level = LogLevel.Warning,
+        Message = "Memberships operation {Operation} failed for {Target}")]
+    internal static partial void LogMembershipsOperationFailed(this ILogger logger, string operation, Guid? target, Exception exception);
+}

@@ -1,0 +1,56 @@
+@if (errorMessage(); as message) {
+  <a class="eyebrow" routerLink="/admin/plans"><mat-icon>arrow_back</mat-icon>Planes</a>
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!plan.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let p = plan.value();
+
+  <header class="page-header">
+    <div>
+      <a class="eyebrow reveal" style="--i: 0" routerLink="/admin/plans">
+        <mat-icon>arrow_back</mat-icon>Planes
+      </a>
+      <div class="title reveal" style="--i: 1">
+        <h1>{{ p.name }}</h1>
+        <span class="badge">{{ planKindLabels[p.kind] }}</span>
+        @if (!p.isActive) {
+          <span class="badge">Inactivo</span>
+        } @else if (!p.isPublic) {
+          <span class="badge pending">Solo personal</span>
+        }
+      </div>
+      @if (p.description) {
+        <p class="muted reveal" style="--i: 2">{{ p.description }}</p>
+      }
+    </div>
+    <div class="header-actions reveal" style="--i: 2">
+      <button mat-stroked-button type="button" (click)="editPlan(p)">
+        <mat-icon>edit</mat-icon>
+        Editar
+      </button>
+      <button mat-stroked-button type="button" (click)="togglePlan(p)">
+        <mat-icon>{{ p.isActive ? 'visibility_off' : 'visibility' }}</mat-icon>
+        {{ p.isActive ? 'Desactivar' : 'Activar' }}
+      </button>
+    </div>
+  </header>
+
+  <app-fee-section
+    class="section reveal"
+    style="--i: 3"
+    heading="Cuota mensual"
+    addLabel="Nueva cuota"
+    noneLabel="Sin cuota"
+    emptyHint="Carga la cuota social de este plan."
+    [currentFee]="p.currentFee"
+    [fees]="fees.hasValue() ? fees.value() : []"
+    (add)="addFee(p)"
+    (remove)="removeFee(p, $event)"
+  />
+}

@@ -67,4 +67,15 @@ describe('AuthStore', () => {
     store.setTokens({ accessToken: 'not-a-jwt', refreshToken: 'r' });
     expect(store.roles()).toEqual([]);
   });
+
+  it('exposes isAdmin from the Admin role', () => {
+    const store = createStore();
+    expect(store.isAdmin()).toBe(false);
+
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Admin' }), refreshToken: 'r' });
+    expect(store.isAdmin()).toBe(true);
+
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: ['Staff'] }), refreshToken: 'r' });
+    expect(store.isAdmin()).toBe(false);
+  });
 });

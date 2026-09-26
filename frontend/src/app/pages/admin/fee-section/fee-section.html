@@ -1,0 +1,56 @@
+<div class="section-header">
+  <h2>{{ heading() }}</h2>
+  <button mat-button type="button" (click)="add.emit()">
+    <mat-icon>add</mat-icon>
+    {{ addLabel() }}
+  </button>
+</div>
+
+<div class="surface fees">
+  <div class="current-fee">
+    <span class="muted">Vigente hoy</span>
+    @if (currentFee(); as fee) {
+      <strong>{{ formatMoney(fee.amount) }}</strong>
+      <span class="muted">desde el {{ formatIsoDate(fee.validFrom) }}</span>
+    } @else {
+      <strong class="muted">{{ noneLabel() }}</strong>
+      @if (nextFee(); as next) {
+        <span class="muted">El primero rige desde el {{ formatIsoDate(next.validFrom) }}.</span>
+      } @else {
+        <span class="muted">{{ emptyHint() }}</span>
+      }
+    }
+  </div>
+
+  @if (rows().length > 0) {
+    <ul class="fee-list" [attr.aria-label]="'Historial: ' + heading()">
+      @for (fee of rows(); track fee.id) {
+        <li [class.past]="fee.status === 'past'">
+          <span class="fee-date">Desde el {{ formatIsoDate(fee.validFrom) }}</span>
+          <span class="fee-amount">{{ formatMoney(fee.amount) }}</span>
+          <span class="fee-status">
+            @switch (fee.status) {
+              @case ('current') {
+                <span class="badge positive">Vigente</span>
+              }
+              @case ('scheduled') {
+                <span class="badge pending">Programado</span>
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="Quitar monto programado"
+                  (click)="remove.emit(fee)"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+              @default {
+                <span class="badge">Anterior</span>
+              }
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  }
+</div>

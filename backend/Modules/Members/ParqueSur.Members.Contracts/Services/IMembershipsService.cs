@@ -1,0 +1,33 @@
+using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Members.Contracts.Enums;
+using ParqueSur.Shared.Pagination;
+using ParqueSur.Shared.ResultPattern;
+
+namespace ParqueSur.Members.Contracts.Services;
+
+public interface IMembershipsService
+{
+    // Autogestión: el usuario sobre su propia afiliación. Las altas quedan pendientes y solo el titular la gestiona.
+    Task<OperationResult<MembershipDto>> GetMyMembershipAsync(Guid userId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RequestMembershipAsync(Guid userId, RequestMembershipRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> WithdrawMyMembershipAsync(Guid userId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> AddMyMemberWithAccountAsync(Guid userId, AddMemberWithAccountRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> AddMyMinorAsync(Guid userId, AddMinorRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RemoveMyMemberAsync(Guid userId, Guid memberId, CancellationToken cancellationToken);
+
+    // Administración: lo que da de alta un Admin nace aprobado.
+    Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
+        MembershipStatus? status, string? search, int page, int pageSize, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> GetAsync(Guid membershipId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> CreateAsync(Guid adminUserId, CreateMembershipRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RejectAsync(Guid membershipId, Guid adminUserId, RejectMembershipRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> SuspendAsync(Guid membershipId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> ReactivateAsync(Guid membershipId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> CancelAsync(Guid membershipId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> AddMemberWithAccountAsync(Guid membershipId, AddMemberWithAccountRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> AddMinorAsync(Guid membershipId, AddMinorRequest request, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> ApproveMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RejectMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RemoveMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
+}

@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
@@ -10,7 +11,15 @@ import { AuthStore } from '../../stores/auth.store';
 /** Layout de las pantallas con sesión: barra superior con menú de usuario. */
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, ClubLogo, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    ClubLogo,
+    MatButtonModule,
+    MatDividerModule,
+    MatIconModule,
+    MatMenuModule,
+  ],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })
