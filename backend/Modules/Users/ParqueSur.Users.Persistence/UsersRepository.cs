@@ -23,6 +23,7 @@ internal class UsersRepository(
 			request.Address,
 			request.City,
 			request.BirthDate,
+			request.Gender,
 			request.Email,
 			request.PhoneNumber);
 
@@ -55,6 +56,7 @@ internal class UsersRepository(
 		user.SetAddress(request.Address);
 		user.SetCity(request.City);
 		user.SetBirthDate(request.BirthDate);
+		user.SetGender(request.Gender);
 		user.SetPhoneNumber(request.PhoneNumber);
 
 		var result = await userManager.UpdateAsync(user);

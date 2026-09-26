@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 
 namespace ParqueSur.Users.Application.Authentication;
@@ -18,7 +19,7 @@ internal class JwtTokenGenerator(IOptions<JwtOptions> options)
 
     private readonly JsonWebTokenHandler tokenHandler = new();
 
-    public AccessToken GenerateAccessToken(UserDto user)
+    public AccessToken GenerateAccessToken(UserDto user, IEnumerable<string> roles)
     {
         var jwtOptions = options.Value;
         var expiresAt = DateTime.UtcNow.AddMinutes(jwtOptions.AccessTokenExpirationMinutes);
@@ -35,6 +36,7 @@ internal class JwtTokenGenerator(IOptions<JwtOptions> options)
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                .. roles.Select(role => new Claim(Roles.ClaimType, role)),
             ]),
         };
 

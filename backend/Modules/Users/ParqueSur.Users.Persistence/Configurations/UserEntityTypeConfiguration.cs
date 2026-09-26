@@ -29,6 +29,10 @@ internal class UserEntityTypeConfiguration : IEntityTypeConfiguration<User>
             .HasMaxLength(UserConstants.PhoneNumberMaxLength);
         builder.Property(u => u.BirthDate)
             .IsRequired();
+        builder.Property(u => u.Gender)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(20);
         builder.Property(u => u.CreatedAt)
             .IsRequired();
         builder.Property(u => u.UpdatedAt)

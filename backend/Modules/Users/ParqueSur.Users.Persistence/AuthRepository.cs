@@ -48,6 +48,18 @@ internal class AuthRepository(
 		logger.LogPasswordChanged(user.Id);
 	}
 
+	public async Task<IReadOnlyList<string>> GetUserRoles(Guid userId, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await userManager.FindByIdAsync(userId.ToString());
+		if (user is null || user.DeletedAt is not null)
+			throw new UserNotFoundException(userId);
+
+		var roles = await userManager.GetRolesAsync(user);
+		return [.. roles];
+	}
+
 	public async Task AddRefreshToken(Guid userId, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken)
 	{
 		dbContext.RefreshTokens.Add(RefreshToken.Create(userId, tokenHash, expiresAt));

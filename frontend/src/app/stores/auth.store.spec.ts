@@ -44,6 +44,7 @@ describe('AuthStore', () => {
       address: 'Calle 1',
       city: 'Pamplona',
       birthDate: '1990-01-01',
+      gender: 'Female',
       phoneNumber: '+34600000000',
     });
 

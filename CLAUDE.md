@@ -112,20 +112,34 @@ Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServi
 
 | Método | Ruta | Auth | Entrada | Respuesta |
 |---|---|---|---|---|
-| `POST` | `/api/Auth/register` | — | `CreateUserRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate` (`yyyy-MM-dd`), `email`, `phoneNumber`, `password` | `201` con el `Guid`, o `400` |
+| `POST` | `/api/Auth/register` | — | `CreateUserRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate` (`yyyy-MM-dd`), `gender` (`"Male"`/`"Female"`), `email`, `phoneNumber`, `password` | `201` con el `Guid`, o `400` |
 | `POST` | `/api/Auth/login` | — | `LoginRequest`: `email`, `password` | `200` `AuthTokensResponse`, o `401` |
 | `POST` | `/api/Auth/refresh` | — | header `X-Refresh-Token` | `200` `AuthTokensResponse` (par nuevo), o `401` |
 | `POST` | `/api/Auth/logout` | Bearer | header `X-Refresh-Token` | `204` (idempotente) |
 | `POST` | `/api/Auth/change-password` | Bearer | `ChangePasswordRequest`: `currentPassword`, `newPassword` | `204`, o `400` |
 | `GET` | `/api/Auth/me` | Bearer | — | `200` `UserDto`, o `404` si no existe o está borrado |
-| `PUT` | `/api/Users/me` | Bearer | `UpdateProfileRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate`, `phoneNumber` | `200` `UserDto`, o `400` |
+| `PUT` | `/api/Users/me` | Bearer | `UpdateProfileRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate`, `gender`, `phoneNumber` | `200` `UserDto`, o `400` |
 
-`AuthTokensResponse`: `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt`. Los errores se devuelven como `ProblemDetails` (mensaje en `detail`); sin token válido, los endpoints Bearer devuelven `401`.
+`AuthTokensResponse`: `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt`. Los enums viajan como string (`JsonStringEnumConverter` global en `Program.cs`); `Gender` está en `ParqueSur.Shared.Enums` porque lo usarán varios módulos. Los errores se devuelven como `ProblemDetails` (mensaje en `detail`); sin token válido, los endpoints Bearer devuelven `401`.
 
 - CORS: política `Frontend` con los orígenes de `Cors:AllowedOrigins` (en Development, `http://localhost:4200`).
-- **Access token**: JWT Bearer (`Authorization: Bearer <accessToken>`) generado por `JwtTokenGenerator` (Application) con claims `sub` (Id del usuario), `email` y `jti`. La API valida con `MapInboundClaims = false`; los controladores obtienen el Id con `User.TryGetUserId(...)` (`API/Extensions/ClaimsPrincipalExtensions.cs`) y lo pasan como `Guid`. Application y Persistence no conocen `HttpContext`.
+- **Access token**: JWT Bearer (`Authorization: Bearer <accessToken>`) generado por `JwtTokenGenerator` (Application) con claims `sub` (Id del usuario), `email`, `jti` y un `role` por cada rol de Identity (se leen en login y refresh, así que un rol nuevo se ve tras el siguiente refresh). La API valida con `MapInboundClaims = false` y `RoleClaimType = "role"` (usar `[Authorize(Roles = Roles.Admin)]`, constantes en `Users.Contracts/Authorization/Roles.cs`); los controladores obtienen el Id con `User.TryGetUserId(...)` (`API/Extensions/ClaimsPrincipalExtensions.cs`) y lo pasan como `Guid`. Application y Persistence no conocen `HttpContext`.
 - **Refresh token**: 64 bytes aleatorios en base64url; el frontend lo guarda y lo envía en el header `X-Refresh-Token`. En BD (`Users.RefreshTokens`) solo se guarda su SHA-256 en hex. Cada `/refresh` rota el token (revoca el usado y emite uno nuevo); presentar un token ya revocado revoca todos los del usuario. Cambiar la contraseña también los revoca todos.
 - Configuración en la sección `Jwt`: `Key`, `Issuer`, `Audience`, `AccessTokenExpirationMinutes` (15), `RefreshTokenExpirationDays` (7). `Jwt:Key` (mín. 32 caracteres, validado al arrancar) va en **user-secrets**, igual que la connection string.
+- **Roles**: `IdentitySeeder` (hosted service en Persistence) crea al arrancar los roles de `Roles.All` que falten; es idempotente y, si falla (BD caída), solo registra el error. No se siembra ninguna cuenta: los roles se asignan a mano con `sql/assign-roles.sql` (completar `@UserId` y la lista `@Roles`; valida que el usuario y los roles existan y es idempotente).
+
+## Modelo del club (acordado, pendiente de implementar)
+
+Módulos nuevos `Sports` y `Members`, cada uno con su schema y la estructura de capas de Users. Entre módulos solo hay Ids (`Guid`), sin FK entre schemas; las validaciones cruzadas se hacen con interfaces de Contracts.
+
+- **Sports**: `Sport`; `Category` (`SportId`, `Name`, `Gender`: `Male | Female | Mixed`, `MinAge?`/`MaxAge?`); `Mixed` solo si `MaxAge ≤ 10` (a partir de 10 años todas las categorías se separan por género). `SportFee` (monto que suma cada deporte a la cuota) con `ValidFrom`.
+- **Members**:
+  - `MembershipPlan` (tipo de socio: individual, familiar…; la cuota social con `ValidFrom`). Los planes son datos: un entrenador contratado es socio individual, y si el club le absorbe la cuota se le asigna p. ej. un plan "Personal bonificado" con monto 0. Sin descuentos familiares por ahora.
+  - `Membership` (afiliación, la unidad que se cobra): plan, `HolderMemberId` (titular), estado `Pending → Active / Rejected`, `Active → Suspended / Cancelled`, `ReviewedByUserId`/`ReviewedAt`. **El alta la aprueba un Admin**.
+  - `Member`: `MembershipId`, `MemberNumber`, `UserId?`. Los **menores de 15 años no tienen cuenta**: son `Member` sin `UserId` con sus propios `FirstName`, `LastName`, `BirthDate`, `Gender`. Cuando cumplen 15, un proceso diario avisa al titular (en la app; por email cuando haya servicio) para que el menor se registre y se vincule su `UserId`. "Menores a cargo" es un dato calculado.
+  - `SportEnrollment`: `MemberId`, `SportId`, `CategoryId` (categoría base), fechas y estado; **requiere aprobación** (normalmente inmediata en la atención al público). Una sola inscripción activa por socio y deporte; se valida género y edad de la categoría. Jugar en categorías superiores es reglamento de cada competencia y no se modela.
+  - Roles del club (todo el personal debe ser socio): `CoachAssignment` (`MemberId`, `CategoryId`/`SportId`, `HeadCoach | Assistant`, `From`/`To`) y `ClubPosition` (`MemberId`, `President | Treasurer | …`, `From`/`To`). Son datos del dominio con historial, distintos de los roles de Identity (que son permisos).
+- **Cuota** de una afiliación en un mes = plan vigente + Σ `SportFee` vigente por cada inscripción activa de cada miembro. La facturación (cuotas generadas, pagos) irá en un módulo `Billing` posterior.
 
 ## Pendiente
 
@@ -135,4 +149,4 @@ Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServi
 - Sin lockout por intentos fallidos en el login ni limpieza de refresh tokens caducados/revocados.
 - Registro con confirmación por email (hoy se confirma automáticamente: tras registrarse se inicia sesión).
 - Frontend: pantalla y servicio de perfil (`PUT /api/Users/me`), cambio de contraseña en UI; `Home` es un placeholder.
-- Roles: el backend aún no incluye claims `role` en el JWT (añadirlos en `JwtTokenGenerator` con `UserManager.GetRolesAsync`); hasta entonces `AuthStore.roles()` está vacío.
+- Gestión de roles desde la API (hoy solo con `sql/assign-roles.sql`).

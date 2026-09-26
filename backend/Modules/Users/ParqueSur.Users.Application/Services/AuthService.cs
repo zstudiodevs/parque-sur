@@ -37,7 +37,8 @@ internal class AuthService(
             var refreshToken = jwtTokenGenerator.GenerateRefreshToken();
             await authRepository.AddRefreshToken(user.Id, refreshToken.Hash, refreshToken.ExpiresAt, cancellationToken);
 
-            var accessToken = jwtTokenGenerator.GenerateAccessToken(user);
+            var roles = await authRepository.GetUserRoles(user.Id, cancellationToken);
+            var accessToken = jwtTokenGenerator.GenerateAccessToken(user, roles);
             return OperationResult<AuthTokensResponse>.Success(JwtTokenGenerator.ToResponse(accessToken, refreshToken));
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)
@@ -58,7 +59,8 @@ internal class AuthService(
                 newRefreshToken.ExpiresAt,
                 cancellationToken);
 
-            var accessToken = jwtTokenGenerator.GenerateAccessToken(user);
+            var roles = await authRepository.GetUserRoles(user.Id, cancellationToken);
+            var accessToken = jwtTokenGenerator.GenerateAccessToken(user, roles);
             return OperationResult<AuthTokensResponse>.Success(JwtTokenGenerator.ToResponse(accessToken, newRefreshToken));
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)

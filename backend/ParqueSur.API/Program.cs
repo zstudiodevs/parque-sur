@@ -1,9 +1,11 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ParqueSur.Users.Application;
 using ParqueSur.Users.Application.Authentication;
+using ParqueSur.Users.Contracts.Authorization;
 
 namespace ParqueSur.API
 {
@@ -34,13 +36,15 @@ namespace ParqueSur.API
                         ValidAudience = jwtOptions.Audience,
                         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
                         NameClaimType = JwtRegisteredClaimNames.Email,
+                        RoleClaimType = Roles.ClaimType,
                         ClockSkew = TimeSpan.FromSeconds(30),
                     };
                 });
             builder.Services.AddAuthorization();
 
             builder.Services.AddUsersApplication(builder.Configuration);
-            builder.Services.AddControllers();
+            builder.Services.AddControllers()
+                .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 

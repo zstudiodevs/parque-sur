@@ -13,5 +13,6 @@ internal static class UserMappings
         user.Address,
         user.City,
         user.BirthDate,
+        user.Gender,
         user.PhoneNumber!);
 }

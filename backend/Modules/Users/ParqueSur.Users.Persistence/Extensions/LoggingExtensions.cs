@@ -45,4 +45,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "{Count} refresh tokens revoked for user Id: {UserId}")]
     internal static partial void LogRefreshTokensRevoked(this ILogger logger, int count, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1008,
+        Level = LogLevel.Information,
+        Message = "Role {Role} created")]
+    internal static partial void LogRoleCreated(this ILogger logger, string role);
+
+    [LoggerMessage(
+        EventId = 1009,
+        Level = LogLevel.Error,
+        Message = "Identity seeding failed")]
+    internal static partial void LogIdentitySeedFailed(this ILogger logger, Exception exception);
 }

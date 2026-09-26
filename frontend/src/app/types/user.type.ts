@@ -1,3 +1,11 @@
+/** Espejo del enum `Gender` del backend (ParqueSur.Shared), serializado como string. */
+export type Gender = 'Male' | 'Female';
+
+export const GENDER_OPTIONS: readonly { value: Gender; label: string }[] = [
+  { value: 'Female', label: 'Femenino' },
+  { value: 'Male', label: 'Masculino' },
+];
+
 export interface User {
   id: string;
   firstName: string;
@@ -7,5 +15,6 @@ export interface User {
   city: string;
   /** Formato yyyy-MM-dd */
   birthDate: string;
+  gender: Gender;
   phoneNumber: string;
 }

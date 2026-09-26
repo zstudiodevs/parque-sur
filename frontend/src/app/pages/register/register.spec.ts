@@ -28,7 +28,17 @@ describe('Register', () => {
     setInput('input[autocomplete=new-password]', 'Password123!', 0);
     setInput('input[autocomplete=new-password]', 'Password123!', 1);
   };
+  const selectGender = (label: string) => {
+    el.querySelector<HTMLElement>('mat-select[aria-label="Género"] .mat-mdc-select-trigger')!.click();
+    fixture.detectChanges();
+    const option = [...document.querySelectorAll<HTMLElement>('mat-option')].find(
+      (o) => o.textContent?.trim() === label,
+    );
+    option!.click();
+    fixture.detectChanges();
+  };
   const fillStep2 = () => {
+    selectGender('Femenino');
     setInput('input[autocomplete=given-name]', 'Lucía');
     setInput('input[autocomplete=family-name]', 'Martínez');
     setInput('input[autocomplete=bday]', '18/04/1992');
@@ -92,6 +102,7 @@ describe('Register', () => {
       lastName: 'Martínez',
       phoneNumber: '+5491123456789',
       birthDate: '1992-04-18',
+      gender: 'Female',
       address: 'Calle Mayor 12',
       city: 'Pamplona',
     });

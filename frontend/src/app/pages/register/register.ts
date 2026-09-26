@@ -24,6 +24,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { RegisterRequest } from '../../types/auth.type';
+import { Gender, GENDER_OPTIONS } from '../../types/user.type';
 import { toAuthError } from '../../utils/auth-errors';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../utils/dates';
 import {
@@ -37,9 +38,10 @@ import {
 } from '../../utils/phone';
 import { PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 
-type RegisterModel = Omit<RegisterRequest, 'birthDate' | 'phoneNumber'> & {
+type RegisterModel = Omit<RegisterRequest, 'birthDate' | 'gender' | 'phoneNumber'> & {
   confirmPassword: string;
   birthDate: Date | null;
+  gender: Gender | '';
   phoneCountry: string;
   phoneArea: string;
   /** Número sin código de área ni 15. */
@@ -80,6 +82,7 @@ export class Register {
 
   protected readonly passwordRules = PASSWORD_RULES;
   protected readonly phoneCountries = PHONE_COUNTRIES;
+  protected readonly genderOptions = GENDER_OPTIONS;
   protected readonly today = startOfToday();
   /** El calendario abre en la vista de años, alrededor de hace 30 años. */
   protected readonly birthDateStartAt = new Date(this.today.getFullYear() - 30, 0, 1);
@@ -109,6 +112,7 @@ export class Register {
     address: '',
     city: '',
     birthDate: null,
+    gender: '',
   });
 
   protected readonly registerForm = form(this.model, (path) => {
@@ -161,6 +165,8 @@ export class Register {
 
     required(path.birthDate, { message: 'Introduce tu fecha de nacimiento' });
     maxDate(path.birthDate, this.today, { message: 'La fecha no puede ser futura' });
+
+    required(path.gender, { message: 'Elige una opción' });
   });
 
   protected readonly submitting = computed(() => this.registerForm().submitting());
@@ -239,11 +245,12 @@ export class Register {
   }
 
   private toRequest(model: RegisterModel): RegisterRequest {
-    const { confirmPassword: _, phoneCountry, phoneArea, phoneLocal, birthDate, ...rest } = model;
+    const { confirmPassword: _, phoneCountry, phoneArea, phoneLocal, birthDate, gender, ...rest } = model;
     return {
       ...rest,
       phoneNumber: composePhoneNumber(phoneCountry, phoneArea, phoneLocal),
       birthDate: toIsoDate(birthDate!),
+      gender: gender as Gender,
     };
   }
 

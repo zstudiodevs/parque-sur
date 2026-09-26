@@ -110,26 +110,39 @@
           </mat-form-field>
         </div>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Fecha de nacimiento</mat-label>
-          <input
-            matInput
-            inputmode="numeric"
-            autocomplete="bday"
-            placeholder="dd/mm/aaaa"
-            [matDatepicker]="birthDatePicker"
-            [max]="today"
-            [formField]="registerForm.birthDate"
-          />
-          <mat-datepicker-toggle matIconSuffix [for]="birthDatePicker" />
-          <mat-datepicker
-            #birthDatePicker
-            startView="multi-year"
-            [startAt]="birthDateStartAt"
-            [touchUi]="isHandset()"
-          />
-          <mat-error>{{ birthDateError() }}</mat-error>
-        </mat-form-field>
+        <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Fecha de nacimiento</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              autocomplete="bday"
+              placeholder="dd/mm/aaaa"
+              [matDatepicker]="birthDatePicker"
+              [max]="today"
+              [formField]="registerForm.birthDate"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="birthDatePicker" />
+            <mat-datepicker
+              #birthDatePicker
+              startView="multi-year"
+              [startAt]="birthDateStartAt"
+              [touchUi]="isHandset()"
+            />
+            <mat-error>{{ birthDateError() }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Género</mat-label>
+            <mat-select aria-label="Género" [formField]="registerForm.gender">
+              @for (option of genderOptions; track option.value) {
+                <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>Para las categorías deportivas</mat-hint>
+            <mat-error>{{ registerForm.gender().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        </div>
 
         <fieldset class="phone">
           <legend class="phone-legend">Teléfono celular</legend>

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Users.Domain.Constants;
 using ParqueSur.Users.Domain.Enums;
 using ParqueSur.Users.Domain.Exceptions;
@@ -14,6 +15,7 @@ internal partial class User : IdentityUser<Guid>
     public string Address { get; private set; } = string.Empty;
     public string City { get; private set; } = string.Empty;
     public DateOnly BirthDate { get; private set; } = DateOnly.MinValue;
+    public Gender Gender { get; private set; }
     public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime? DeletedAt { get; private set; } = null;
@@ -21,7 +23,7 @@ internal partial class User : IdentityUser<Guid>
     public UserStatus Status { get; private set; } = UserStatus.None;
 
     private User() { }
-    public static User Create(string firstName, string lastName, string address, string city, DateOnly birthDate, string email, string phoneNumber)
+    public static User Create(string firstName, string lastName, string address, string city, DateOnly birthDate, Gender gender, string email, string phoneNumber)
     {
         User user = new();
         user.SetFirstName(firstName);
@@ -29,6 +31,7 @@ internal partial class User : IdentityUser<Guid>
         user.SetAddress(address);
         user.SetCity(city);
         user.SetBirthDate(birthDate);
+        user.SetGender(gender);
         user.SetEmail(email);
         user.SetPhoneNumber(phoneNumber);
         return user;
@@ -93,6 +96,15 @@ internal partial class User : IdentityUser<Guid>
             throw new BirthDateInFutureException(birthDate);
 
         BirthDate = birthDate;
+        Touch();
+    }
+
+    public void SetGender(Gender gender)
+    {
+        if (!Enum.IsDefined(gender))
+            throw new GenderInvalidException(gender);
+
+        Gender = gender;
         Touch();
     }
 

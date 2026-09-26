@@ -12,8 +12,8 @@ using ParqueSur.Users.Persistence;
 namespace ParqueSur.Users.Persistence.Migrations
 {
     [DbContext(typeof(UsersDbContext))]
-    [Migration("20260925230036_AddRefreshTokens")]
-    partial class AddRefreshTokens
+    [Migration("20260926143643_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -235,6 +235,11 @@ namespace ParqueSur.Users.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("datetime2");

@@ -18,6 +18,7 @@ Content-Type: application/json
   "address": "Calle Mayor 1",
   "city": "Pamplona",
   "birthDate": "1990-01-01",
+  "gender": "Male",
   "email": "user@example.com",
   "phoneNumber": "+34600000000",
   "password": "Password123!"
@@ -72,6 +73,7 @@ Content-Type: application/json
   "address": "Calle Nueva 2",
   "city": "Tudela",
   "birthDate": "1990-01-01",
+  "gender": "Male",
   "phoneNumber": "+34600000001"
 }
 

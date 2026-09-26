@@ -1,3 +1,5 @@
+using ParqueSur.Shared.Enums;
+
 namespace ParqueSur.Users.Contracts.Dtos;
 
 public record UserDto(
@@ -8,4 +10,5 @@ public record UserDto(
     string Address,
     string City,
     DateOnly BirthDate,
+    Gender Gender,
     string PhoneNumber);

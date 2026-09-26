@@ -1,3 +1,5 @@
+using ParqueSur.Shared.Enums;
+
 namespace ParqueSur.Users.Contracts.Dtos;
 
 public record UpdateProfileRequest(
@@ -6,4 +8,5 @@ public record UpdateProfileRequest(
     string Address,
     string City,
     DateOnly BirthDate,
+    Gender Gender,
     string PhoneNumber);
