@@ -1,0 +1,171 @@
+// Mobile-first. Breakpoints: 600px (tablet) y 1024px (desktop).
+
+:host {
+  position: relative;
+  display: grid;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+// Panel de marca: en móvil no se muestra; en tablet es el fondo difuminado; en desktop, la columna izquierda.
+.brand {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  view-transition-name: auth-brand;
+  background: linear-gradient(
+    135deg,
+    var(--mat-sys-primary) 0%,
+    color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-tertiary)) 100%
+  );
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: 0.55;
+  animation: drift 22s var(--ease-in-out) infinite alternate;
+}
+
+.blob-1 {
+  width: 420px;
+  height: 420px;
+  top: -120px;
+  left: -80px;
+  background: var(--mat-sys-tertiary-container);
+}
+
+.blob-2 {
+  width: 360px;
+  height: 360px;
+  bottom: -100px;
+  right: -60px;
+  background: var(--mat-sys-primary-container);
+  animation-duration: 28s;
+  animation-delay: -6s;
+}
+
+.blob-3 {
+  width: 260px;
+  height: 260px;
+  top: 45%;
+  left: 40%;
+  background: var(--mat-sys-secondary-container);
+  animation-duration: 34s;
+  animation-delay: -12s;
+}
+
+@keyframes drift {
+  to {
+    transform: translate(60px, 40px) scale(1.15);
+  }
+}
+
+.brand-content {
+  display: none;
+}
+
+.logo {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  view-transition-name: auth-logo;
+}
+
+.panel {
+  display: flex;
+  justify-content: center;
+  padding: max(var(--space-6), env(safe-area-inset-top)) var(--space-5)
+    max(var(--space-6), env(safe-area-inset-bottom));
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+}
+
+.logo-compact {
+  display: inline-block;
+  margin-bottom: var(--space-6);
+  font-size: 1.25rem;
+  color: var(--mat-sys-primary);
+}
+
+// Tablet: tarjeta centrada sobre el fondo de marca difuminado.
+@media (min-width: 600px) {
+  .brand {
+    display: block;
+  }
+
+  .panel {
+    align-items: center;
+    padding: var(--space-7) var(--space-5);
+  }
+
+  .card {
+    padding: var(--space-7) var(--space-6);
+    border-radius: var(--radius-l);
+    background: color-mix(in srgb, var(--mat-sys-surface) 92%, transparent);
+    backdrop-filter: blur(24px);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 24px 64px -16px rgb(0 0 0 / 0.25);
+  }
+}
+
+// Desktop: split-screen.
+@media (min-width: 1024px) {
+  :host {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  }
+
+  .brand {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    z-index: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: var(--space-7);
+  }
+
+  .brand-content {
+    display: block;
+    position: relative;
+    color: var(--mat-sys-on-primary);
+    animation: fade-up var(--duration-l) var(--ease-out) backwards;
+
+    .logo {
+      display: block;
+      font-size: clamp(2.5rem, 4vw, 3.5rem);
+      line-height: 1;
+    }
+  }
+
+  .tagline {
+    margin: var(--space-4) 0 0;
+    max-width: 28ch;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    opacity: 0.85;
+  }
+
+  .panel {
+    padding: var(--space-7);
+  }
+
+  .card {
+    max-width: 420px;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  // En desktop el logo ya está en el panel de marca.
+  .logo-compact {
+    display: none;
+  }
+}

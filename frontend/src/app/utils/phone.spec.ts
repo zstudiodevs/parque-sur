@@ -1,0 +1,55 @@
+import { composePhoneNumber, validatePhoneParts } from './phone';
+
+describe('phone utils', () => {
+  describe('composePhoneNumber', () => {
+    it('adds the mobile 9 for Argentina', () => {
+      expect(composePhoneNumber('AR', '11', '23456789')).toBe('+5491123456789');
+      expect(composePhoneNumber('AR', '351', '1234567')).toBe('+5493511234567');
+    });
+
+    it('uses only the dial code for other countries', () => {
+      expect(composePhoneNumber('UY', '', '94123456')).toBe('+59894123456');
+      expect(composePhoneNumber('ES', '', '612345678')).toBe('+34612345678');
+    });
+
+    it('strips non-digit characters', () => {
+      expect(composePhoneNumber('AR', ' 11 ', '2345-6789')).toBe('+5491123456789');
+    });
+  });
+
+  describe('validatePhoneParts', () => {
+    it('accepts valid Argentine numbers with 2, 3 and 4 digit area codes', () => {
+      expect(validatePhoneParts('AR', '11', '23456789')).toBeNull();
+      expect(validatePhoneParts('AR', '351', '1234567')).toBeNull();
+      expect(validatePhoneParts('AR', '2966', '123456')).toBeNull();
+    });
+
+    it('rejects the leading 0 in the area code', () => {
+      expect(validatePhoneParts('AR', '011', '23456789')).toEqual({ area: 'Sin el 0' });
+    });
+
+    it('detects the 15 prefix', () => {
+      expect(validatePhoneParts('AR', '11', '1523456789')).toEqual({ number: 'Quita el 15' });
+    });
+
+    it('requires 10 national digits in Argentina', () => {
+      expect(validatePhoneParts('AR', '11', '2345678')).toEqual({ number: 'Falta 1 dígito' });
+      expect(validatePhoneParts('AR', '11', '234567890')).toEqual({ number: 'Sobra 1 dígito' });
+      expect(validatePhoneParts('AR', '11', '23456')).toEqual({ number: 'Faltan 3 dígitos' });
+    });
+
+    it('requires the area code where the country needs it', () => {
+      expect(validatePhoneParts('AR', '', '23456789')).toEqual({ area: 'Requerido' });
+      expect(validatePhoneParts('UY', '', '94123456')).toBeNull();
+    });
+
+    it('rejects non numeric input', () => {
+      expect(validatePhoneParts('AR', '1a', '23456789')).toEqual({ area: 'Solo números' });
+      expect(validatePhoneParts('UY', '', '9412-3456')).toEqual({ number: 'Solo números' });
+    });
+
+    it('leaves empty numbers to the required validator', () => {
+      expect(validatePhoneParts('AR', '11', '')).toBeNull();
+    });
+  });
+});

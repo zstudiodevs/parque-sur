@@ -59,6 +59,22 @@ Convenciones: sin `zone.js` (no añadir `provideZoneChangeDetection`), estado co
 - `changePassword` hace login de nuevo con la contraseña nueva, porque el backend revoca todos los refresh tokens.
 - Para depurar en el navegador (modo dev): `ng.ɵgetInjectorResolutionPath(ng.getInjector(document.querySelector('app-root')))[2]` es el injector raíz; `ng.ɵgetInjectorProviders(...)` da los tokens (`_AuthService`, `_AuthStore`).
 
+### Pantallas, rutas y UI (frontend)
+
+- `src/app/app.routes.ts` — todo lazy (`loadComponent`). **El orden importa**: primero `''` → `MainLayout` con `authGuard` (hijo `''` → `Home`), después `''` → `AuthLayout` con `guestGuard` (hijos `login`, `register`). Un padre con path `''` encaja con la URL vacía aunque ningún hijo lo haga, así que si el layout de auth fuese primero, `/` mostraría un layout vacío.
+- `guards/auth.guards.ts` — `authGuard` (sin sesión → `/login?returnUrl=…`) y `guestGuard` (con sesión → `/`). `Login` recibe `returnUrl` como `input()` (`withComponentInputBinding`) y solo acepta rutas internas.
+- `layouts/` — `AuthLayout` (móvil: pantalla completa; ≥600px: tarjeta con fondo de marca difuminado; ≥1024px: split-screen con panel de marca) y `MainLayout` (barra superior con avatar y menú "Cerrar sesión").
+- `pages/` — `login`, `register` (2 pasos: cuenta → datos personales; tras registrarse hace login automático) y `home` (placeholder). Estilos comunes de los formularios en `pages/auth-form.scss`.
+- Formularios con **Signal Forms** (`@angular/forms/signals`): `form(model, schema, { submission })`, `[formField]` en `matInput`, `[formRoot]` en `<form>`. Mensajes de error en español vía la opción `message` de cada validador; se muestra `field().errors()[0]?.message` en `mat-error`. Los límites espejo de `UserConstants` del backend están en `utils/validation.ts` (mantenerlos sincronizados). `utils/auth-errors.ts` traduce los `ProblemDetails` de la API.
+- Diseño **mobile-first**: estilos base para móvil y `@media (min-width: 600px)` (tablet) / `(min-width: 1024px)` (desktop). Tema M3 con Inter, `color-scheme: light dark` (modo oscuro automático) y tokens propios en `:root` de `styles.scss` (`--space-*`, `--radius-*`, `--ease-out`, `--duration-*`). Usar siempre variables `--mat-sys-*` para los colores.
+- Animaciones: solo CSS + `animate.enter`/`animate.leave` nativos (sin `@angular/animations`). Clases globales en `styles.scss`: `.reveal` con `style="--i: n"` para entradas escalonadas, `enter-*`/`leave-*` para `animate.enter`/`animate.leave`. Usar `animation-fill-mode: backwards` (no `both`) en las entradas. Cambio de ruta con View Transitions (`withViewTransitions({ skipInitialTransition: true })`). Todo se anula con `prefers-reduced-motion`.
+- Fechas: `mat-datepicker` con `utils/dates.ts` → `provideSpanishDates()` (locale `es-AR`, `NativeDateAdapter` que parsea `dd/mm/aaaa`, textos del calendario en español). **Proveerlo en el componente o ruta que lo use, no en `app.config.ts`**: en la raíz arrastra el datepicker al bundle inicial (+400 kB). El modelo guarda `Date` y se serializa con `toIsoDate()` a `yyyy-MM-dd`. Los errores del datepicker (`matDatepickerParse`, …) no traen `message`: mapearlos en el componente.
+- Teléfono: país + código de área + número en campos separados; `utils/phone.ts` (`PHONE_COUNTRIES`, `validatePhoneParts`, `composePhoneNumber`) compone el E.164 que guarda la API. Argentina (por defecto): área sin 0, número sin 15, 10 dígitos en total y se antepone el 9 de móvil (`+54 9 11 2345-6789` → `+5491123456789`).
+- Signal Forms no permite atributos como `maxlength`/`required` en elementos con `[formField]` (error NG8022): usar los validadores del esquema, que ya ponen el atributo.
+- Iconos: fuente Material Symbols Outlined (`App` fija `setDefaultFontSetClass('material-symbols-outlined')`).
+- Pruebas en el navegador integrado: si el panel está oculto no se pintan fotogramas y las View Transitions bloquean la navegación; para pruebas funcionales, `delete Document.prototype.startViewTransition`. Si Vite responde `504 Outdated Optimize Dep`, reiniciar `ng serve`.
+- **No ejecutar dos `ng serve` a la vez sobre este proyecto** (p. ej. 4200 y 4201): comparten la caché de Vite (`.angular/cache/<versión>/parque-sur/vite/deps`) y, cuando uno reoptimiza dependencias nuevas, el otro sirve una mezcla y el navegador carga dos copias de Angular Material. Síntomas: `NG0912: Component ID generation collision` y `mat-form-field must contain a MatFormFieldControl` (campos sin estilo). Solución: parar el servidor, borrar `.angular/cache/<versión>/parque-sur/vite` y volver a arrancar. Para probar, reutilizar el servidor del 4200 (config `frontend` de `.claude/launch.json`).
+
 ## Arquitectura backend
 
 `ParqueSur.API` es el host único; cada módulo vive en `backend/Modules/<Módulo>/` dividido en capas:
@@ -114,5 +130,6 @@ Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServi
 - Cambio de email del usuario (es también el `UserName` de login) y borrado lógico desde la API.
 - Estado inicial del usuario: se crea con `Status = None` (no se llama a `Activate()`); el login no comprueba `Status`.
 - Sin lockout por intentos fallidos en el login ni limpieza de refresh tokens caducados/revocados.
-- Frontend: pantallas de login/registro, guards de rutas y servicio para `PUT /api/Users/me`.
+- Registro con confirmación por email (hoy se confirma automáticamente: tras registrarse se inicia sesión).
+- Frontend: pantalla y servicio de perfil (`PUT /api/Users/me`), cambio de contraseña en UI; `Home` es un placeholder.
 - Roles: el backend aún no incluye claims `role` en el JWT (añadirlos en `JwtTokenGenerator` con `UserManager.GetRolesAsync`); hasta entonces `AuthStore.roles()` está vacío.

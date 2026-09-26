@@ -1,0 +1,156 @@
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.segment {
+  position: relative;
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mat-sys-surface-container-highest);
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--mat-sys-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--duration-l) var(--ease-out);
+  }
+
+  &.filled::after {
+    transform: scaleX(1);
+  }
+}
+
+.progress-label {
+  margin-left: var(--space-1);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+// Los pasos se apilan en la misma celda para que el cambio no provoque saltos de layout.
+.steps {
+  display: grid;
+  overflow-x: clip;
+}
+
+.step {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: var(--space-3);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: calc(var(--space-1) * -1) 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    transition: color var(--duration-m) var(--ease-out);
+  }
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    transition: transform var(--duration-m) var(--ease-out);
+  }
+
+  li.ok {
+    color: var(--mat-sys-primary);
+
+    mat-icon {
+      animation: pop var(--duration-m) var(--ease-out);
+    }
+  }
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+.back {
+  flex: 0 0 auto;
+}
+
+// Teléfono: país + área + número en una fila, también en móvil.
+.phone {
+  display: grid;
+  grid-template-columns: 96px 84px minmax(0, 1fr);
+  column-gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.phone-legend {
+  grid-column: 1 / -1;
+  padding: 0;
+  margin-bottom: var(--space-2);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+// El texto de mat-option no ocupa todo el ancho: ancho mínimo para alinear el prefijo a la derecha.
+.country-option {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  min-width: 176px;
+}
+
+.dial-code {
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 600px) {
+  .phone {
+    grid-template-columns: 120px 104px minmax(0, 1fr);
+    column-gap: var(--space-3);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

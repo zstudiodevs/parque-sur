@@ -1,0 +1,219 @@
+<header class="header">
+  <div class="progress reveal" style="--i: 0" role="progressbar" aria-valuemin="1" aria-valuemax="2" [attr.aria-valuenow]="step()" [attr.aria-label]="'Paso ' + step() + ' de 2'">
+    <span class="segment filled"></span>
+    <span class="segment" [class.filled]="step() === 2"></span>
+    <span class="progress-label">Paso {{ step() }} de 2</span>
+  </div>
+  <h1 class="reveal" style="--i: 1">Crea tu cuenta</h1>
+  <p class="reveal" style="--i: 2">
+    @if (step() === 1) {
+      Empecemos por tus datos de acceso.
+    } @else {
+      Ahora, cuéntanos un poco sobre ti.
+    }
+  </p>
+</header>
+
+<div aria-live="polite">
+  @if (error(); as message) {
+    <div class="alert" role="alert" animate.enter="enter-collapse" animate.leave="leave-fade">
+      <mat-icon>error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  }
+</div>
+
+<form (submit)="onSubmit($event)" novalidate>
+  <div class="steps">
+    @if (step() === 1) {
+      <fieldset class="step" [animate.enter]="stepEnterClass()">
+        <legend class="visually-hidden">Datos de acceso</legend>
+
+        <mat-form-field appearance="outline" class="reveal" style="--i: 3">
+          <mat-label>Email</mat-label>
+          <input
+            matInput
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            [formField]="registerForm.email"
+          />
+          <mat-error>{{ registerForm.email().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="reveal" style="--i: 4">
+          <mat-label>Contraseña</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [formField]="registerForm.password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            class="toggle-visibility"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            [attr.aria-pressed]="showPassword()"
+          >
+            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-error>{{ registerForm.password().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <ul class="rules reveal" style="--i: 5" aria-label="Requisitos de la contraseña">
+          @for (rule of passwordChecks(); track rule.id) {
+            <li [class.ok]="rule.ok">
+              <mat-icon>{{ rule.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              {{ rule.label }}
+            </li>
+          }
+        </ul>
+
+        <mat-form-field appearance="outline" class="reveal" style="--i: 6">
+          <mat-label>Repite la contraseña</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [formField]="registerForm.confirmPassword"
+          />
+          <mat-error>{{ registerForm.confirmPassword().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <div class="actions reveal" style="--i: 7">
+          <button mat-flat-button class="submit" type="submit">
+            Continuar
+            <mat-icon iconPositionEnd>arrow_forward</mat-icon>
+          </button>
+        </div>
+      </fieldset>
+    } @else {
+      <fieldset class="step" [animate.enter]="stepEnterClass()">
+        <legend class="visually-hidden">Datos personales</legend>
+
+        <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Nombre</mat-label>
+            <input matInput autocomplete="given-name" [formField]="registerForm.firstName" />
+            <mat-error>{{ registerForm.firstName().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Apellidos</mat-label>
+            <input matInput autocomplete="family-name" [formField]="registerForm.lastName" />
+            <mat-error>{{ registerForm.lastName().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        </div>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de nacimiento</mat-label>
+          <input
+            matInput
+            inputmode="numeric"
+            autocomplete="bday"
+            placeholder="dd/mm/aaaa"
+            [matDatepicker]="birthDatePicker"
+            [max]="today"
+            [formField]="registerForm.birthDate"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="birthDatePicker" />
+          <mat-datepicker
+            #birthDatePicker
+            startView="multi-year"
+            [startAt]="birthDateStartAt"
+            [touchUi]="isHandset()"
+          />
+          <mat-error>{{ birthDateError() }}</mat-error>
+        </mat-form-field>
+
+        <fieldset class="phone">
+          <legend class="phone-legend">Teléfono celular</legend>
+
+          <!-- Siempre tiene valor (Argentina por defecto): sin asterisco, que además no cabe en móvil -->
+          <mat-form-field appearance="outline" class="phone-country" hideRequiredMarker>
+            <mat-label>País</mat-label>
+            <mat-select
+              panelWidth="260"
+              aria-label="País del teléfono"
+              [formField]="registerForm.phoneCountry"
+            >
+              <mat-select-trigger>+{{ selectedCountry()?.dialCode }}</mat-select-trigger>
+              @for (country of phoneCountries; track country.code) {
+                <mat-option [value]="country.code">
+                  <span class="country-option">
+                    <span>{{ country.name }}</span>
+                    <span class="dial-code">+{{ country.dialCode }}</span>
+                  </span>
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="phone-area">
+            <mat-label>Área</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              autocomplete="tel-area-code"
+              [formField]="registerForm.phoneArea"
+            />
+            @if (selectedCountry()?.code === 'AR') {
+              <mat-hint>Sin 0</mat-hint>
+            }
+            <mat-error>{{ registerForm.phoneArea().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="phone-number">
+            <mat-label>Número</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              autocomplete="tel-local"
+              [formField]="registerForm.phoneLocal"
+            />
+            @if (selectedCountry()?.code === 'AR') {
+              <mat-hint>Sin el 15</mat-hint>
+            }
+            <mat-error>{{ registerForm.phoneLocal().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        </fieldset>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Dirección</mat-label>
+          <input matInput autocomplete="street-address" [formField]="registerForm.address" />
+          <mat-error>{{ registerForm.address().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Ciudad</mat-label>
+          <input matInput autocomplete="address-level2" [formField]="registerForm.city" />
+          <mat-error>{{ registerForm.city().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <div class="actions">
+          <button mat-stroked-button type="button" class="back" (click)="back()" [disabled]="submitting()">
+            <mat-icon>arrow_back</mat-icon>
+            Atrás
+          </button>
+          <button mat-flat-button class="submit" type="submit" [disabled]="submitting()">
+            @if (submitting()) {
+              <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+              Creando…
+            } @else {
+              Crear cuenta
+            }
+          </button>
+        </div>
+      </fieldset>
+    }
+  </div>
+</form>
+
+<p class="switch reveal" style="--i: 8">
+  ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+</p>

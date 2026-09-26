@@ -1,8 +1,5 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Tema global: Material 3 (azure/blue) con tipografía Inter y modo claro/oscuro según el sistema.
+// Los componentes usan las variables --mat-sys-* y los tokens propios definidos en :root.
 @use '@angular/material' as mat;
 
 html {
@@ -13,27 +10,161 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: 'Inter, system-ui, sans-serif',
+        brand-family: 'Inter, system-ui, sans-serif',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
+    )
+  );
+
+  // Formas más suaves que las de M3 por defecto
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 12px,
+    )
+  );
+  @include mat.button-overrides(
+    (
+      filled-container-shape: 12px,
+      filled-container-height: 48px,
+      outlined-container-shape: 12px,
+      outlined-container-height: 48px,
+      text-container-shape: 12px,
     )
   );
 }
 
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
 
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
+  --radius-m: 12px;
+  --radius-l: 24px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-s: 160ms;
+  --duration-m: 320ms;
+  --duration-l: 560ms;
+}
+
+body {
+  color-scheme: light dark;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
-  height: 100%;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
-/* You can add global styles to this file, and also import other style files */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+// ---------------------------------------------------------------------------
+// Animaciones reutilizables
+// - `.reveal` (+ --i como índice): entrada escalonada al cargar una vista.
+// - Clases para animate.enter / animate.leave de Angular.
+// ---------------------------------------------------------------------------
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes fade-out-up {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+}
+
+@keyframes collapse-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.reveal {
+  animation: fade-up var(--duration-l) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.enter-fade-up {
+  animation: fade-up var(--duration-m) var(--ease-out) backwards;
+}
+
+.enter-slide-right {
+  animation: slide-in-right var(--duration-m) var(--ease-out) backwards;
+}
+
+.enter-slide-left {
+  animation: slide-in-left var(--duration-m) var(--ease-out) backwards;
+}
+
+.enter-collapse {
+  animation: collapse-in var(--duration-m) var(--ease-out) backwards;
+}
+
+.leave-fade {
+  animation: fade-out-up var(--duration-s) var(--ease-in-out) both;
+}
+
+// View Transitions del router: crossfade con leve desplazamiento del contenido.
+// Los elementos con view-transition-name propio (marca) se mantienen fijos.
+::view-transition-old(root) {
+  animation: var(--duration-s) var(--ease-in-out) both fade-out-up;
+}
+
+::view-transition-new(root) {
+  animation: var(--duration-m) var(--ease-out) both fade-up;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

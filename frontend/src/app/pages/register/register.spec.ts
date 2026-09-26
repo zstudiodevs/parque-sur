@@ -1,0 +1,170 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { Register } from './register';
+
+describe('Register', () => {
+  let fixture: ComponentFixture<Register>;
+  let el: HTMLElement;
+  let authService: { register: ReturnType<typeof vi.fn>; login: ReturnType<typeof vi.fn> };
+  let router: Router;
+
+  const setInput = (selector: string, value: string, index = 0) => {
+    const input = el.querySelectorAll<HTMLInputElement>(selector)[index];
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const submit = async () => {
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const stepLabel = () => el.querySelector('.progress-label')?.textContent?.trim();
+
+  const fillStep1 = (email = 'lucia@example.com') => {
+    setInput('input[type=email]', email);
+    setInput('input[autocomplete=new-password]', 'Password123!', 0);
+    setInput('input[autocomplete=new-password]', 'Password123!', 1);
+  };
+  const fillStep2 = () => {
+    setInput('input[autocomplete=given-name]', 'Lucía');
+    setInput('input[autocomplete=family-name]', 'Martínez');
+    setInput('input[autocomplete=bday]', '18/04/1992');
+    setInput('input[autocomplete=tel-area-code]', '11');
+    setInput('input[autocomplete=tel-local]', '23456789');
+    setInput('input[autocomplete=street-address]', 'Calle Mayor 12');
+    setInput('input[autocomplete=address-level2]', 'Pamplona');
+  };
+  const errorTexts = () => [...el.querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
+
+  beforeEach(async () => {
+    authService = { register: vi.fn(), login: vi.fn() };
+    await TestBed.configureTestingModule({
+      imports: [Register],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+      ],
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture = TestBed.createComponent(Register);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+  });
+
+  it('does not advance while step 1 is invalid', async () => {
+    await submit();
+    expect(stepLabel()).toBe('Paso 1 de 2');
+    expect(el.textContent).toContain('Introduce tu email');
+  });
+
+  it('requires a strong password and matching confirmation', async () => {
+    setInput('input[type=email]', 'lucia@example.com');
+    setInput('input[autocomplete=new-password]', 'password', 0);
+    setInput('input[autocomplete=new-password]', 'otra', 1);
+    await submit();
+
+    expect(stepLabel()).toBe('Paso 1 de 2');
+    expect(el.textContent).toContain('La contraseña no cumple los requisitos');
+    expect(el.textContent).toContain('Las contraseñas no coinciden');
+  });
+
+  it('registers, logs in and navigates home', async () => {
+    authService.register.mockReturnValue(of('new-id'));
+    authService.login.mockReturnValue(of({}));
+
+    fillStep1();
+    await submit();
+    expect(stepLabel()).toBe('Paso 2 de 2');
+
+    fillStep2();
+    await submit();
+
+    expect(authService.register).toHaveBeenCalledWith({
+      email: 'lucia@example.com',
+      password: 'Password123!',
+      firstName: 'Lucía',
+      lastName: 'Martínez',
+      phoneNumber: '+5491123456789',
+      birthDate: '1992-04-18',
+      address: 'Calle Mayor 12',
+      city: 'Pamplona',
+    });
+    expect(authService.login).toHaveBeenCalledWith({ email: 'lucia@example.com', password: 'Password123!' });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  it('returns to step 1 when the email is already registered', async () => {
+    authService.register.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { detail: "User creation failed: Username 'lucia@example.com' is already taken." },
+          }),
+      ),
+    );
+
+    fillStep1();
+    await submit();
+    fillStep2();
+    await submit();
+
+    expect(stepLabel()).toBe('Paso 1 de 2');
+    expect(el.textContent).toContain('Ya existe una cuenta con este email.');
+    expect(authService.login).not.toHaveBeenCalled();
+  });
+
+  it('keeps step 2 data when going back', async () => {
+    fillStep1();
+    await submit();
+    setInput('input[autocomplete=given-name]', 'Lucía');
+    el.querySelector<HTMLButtonElement>('button.back')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(stepLabel()).toBe('Paso 1 de 2');
+
+    await submit();
+    expect(el.querySelector<HTMLInputElement>('input[autocomplete=given-name]')!.value).toBe('Lucía');
+  });
+
+  it('validates the Argentine phone parts (no 0, no 15, 10 digits)', async () => {
+    fillStep1();
+    await submit();
+    fillStep2();
+
+    setInput('input[autocomplete=tel-area-code]', '011');
+    await submit();
+    expect(errorTexts()).toContain('Sin el 0');
+
+    setInput('input[autocomplete=tel-area-code]', '11');
+    setInput('input[autocomplete=tel-local]', '1523456789');
+    await submit();
+    expect(errorTexts()).toContain('Quita el 15');
+
+    setInput('input[autocomplete=tel-local]', '2345678');
+    await submit();
+    expect(errorTexts()).toContain('Falta 1 dígito');
+    expect(authService.register).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid and future birth dates', async () => {
+    fillStep1();
+    await submit();
+    fillStep2();
+
+    setInput('input[autocomplete=bday]', '31/02/1990');
+    await submit();
+    expect(errorTexts()).toContain('Fecha no válida. Usa el formato dd/mm/aaaa');
+
+    setInput('input[autocomplete=bday]', `01/01/${new Date().getFullYear() + 1}`);
+    await submit();
+    expect(errorTexts().some((t) => t?.includes('no puede ser futura'))).toBe(true);
+    expect(authService.register).not.toHaveBeenCalled();
+  });
+});

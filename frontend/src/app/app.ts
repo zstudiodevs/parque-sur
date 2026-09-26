@@ -1,13 +1,16 @@
-import { Component, signal } from '@angular/core';
-import { MatToolbarModule } from '@angular/material/toolbar';
+import { Component, inject } from '@angular/core';
+import { MatIconRegistry } from '@angular/material/icon';
 import { RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet, MatToolbarModule],
+  imports: [RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('ParqueSur');
+  constructor() {
+    // index.html carga la fuente "Material Symbols Outlined"
+    inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
+  }
 }

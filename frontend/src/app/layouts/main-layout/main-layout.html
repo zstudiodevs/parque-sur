@@ -1,0 +1,33 @@
+<header class="topbar">
+  <a class="logo" routerLink="/">ParqueSur</a>
+
+  <button
+    class="avatar"
+    type="button"
+    [matMenuTriggerFor]="userMenu"
+    aria-label="Menú de usuario"
+  >
+    @if (initials()) {
+      {{ initials() }}
+    } @else {
+      <mat-icon>person</mat-icon>
+    }
+  </button>
+
+  <mat-menu #userMenu="matMenu" xPosition="before">
+    @if (store.user(); as user) {
+      <div class="menu-header">
+        <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+        <span>{{ user.email }}</span>
+      </div>
+    }
+    <button mat-menu-item type="button" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Cerrar sesión</span>
+    </button>
+  </mat-menu>
+</header>
+
+<main class="content">
+  <router-outlet />
+</main>

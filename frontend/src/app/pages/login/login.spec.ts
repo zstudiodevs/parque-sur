@@ -1,0 +1,78 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { AuthService } from '../../services/auth.service';
+import { Login } from './login';
+
+describe('Login', () => {
+  let fixture: ComponentFixture<Login>;
+  let el: HTMLElement;
+  let authService: { login: ReturnType<typeof vi.fn> };
+  let router: Router;
+
+  const setInput = (selector: string, value: string) => {
+    const input = el.querySelector<HTMLInputElement>(selector)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+  const submit = async () => {
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+  };
+
+  beforeEach(async () => {
+    authService = { login: vi.fn() };
+    await TestBed.configureTestingModule({
+      imports: [Login],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    fixture = TestBed.createComponent(Login);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+  });
+
+  it('does not call the API when the form is invalid', async () => {
+    setInput('input[type=email]', 'no-es-un-email');
+    await submit();
+
+    expect(authService.login).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Introduce un email válido');
+    expect(el.textContent).toContain('Introduce tu contraseña');
+  });
+
+  it('logs in and navigates to the return url', async () => {
+    authService.login.mockReturnValue(of({}));
+    fixture.componentRef.setInput('returnUrl', '/reservas');
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(authService.login).toHaveBeenCalledWith({ email: 'test@example.com', password: 'Password123!' });
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/reservas');
+  });
+
+  it('ignores external return urls', async () => {
+    authService.login.mockReturnValue(of({}));
+    fixture.componentRef.setInput('returnUrl', '//evil.example.com');
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+  });
+
+  it('shows an error message when the credentials are wrong', async () => {
+    authService.login.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'wrong');
+    await submit();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Email o contraseña incorrectos.');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+});

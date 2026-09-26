@@ -1,0 +1,66 @@
+<header class="header">
+  <h1 class="reveal" style="--i: 0">Inicia sesión</h1>
+  <p class="reveal" style="--i: 1">Nos alegra verte de nuevo.</p>
+</header>
+
+<div aria-live="polite">
+  @if (error(); as message) {
+    <div class="alert" role="alert" animate.enter="enter-collapse" animate.leave="leave-fade">
+      <mat-icon>error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  }
+</div>
+
+<form [formRoot]="loginForm" novalidate>
+  <mat-form-field appearance="outline" class="reveal" style="--i: 2">
+    <mat-label>Email</mat-label>
+    <input
+      matInput
+      type="email"
+      inputmode="email"
+      autocomplete="email"
+      autocapitalize="off"
+      spellcheck="false"
+      [formField]="loginForm.email"
+    />
+    <mat-error>{{ loginForm.email().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="reveal" style="--i: 3">
+    <mat-label>Contraseña</mat-label>
+    <input
+      matInput
+      [type]="showPassword() ? 'text' : 'password'"
+      autocomplete="current-password"
+      [formField]="loginForm.password"
+    />
+    <button
+      mat-icon-button
+      matSuffix
+      type="button"
+      class="toggle-visibility"
+      (click)="showPassword.set(!showPassword())"
+      [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+      [attr.aria-pressed]="showPassword()"
+    >
+      <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+    </button>
+    <mat-error>{{ loginForm.password().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <div class="actions reveal" style="--i: 4">
+    <button mat-flat-button class="submit" type="submit" [disabled]="submitting()">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+        Entrando…
+      } @else {
+        Entrar
+      }
+    </button>
+  </div>
+</form>
+
+<p class="switch reveal" style="--i: 5">
+  ¿No tienes cuenta? <a routerLink="/register">Regístrate</a>
+</p>
