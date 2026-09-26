@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ClubLogo } from '../../components/club-logo/club-logo';
 
 /**
  * Layout de las pantallas sin sesión (login, registro).
@@ -7,7 +8,7 @@ import { RouterOutlet } from '@angular/router';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ClubLogo],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })

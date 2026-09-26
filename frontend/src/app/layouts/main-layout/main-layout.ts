@@ -3,13 +3,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ClubLogo } from '../../components/club-logo/club-logo';
 import { AuthService } from '../../services/auth.service';
 import { AuthStore } from '../../stores/auth.store';
 
 /** Layout de las pantallas con sesión: barra superior con menú de usuario. */
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [RouterOutlet, RouterLink, ClubLogo, MatButtonModule, MatIconModule, MatMenuModule],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
 })

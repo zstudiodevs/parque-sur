@@ -1,14 +1,21 @@
-// Tema global: Material 3 (azure/blue) con tipografía Inter y modo claro/oscuro según el sistema.
+// Tema global: Material 3 con los colores del Club Parque Sur (#003398 azul, #010101 negro),
+// tipografía Inter y modo claro/oscuro según el sistema.
 // Los componentes usan las variables --mat-sys-* y los tokens propios definidos en :root.
+@use 'sass:map';
 @use '@angular/material' as mat;
+@use './theme-colors' as club;
+
+$club-blue: #003398;
+$club-black: #010101;
 
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: club.$primary-palette,
+        // El terciario generado sería violeta: se usa también la paleta azul del club.
+        tertiary: club.$primary-palette,
       ),
       typography: (
         plain-family: 'Inter, system-ui, sans-serif',
@@ -18,6 +25,14 @@ html {
         regular-weight: 400,
       ),
       density: 0,
+    )
+  );
+
+  // M3 usa el tono 40 (#3657bb) como primario en modo claro: se fija el azul exacto del club.
+  // En modo oscuro se mantiene el tono 80 de la paleta para conservar el contraste.
+  @include mat.theme-overrides(
+    (
+      primary: light-dark($club-blue, map.get(club.$primary-palette, 80)),
     )
   );
 
@@ -39,6 +54,10 @@ html {
 }
 
 :root {
+  // Colores de marca fijos (no cambian con el modo claro/oscuro): panel de marca, logo.
+  --club-blue: #{$club-blue};
+  --club-black: #{$club-black};
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

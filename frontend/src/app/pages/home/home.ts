@@ -9,7 +9,7 @@ import { AuthStore } from '../../stores/auth.store';
       <p class="eyebrow reveal" style="--i: 0">Inicio</p>
       <h1 class="reveal" style="--i: 1">Hola, {{ store.user()?.firstName ?? '' }}</h1>
       <p class="lead reveal" style="--i: 2">
-        Tu sesión está iniciada. Pronto verás aquí todo lo que puedes hacer en ParqueSur.
+        Tu sesión está iniciada. Pronto verás aquí todo lo que puedes hacer en Parque Sur.
       </p>
     </section>
   `,

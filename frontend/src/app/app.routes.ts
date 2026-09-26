@@ -12,7 +12,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Inicio · ParqueSur',
+        title: 'Inicio · Parque Sur',
         loadComponent: () => import('./pages/home/home').then((m) => m.Home),
       },
     ],
@@ -24,12 +24,12 @@ export const routes: Routes = [
     children: [
       {
         path: 'login',
-        title: 'Iniciar sesión · ParqueSur',
+        title: 'Iniciar sesión · Parque Sur',
         loadComponent: () => import('./pages/login/login').then((m) => m.Login),
       },
       {
         path: 'register',
-        title: 'Crear cuenta · ParqueSur',
+        title: 'Crear cuenta · Parque Sur',
         loadComponent: () => import('./pages/register/register').then((m) => m.Register),
       },
     ],

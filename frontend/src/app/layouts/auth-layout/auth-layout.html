@@ -4,14 +4,18 @@
   <div class="blob blob-3"></div>
 
   <div class="brand-content">
-    <span class="logo">ParqueSur</span>
+    <app-club-logo class="brand-logo" [size]="96" />
+    <p class="brand-name"><span>Club</span>Parque Sur</p>
     <p class="tagline">Te damos la bienvenida.<br />Todo lo que necesitas, en un solo lugar.</p>
   </div>
 </aside>
 
 <main class="panel">
   <div class="card">
-    <span class="logo logo-compact">ParqueSur</span>
+    <div class="compact-brand">
+      <app-club-logo [size]="48" />
+      <p class="compact-name"><span>Club</span>Parque Sur</p>
+    </div>
     <router-outlet />
   </div>
 </main>

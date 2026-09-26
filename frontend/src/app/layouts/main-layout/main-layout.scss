@@ -18,12 +18,30 @@
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
-.logo {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--mat-sys-primary);
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-m);
   text-decoration: none;
+}
+
+.brand-name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--mat-sys-primary);
+
+  span {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+  }
 }
 
 .avatar {

@@ -7,7 +7,8 @@
   isolation: isolate;
 }
 
-// Panel de marca: en móvil no se muestra; en tablet es el fondo difuminado; en desktop, la columna izquierda.
+// Panel de marca con los colores fijos del club (azul → negro), igual en modo claro y oscuro.
+// En móvil no se muestra; en tablet es el fondo difuminado; en desktop, la columna izquierda.
 .brand {
   display: none;
   position: fixed;
@@ -15,45 +16,42 @@
   z-index: -1;
   overflow: hidden;
   view-transition-name: auth-brand;
-  background: linear-gradient(
-    135deg,
-    var(--mat-sys-primary) 0%,
-    color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-tertiary)) 100%
-  );
+  background: linear-gradient(150deg, var(--club-blue) 0%, #001a4f 55%, var(--club-black) 100%);
 }
 
 .blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
-  opacity: 0.55;
+  filter: blur(72px);
+  opacity: 0.5;
   animation: drift 22s var(--ease-in-out) infinite alternate;
 }
 
 .blob-1 {
-  width: 420px;
-  height: 420px;
-  top: -120px;
-  left: -80px;
-  background: var(--mat-sys-tertiary-container);
+  width: 440px;
+  height: 440px;
+  top: -140px;
+  left: -100px;
+  background: #3657bb;
 }
 
 .blob-2 {
   width: 360px;
   height: 360px;
-  bottom: -100px;
-  right: -60px;
-  background: var(--mat-sys-primary-container);
+  bottom: -120px;
+  right: -80px;
+  background: #1f3f9e;
   animation-duration: 28s;
   animation-delay: -6s;
 }
 
 .blob-3 {
-  width: 260px;
-  height: 260px;
+  width: 240px;
+  height: 240px;
   top: 45%;
   left: 40%;
-  background: var(--mat-sys-secondary-container);
+  background: #6c8bf2;
+  opacity: 0.25;
   animation-duration: 34s;
   animation-delay: -12s;
 }
@@ -68,10 +66,23 @@
   display: none;
 }
 
-.logo {
+// Nombre del club: "Club" pequeño encima de "Parque Sur".
+.brand-name,
+.compact-name {
+  margin: 0;
   font-weight: 700;
   letter-spacing: -0.03em;
-  view-transition-name: auth-logo;
+  line-height: 1.05;
+
+  span {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
 }
 
 .panel {
@@ -86,11 +97,23 @@
   max-width: 440px;
 }
 
-.logo-compact {
-  display: inline-block;
+.compact-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin-bottom: var(--space-6);
+  view-transition-name: auth-logo;
+}
+
+.compact-name {
   font-size: 1.25rem;
   color: var(--mat-sys-primary);
+
+  span {
+    font-size: 0.55em;
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 1;
+  }
 }
 
 // Tablet: tarjeta centrada sobre el fondo de marca difuminado.
@@ -111,7 +134,7 @@
     backdrop-filter: blur(24px);
     box-shadow:
       0 1px 2px rgb(0 0 0 / 0.06),
-      0 24px 64px -16px rgb(0 0 0 / 0.25);
+      0 24px 64px -16px rgb(0 0 0 / 0.35);
   }
 }
 
@@ -134,13 +157,20 @@
   .brand-content {
     display: block;
     position: relative;
-    color: var(--mat-sys-on-primary);
+    color: #fff;
     animation: fade-up var(--duration-l) var(--ease-out) backwards;
+  }
 
-    .logo {
-      display: block;
-      font-size: clamp(2.5rem, 4vw, 3.5rem);
-      line-height: 1;
+  .brand-logo {
+    margin-bottom: var(--space-5);
+    view-transition-name: auth-logo;
+  }
+
+  .brand-name {
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+
+    span {
+      font-size: 0.3em;
     }
   }
 
@@ -149,7 +179,7 @@
     max-width: 28ch;
     font-size: 1.125rem;
     line-height: 1.5;
-    opacity: 0.85;
+    opacity: 0.8;
   }
 
   .panel {
@@ -164,8 +194,8 @@
     box-shadow: none;
   }
 
-  // En desktop el logo ya está en el panel de marca.
-  .logo-compact {
+  // En desktop la marca ya está en el panel lateral.
+  .compact-brand {
     display: none;
   }
 }
