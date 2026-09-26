@@ -1,7 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,9 +18,13 @@ import { toApiErrorMessage } from '../../../utils/api-errors';
 import { formatIsoDate } from '../../../utils/dates';
 import { MEMBERSHIP_STATUS, PLAN_KIND_LABELS } from '../../../utils/membership';
 import { provideSpanishPaginator } from '../../../utils/paginator';
+import { isTrue, oneOf } from '../../../utils/query-params';
 import { NewMembershipDialog } from '../dialogs/new-membership-dialog';
 
 type View = 'pending' | 'all';
+
+const VIEWS: readonly View[] = ['pending', 'all'];
+const MEMBERSHIP_STATUSES = Object.keys(MEMBERSHIP_STATUS) as MembershipStatus[];
 
 const PAGE_SIZE = 20;
 
@@ -30,6 +35,7 @@ const PAGE_SIZE = 20;
     RouterLink,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -48,12 +54,24 @@ export class MembershipsList {
 
   protected readonly membershipStatus = MEMBERSHIP_STATUS;
   protected readonly planKindLabels = PLAN_KIND_LABELS;
-  protected readonly statusOptions = Object.entries(MEMBERSHIP_STATUS) as [MembershipStatus, { label: string }][];
+  protected readonly statusOptions = Object.entries(MEMBERSHIP_STATUS) as [
+    MembershipStatus,
+    { label: string },
+  ][];
   protected readonly formatDate = (iso: string) => formatIsoDate(iso.slice(0, 10));
   protected readonly pageSize = PAGE_SIZE;
 
-  protected readonly view = signal<View>('pending');
-  protected readonly statusFilter = signal<MembershipStatus | null>(null);
+  // Query params con el filtro inicial (los enlaces del panel llevan al listado ya filtrado).
+  readonly viewParam = input<string>(undefined, { alias: 'view' });
+  readonly statusParam = input<string>(undefined, { alias: 'status' });
+  readonly pendingMembersParam = input<string>(undefined, { alias: 'pendingMembers' });
+
+  protected readonly view = linkedSignal<View>(() => oneOf(this.viewParam(), VIEWS) ?? 'pending');
+  protected readonly statusFilter = linkedSignal<MembershipStatus | null>(() =>
+    oneOf(this.statusParam(), MEMBERSHIP_STATUSES),
+  );
+  /** Solo afiliaciones con miembros pendientes de aprobación (en la vista "Todas"). */
+  protected readonly pendingMembersFilter = linkedSignal(() => isTrue(this.pendingMembersParam()));
   protected readonly searchText = signal('');
   protected readonly page = signal(1);
   /** La búsqueda espera a que se deje de escribir. */
@@ -65,6 +83,7 @@ export class MembershipsList {
   protected readonly memberships = rxResource({
     params: () => ({
       status: this.view() === 'pending' ? ('Pending' as const) : this.statusFilter(),
+      pendingMembers: this.view() === 'all' && this.pendingMembersFilter(),
       search: this.search(),
       page: this.page(),
       pageSize: PAGE_SIZE,
@@ -75,9 +94,13 @@ export class MembershipsList {
   private readonly pending = rxResource({
     stream: () => this.membershipsService.search({ status: 'Pending', pageSize: 1 }),
   });
-  protected readonly pendingCount = computed(() => (this.pending.hasValue() ? this.pending.value().total : null));
+  protected readonly pendingCount = computed(() =>
+    this.pending.hasValue() ? this.pending.value().total : null,
+  );
 
-  protected readonly result = computed(() => (this.memberships.hasValue() ? this.memberships.value() : null));
+  protected readonly result = computed(() =>
+    this.memberships.hasValue() ? this.memberships.value() : null,
+  );
   protected readonly errorMessage = computed(() => {
     const error = this.memberships.error();
     return error ? toApiErrorMessage(error) : null;
@@ -90,6 +113,11 @@ export class MembershipsList {
 
   protected setStatus(status: MembershipStatus | null): void {
     this.statusFilter.set(status);
+    this.page.set(1);
+  }
+
+  protected setPendingMembers(value: boolean): void {
+    this.pendingMembersFilter.set(value);
     this.page.set(1);
   }
 

@@ -13,8 +13,11 @@ import {
   AccountMemberDialog,
   AccountMemberDialogData,
 } from '../../components/membership/account-member-dialog';
-import { MemberList } from '../../components/membership/member-list';
+import { EnrollDialog, EnrollDialogData } from '../../components/membership/enroll-dialog';
+import { FeeBreakdown } from '../../components/membership/fee-breakdown';
+import { EnrollmentAction, MemberList } from '../../components/membership/member-list';
 import { MinorDialog, MinorDialogData } from '../../components/membership/minor-dialog';
+import { EnrollmentsService } from '../../services/enrollments.service';
 import { MembershipsService } from '../../services/memberships.service';
 import { PlansService } from '../../services/plans.service';
 import { AuthStore } from '../../stores/auth.store';
@@ -26,6 +29,7 @@ import {
   describePlan,
   formatMemberNumber,
   holderOf,
+  isLivingEnrollment,
   isLivingMembership,
   MEMBERSHIP_STATUS,
   PLAN_KIND_LABELS,
@@ -34,17 +38,26 @@ import { formatMoney } from '../../utils/money';
 import { MEMBERSHIP_LIMITS } from '../../utils/validation';
 
 /**
- * "Mi afiliación": solicitar ser socio (queda pendiente de aprobación), ver el estado, la cuota y el número de socio,
- * y — si es titular de un grupo familiar — sumar o quitar miembros.
+ * "Mi afiliación": solicitar ser socio (queda pendiente de aprobación), ver el estado, la cuota con su detalle y el
+ * número de socio; si es titular de un grupo familiar, sumar o quitar miembros; e inscribir a deportes (el titular, a
+ * cualquiera del grupo; cada socio con cuenta, a sí mismo), que también queda pendiente de aprobación.
  */
 @Component({
   selector: 'app-my-membership',
-  imports: [MemberList, MatButtonModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule],
+  imports: [
+    FeeBreakdown,
+    MemberList,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './my-membership.html',
   styleUrls: ['../page.scss', './my-membership.scss'],
 })
 export class MyMembership {
   private readonly membershipsService = inject(MembershipsService);
+  private readonly enrollmentsService = inject(EnrollmentsService);
   private readonly plansService = inject(PlansService);
   private readonly authStore = inject(AuthStore);
   private readonly dialog = inject(MatDialog);
@@ -87,9 +100,18 @@ export class MyMembership {
     return membership && !isLivingMembership(membership.status) ? membership : null;
   });
 
+  protected readonly userId = computed(() => this.authStore.user()?.id ?? null);
   protected readonly me = computed(() => {
-    const userId = this.authStore.user()?.id;
+    const userId = this.userId();
     return this.current()?.members.find((m) => m.userId === userId) ?? null;
+  });
+  /** A quiénes puede inscribir: el titular, a cualquier miembro activo; los demás, a sí mismos. */
+  protected readonly enrollableMembers = computed(() => {
+    const membership = this.current();
+    if (membership?.status !== 'Active') return [];
+    return membership.members.filter(
+      (m) => m.status === 'Active' && (this.isHolder() || m.userId === this.userId()),
+    );
   });
   protected readonly isHolder = computed(() => !!this.me()?.isHolder);
   protected readonly holderName = computed(() => {
@@ -171,6 +193,39 @@ export class MyMembership {
       switchMap(() => this.membershipsService.removeMyMember(member.id)),
     );
     this.run(removed$, `${member.firstName} ya no está en el grupo`);
+  }
+
+  protected enroll(membership: Membership, member: Member): void {
+    this.dialog
+      .open<EnrollDialog, EnrollDialogData, Membership>(EnrollDialog, {
+        data: {
+          member,
+          excludedSportIds: member.enrollments.filter((e) => isLivingEnrollment(e.status)).map((e) => e.sportId),
+          save: (categoryId) => this.enrollmentsService.enrollMine(member.id, categoryId),
+        },
+      })
+      .afterClosed()
+      .subscribe((updated) => {
+        if (!updated) return;
+        this.membership.set(updated);
+        this.snackBar.open('Inscripción enviada: el club la revisará.', undefined, { duration: 4000 });
+      });
+  }
+
+  protected endEnrollment({ member, enrollment }: EnrollmentAction): void {
+    const pending = enrollment.status === 'Pending';
+    const ended$ = confirm(this.dialog, {
+      title: pending ? '¿Retirar la solicitud?' : `¿Dar de baja a ${member.firstName} de ${enrollment.sportName}?`,
+      message: pending
+        ? `Se retirará la inscripción de ${member.firstName} a ${enrollment.sportName}.`
+        : 'Dejará de sumarse a la cuota desde ahora. Para volver tendrá que inscribirse de nuevo.',
+      confirmLabel: pending ? 'Retirar' : 'Dar de baja',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.enrollmentsService.endMine(enrollment.id)),
+    );
+    this.run(ended$, pending ? 'Solicitud retirada' : 'Baja registrada');
   }
 
   private afterAdd(membership: Membership | undefined): void {

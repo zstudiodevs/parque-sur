@@ -53,12 +53,19 @@ interface SportModel {
         }
         <mat-form-field appearance="outline">
           <mat-label>Nombre</mat-label>
-          <input matInput autocomplete="off" placeholder="Hockey, Básquet…" [formField]="sportForm.name" />
+          <input
+            matInput
+            autocomplete="off"
+            placeholder="Hockey, Básquet…"
+            [formField]="sportForm.name"
+          />
           <mat-error>{{ sportForm.name().errors()[0]?.message }}</mat-error>
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">
+          Cancelar
+        </button>
         <button mat-flat-button type="submit" [disabled]="submitting()">
           @if (submitting()) {
             <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />

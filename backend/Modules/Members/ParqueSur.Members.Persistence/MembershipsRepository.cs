@@ -7,6 +7,7 @@ using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Persistence.Exceptions;
 using ParqueSur.Members.Persistence.Extensions;
 using ParqueSur.Members.Persistence.Mappings;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 
 namespace ParqueSur.Members.Persistence;
@@ -44,8 +45,29 @@ internal class MembershipsRepository(
 		return membershipId is null ? null : await GetMembership(membershipId.Value, cancellationToken);
 	}
 
+	public async Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken)
+	{
+		var activeMemberships = dbContext.Memberships.AsNoTracking().Where(ms => ms.Status == MembershipStatus.Active);
+
+		var membershipCount = await activeMemberships.CountAsync(cancellationToken);
+		var memberCount = await activeMemberships
+			.SelectMany(ms => ms.Members)
+			.CountAsync(m => m.Status == MemberStatus.Active, cancellationToken);
+		var pendingMemberCount = await activeMemberships
+			.SelectMany(ms => ms.Members)
+			.CountAsync(m => m.Status == MemberStatus.Pending, cancellationToken);
+
+		var suspendedCount = await dbContext.Memberships.CountAsync(ms => ms.Status == MembershipStatus.Suspended, cancellationToken);
+		var pendingMembershipCount = await dbContext.Memberships.CountAsync(ms => ms.Status == MembershipStatus.Pending, cancellationToken);
+		var pendingEnrollmentCount = await dbContext.Enrollments.CountAsync(e => e.Status == EnrollmentStatus.Pending, cancellationToken);
+
+		return new MembershipStatsDto(
+			memberCount, membershipCount, suspendedCount, pendingMembershipCount, pendingMemberCount, pendingEnrollmentCount);
+	}
+
 	public async Task<PagedResult<MembershipSummaryDto>> SearchMemberships(
 		MembershipStatus? status,
+		bool pendingMembers,
 		IReadOnlyCollection<Guid>? userIds,
 		string? search,
 		int page,
@@ -58,6 +80,8 @@ internal class MembershipsRepository(
 		var query = dbContext.Memberships.AsNoTracking();
 		if (status is not null)
 			query = query.Where(ms => ms.Status == status);
+		if (pendingMembers)
+			query = query.Where(ms => ms.Members.Any(m => m.Status == MemberStatus.Pending));
 
 		search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 		if (search is not null)
@@ -83,6 +107,7 @@ internal class MembershipsRepository(
 				HolderUserId = ms.Members.Where(m => m.IsHolder).Select(m => m.UserId!.Value).First(),
 				MemberCount = ms.Members.Count(m => LivingMemberStatuses.Contains(m.Status)),
 				PendingMemberCount = ms.Members.Count(m => m.Status == MemberStatus.Pending),
+				PendingEnrollmentCount = ms.Members.SelectMany(m => m.Enrollments).Count(e => e.Status == EnrollmentStatus.Pending),
 			})
 			.ToListAsync(cancellationToken);
 
@@ -104,6 +129,7 @@ internal class MembershipsRepository(
 				string.Empty,
 				r.MemberCount,
 				r.PendingMemberCount,
+				r.PendingEnrollmentCount,
 				r.RequestedAt))
 			.ToList();
 
@@ -199,6 +225,109 @@ internal class MembershipsRepository(
 	public Task<MembershipDto> RemoveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
 		ChangeMember(membershipId, memberId, (membership, member) => membership.RemoveMember(member), cancellationToken);
 
+	// --- Inscripciones a deportes ----------------------------------------------------------------
+
+	public async Task<MembershipDto> Enroll(
+		Guid membershipId,
+		Guid memberId,
+		EnrollmentCategoryDto category,
+		Gender gender,
+		int sportAge,
+		Guid requestedByUserId,
+		Guid? approvedByUserId,
+		CancellationToken cancellationToken)
+	{
+		var membership = await FindMembership(membershipId, cancellationToken);
+		var member = membership.FindMember(memberId) ?? throw new MemberNotFoundException(memberId);
+		var enrollment = membership.Enroll(member, category, gender, sportAge, requestedByUserId, approvedByUserId);
+		return await SaveEnrollmentChange(membership, enrollment, cancellationToken);
+	}
+
+	public Task<MembershipDto> ApproveEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.ApproveEnrollment(enrollment, adminUserId), cancellationToken);
+
+	public Task<MembershipDto> RejectEnrollment(
+		Guid membershipId, Guid enrollmentId, Guid adminUserId, string reason, CancellationToken cancellationToken) =>
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.RejectEnrollment(enrollment, adminUserId, reason), cancellationToken);
+
+	public Task<MembershipDto> EndEnrollment(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.EndEnrollment(enrollment), cancellationToken);
+
+	public Task<MembershipDto> ChangeEnrollmentCategory(
+		Guid membershipId, Guid enrollmentId, EnrollmentCategoryDto category, Gender gender, int sportAge, CancellationToken cancellationToken) =>
+		ChangeEnrollment(
+			membershipId,
+			enrollmentId,
+			(membership, _, enrollment) => membership.ChangeEnrollmentCategory(enrollment, category, gender, sportAge),
+			cancellationToken);
+
+	public async Task<PagedResult<EnrollmentSummaryDto>> SearchEnrollments(
+		EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken)
+	{
+		page = Math.Max(page, 1);
+		pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+
+		var query =
+			from e in dbContext.Enrollments.AsNoTracking()
+			join m in dbContext.Members on e.MemberId equals m.Id
+			select new { Enrollment = e, Member = m };
+		if (status is not null)
+			query = query.Where(x => x.Enrollment.Status == status);
+		if (sportId is not null)
+			query = query.Where(x => x.Enrollment.SportId == sportId);
+
+		var total = await query.CountAsync(cancellationToken);
+		// Nombres de los socios con cuenta, deportes y categorías: los completa el servicio
+		var items = await query
+			.OrderByDescending(x => x.Enrollment.RequestedAt)
+			.Skip((page - 1) * pageSize)
+			.Take(pageSize)
+			.Select(x => new EnrollmentSummaryDto(
+				x.Enrollment.Id,
+				x.Member.MembershipId,
+				x.Member.Id,
+				x.Member.UserId,
+				x.Member.MemberNumber,
+				x.Member.UserId == null ? x.Member.FirstName + " " + x.Member.LastName : string.Empty,
+				x.Enrollment.SportId,
+				string.Empty,
+				x.Enrollment.CategoryId,
+				string.Empty,
+				x.Enrollment.Status,
+				x.Enrollment.RequestedAt))
+			.ToListAsync(cancellationToken);
+
+		return new PagedResult<EnrollmentSummaryDto>(items, total, page, pageSize);
+	}
+
+	public async Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken) =>
+		await dbContext.Enrollments
+			.AsNoTracking()
+			.Where(e => e.SportId == sportId && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Pending))
+			.GroupBy(e => e.CategoryId)
+			.Select(g => new CategoryEnrollmentCountDto(
+				g.Key,
+				g.Count(e => e.Status == EnrollmentStatus.Active),
+				g.Count(e => e.Status == EnrollmentStatus.Pending)))
+			.ToListAsync(cancellationToken);
+
+	private async Task<MembershipDto> ChangeEnrollment(
+		Guid membershipId, Guid enrollmentId, Action<Membership, Member, SportEnrollment> change, CancellationToken cancellationToken)
+	{
+		var membership = await FindMembership(membershipId, cancellationToken);
+		var (member, enrollment) = membership.FindEnrollment(enrollmentId) ?? throw new EnrollmentNotFoundException(enrollmentId);
+		change(membership, member, enrollment);
+		return await SaveEnrollmentChange(membership, enrollment, cancellationToken);
+	}
+
+	private async Task<MembershipDto> SaveEnrollmentChange(Membership membership, SportEnrollment enrollment, CancellationToken cancellationToken)
+	{
+		await dbContext.SaveChangesChecked(cancellationToken);
+
+		logger.LogEnrollmentStatusChanged(enrollment.Id, membership.Id, enrollment.Status);
+		return await ToDto(membership, cancellationToken);
+	}
+
 	private async Task<MembershipDto> ChangeStatus(Guid membershipId, Action<Membership> change, CancellationToken cancellationToken)
 	{
 		var membership = await FindMembership(membershipId, cancellationToken);
@@ -264,6 +393,8 @@ internal class MembershipsRepository(
 	private async Task<Membership> FindMembership(Guid membershipId, CancellationToken cancellationToken) =>
 		await dbContext.Memberships
 			.Include(ms => ms.Members)
+			.ThenInclude(m => m.Enrollments)
+			.AsSplitQuery()
 			.SingleOrDefaultAsync(ms => ms.Id == membershipId, cancellationToken)
 			?? throw new MembershipNotFoundException(membershipId);
 

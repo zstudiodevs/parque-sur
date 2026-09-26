@@ -8,7 +8,10 @@ import { CategoryDialog, CategoryDialogData } from './category-dialog';
 describe('CategoryDialog', () => {
   let fixture: ComponentFixture<CategoryDialog>;
   let el: HTMLElement;
-  let sportsService: { addCategory: ReturnType<typeof vi.fn>; updateCategory: ReturnType<typeof vi.fn> };
+  let sportsService: {
+    addCategory: ReturnType<typeof vi.fn>;
+    updateCategory: ReturnType<typeof vi.fn>;
+  };
   let dialogRef: { close: ReturnType<typeof vi.fn> };
 
   const setInput = (index: number, value: string) => {
@@ -61,7 +64,14 @@ describe('CategoryDialog', () => {
   });
 
   it('creates the category and closes with it', async () => {
-    const saved = { id: 'c1', name: 'Mini', gender: 'Mixed', minAge: 5, maxAge: 10, isActive: true };
+    const saved = {
+      id: 'c1',
+      name: 'Mini',
+      gender: 'Mixed',
+      minAge: 5,
+      maxAge: 10,
+      isActive: true,
+    };
     sportsService.addCategory.mockReturnValue(of(saved));
     await create({ sportId: 's1' });
 
@@ -94,11 +104,20 @@ describe('CategoryDialog', () => {
 
   it('edits an existing category and shows API errors translated', async () => {
     sportsService.updateCategory.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'CategoryDuplicate' } })),
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { code: 'CategoryDuplicate' } }),
+      ),
     );
     await create({
       sportId: 's1',
-      category: { id: 'c1', name: '1ra A', gender: 'Female', minAge: null, maxAge: null, isActive: true },
+      category: {
+        id: 'c1',
+        name: '1ra A',
+        gender: 'Female',
+        minAge: null,
+        maxAge: null,
+        isActive: true,
+      },
     });
 
     expect(el.querySelector('h2')?.textContent).toContain('Editar categoría');
@@ -111,7 +130,9 @@ describe('CategoryDialog', () => {
       minAge: null,
       maxAge: null,
     });
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('ya tiene una categoría con ese nombre');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'ya tiene una categoría con ese nombre',
+    );
     expect(dialogRef.close).not.toHaveBeenCalled();
   });
 });

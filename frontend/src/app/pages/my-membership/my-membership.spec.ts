@@ -37,6 +37,7 @@ const member = (overrides: Partial<Member>): Member => ({
   birthDate: '1990-01-01',
   gender: 'Female',
   joinedAt: '2026-01-01T00:00:00Z',
+  enrollments: [],
   ...overrides,
 });
 
@@ -49,6 +50,8 @@ const membership = (overrides: Partial<Membership>): Membership => ({
   reviewedAt: null,
   rejectionReason: null,
   members: [member({})],
+  sportFees: [],
+  monthlyTotal: 35000,
   ...overrides,
 });
 
@@ -106,7 +109,7 @@ describe('MyMembership', () => {
     expect(text()).toContain('Retirar solicitud');
   });
 
-  it('is read-only for members who are not the holder', async () => {
+  it('lets members who are not the holder manage only their own sports', async () => {
     await render(
       of(
         membership({
@@ -121,6 +124,26 @@ describe('MyMembership', () => {
     expect(text()).toContain('N.º 8');
     expect(text()).toContain('El grupo lo gestiona Luis Pérez');
     expect(text()).not.toContain('Retirar solicitud');
-    expect(el.querySelector('button[aria-label^="Acciones"]')).toBeNull();
+    // Solo su propia fila tiene acciones (inscribirse), y el botón de la sección la inscribe a ella directamente
+    const actions = [...el.querySelectorAll('button[aria-label^="Acciones"]')].map((b) => b.getAttribute('aria-label'));
+    expect(actions).toEqual(['Acciones de Ana']);
+    expect(text()).toContain('Inscribir a un deporte');
+    expect(text()).not.toContain('Sumar');
+  });
+
+  it('shows the monthly fee breakdown with the active sports', async () => {
+    await render(
+      of(
+        membership({
+          status: 'Active',
+          monthlyTotal: 50000,
+          sportFees: [{ enrollmentId: 'e1', memberId: 'm', sportId: 's1', sportName: 'Hockey', amount: 15000 }],
+        }),
+      ),
+    );
+    expect(text()).toContain('$ 50.000');
+    expect(text()).toContain('Cuota social · Grupo familiar$ 35.000');
+    expect(text()).toContain('Hockey · Ana$ 15.000');
+    expect(text()).toContain('Total mensual$ 50.000');
   });
 });

@@ -1,0 +1,77 @@
+<h2 mat-dialog-title>
+  {{ data.change ? 'Cambiar categoría' : 'Inscribir a ' + data.member.firstName }}
+</h2>
+<form (submit)="onSubmit($event)" novalidate>
+  <mat-dialog-content>
+    @if (error(); as message) {
+      <div class="alert" role="alert" animate.enter="enter-collapse">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    }
+
+    <p class="group-label">
+      {{ data.member.firstName }} {{ data.member.lastName }} · {{ genderLabel }} · {{ sportAge }} años al 31/12
+    </p>
+
+    @if (loading()) {
+      <div class="loading"><mat-progress-spinner mode="indeterminate" diameter="28" /></div>
+    } @else if (sportOptions().length === 0) {
+      <p class="empty">No hay deportes disponibles para inscribirse.</p>
+    } @else {
+      <mat-form-field appearance="outline">
+        <mat-label>Deporte</mat-label>
+        <mat-select
+          aria-label="Deporte"
+          [formField]="enrollForm.sportId"
+          (selectionChange)="changeSport($event.value)"
+        >
+          @for (sport of sportOptions(); track sport.id) {
+            <mat-option [value]="sport.id">{{ sport.name }}</mat-option>
+          }
+        </mat-select>
+        @if (selectedSport(); as sport) {
+          <mat-hint>
+            @if (sport.currentFee; as fee) {
+              Suma {{ formatMoney(fee.amount) }} al mes a la cuota
+            } @else {
+              Sin arancel por ahora
+            }
+          </mat-hint>
+        }
+        <mat-error>{{ enrollForm.sportId().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Categoría</mat-label>
+        <mat-select aria-label="Categoría" [formField]="enrollForm.categoryId">
+          @for (option of categoryOptions(); track option.category.id) {
+            <mat-option [value]="option.category.id" [disabled]="!!option.mismatch">
+              <span class="category-option">
+                <span>{{ option.category.name }}</span>
+                <span class="muted">{{ option.mismatch ?? describeAgeRange(option.category.minAge, option.category.maxAge) }}</span>
+              </span>
+            </mat-option>
+          } @empty {
+            <mat-option disabled>Elige primero un deporte</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ enrollForm.categoryId().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      @if (!data.change) {
+        <p class="note muted">El club revisará la inscripción antes de confirmarla.</p>
+      }
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+    <button mat-flat-button type="submit" [disabled]="submitting() || loading() || sportOptions().length === 0">
+      @if (submitting()) {
+        <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+      }
+      {{ data.change ? 'Guardar' : 'Inscribir' }}
+    </button>
+  </mat-dialog-actions>
+</form>

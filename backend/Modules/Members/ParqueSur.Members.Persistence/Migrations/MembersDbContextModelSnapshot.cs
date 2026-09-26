@@ -194,6 +194,60 @@ namespace ParqueSur.Members.Persistence.Migrations
                     b.ToTable("PlanFees", "Members");
                 });
 
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.SportEnrollment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("MemberId", "SportId")
+                        .IsUnique()
+                        .HasFilter("[Status] IN ('Pending', 'Active')");
+
+                    b.HasIndex("SportId", "CategoryId");
+
+                    b.ToTable("Enrollments", "Members");
+                });
+
             modelBuilder.Entity("ParqueSur.Members.Domain.Entities.Member", b =>
                 {
                     b.HasOne("ParqueSur.Members.Domain.Entities.Membership", null)
@@ -219,6 +273,20 @@ namespace ParqueSur.Members.Persistence.Migrations
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.SportEnrollment", b =>
+                {
+                    b.HasOne("ParqueSur.Members.Domain.Entities.Member", null)
+                        .WithMany("Enrollments")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.Member", b =>
+                {
+                    b.Navigation("Enrollments");
                 });
 
             modelBuilder.Entity("ParqueSur.Members.Domain.Entities.Membership", b =>

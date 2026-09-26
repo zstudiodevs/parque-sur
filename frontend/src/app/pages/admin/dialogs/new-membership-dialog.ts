@@ -1,6 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { email, form, FormField, FormSubmitOptions, required, submit } from '@angular/forms/signals';
+import {
+  email,
+  form,
+  FormField,
+  FormSubmitOptions,
+  required,
+  submit,
+} from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -44,7 +51,9 @@ interface NewMembershipModel {
             <span>{{ message }}</span>
           </div>
         }
-        <p class="group-label">Queda aprobada al instante. La persona tiene que estar registrada.</p>
+        <p class="group-label">
+          Queda aprobada al instante. La persona tiene que estar registrada.
+        </p>
         <mat-form-field appearance="outline">
           <mat-label>Email del titular</mat-label>
           <input
@@ -64,8 +73,12 @@ interface NewMembershipModel {
             @for (plan of activePlans(); track plan.id) {
               <mat-option [value]="plan.id">
                 {{ describePlan(plan) }}
-                @if (plan.currentFee; as fee) { · {{ formatMoney(fee.amount) }} }
-                @if (!plan.isPublic) { (solo personal) }
+                @if (plan.currentFee; as fee) {
+                  · {{ formatMoney(fee.amount) }}
+                }
+                @if (!plan.isPublic) {
+                  (solo personal)
+                }
               </mat-option>
             }
           </mat-select>
@@ -73,7 +86,9 @@ interface NewMembershipModel {
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">
+          Cancelar
+        </button>
         <button mat-flat-button type="submit" [disabled]="submitting()">
           @if (submitting()) {
             <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
@@ -112,7 +127,9 @@ export class NewMembershipDialog {
       this.error.set(null);
       const { email, planId } = this.model();
       try {
-        const membership = await firstValueFrom(this.membershipsService.create(email.trim(), planId));
+        const membership = await firstValueFrom(
+          this.membershipsService.create(email.trim(), planId),
+        );
         this.dialogRef.close(membership);
       } catch (error) {
         this.error.set(toApiErrorMessage(error));

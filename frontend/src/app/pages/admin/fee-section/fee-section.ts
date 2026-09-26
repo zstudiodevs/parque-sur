@@ -42,7 +42,11 @@ export class FeeSection {
     const today = toIsoDate(startOfToday());
     return this.fees().map((fee) => ({
       ...fee,
-      status: (fee.id === currentId ? 'current' : fee.validFrom > today ? 'scheduled' : 'past') as FeeStatus,
+      status: (fee.id === currentId
+        ? 'current'
+        : fee.validFrom > today
+          ? 'scheduled'
+          : 'past') as FeeStatus,
     }));
   });
 

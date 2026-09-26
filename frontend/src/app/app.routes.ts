@@ -16,6 +16,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/home/home').then((m) => m.Home),
       },
       {
+        path: 'profile',
+        title: 'Mi perfil · Parque Sur',
+        loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
+      },
+      {
         path: 'membership',
         title: 'Mi afiliación · Parque Sur',
         loadComponent: () =>
@@ -25,7 +30,13 @@ export const routes: Routes = [
         path: 'admin',
         canActivate: [adminGuard],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'sports' },
+          {
+            path: '',
+            pathMatch: 'full',
+            title: 'Panel · Parque Sur',
+            loadComponent: () =>
+              import('./pages/admin/dashboard/dashboard').then((m) => m.Dashboard),
+          },
           {
             path: 'sports',
             title: 'Deportes · Parque Sur',
@@ -41,7 +52,8 @@ export const routes: Routes = [
           {
             path: 'plans',
             title: 'Planes · Parque Sur',
-            loadComponent: () => import('./pages/admin/plans-list/plans-list').then((m) => m.PlansList),
+            loadComponent: () =>
+              import('./pages/admin/plans-list/plans-list').then((m) => m.PlansList),
           },
           {
             path: 'plans/:id',
@@ -53,7 +65,9 @@ export const routes: Routes = [
             path: 'memberships',
             title: 'Afiliaciones · Parque Sur',
             loadComponent: () =>
-              import('./pages/admin/memberships-list/memberships-list').then((m) => m.MembershipsList),
+              import('./pages/admin/memberships-list/memberships-list').then(
+                (m) => m.MembershipsList,
+              ),
           },
           {
             path: 'memberships/:id',
@@ -61,6 +75,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/membership-detail/membership-detail').then(
                 (m) => m.MembershipDetail,
+              ),
+          },
+          {
+            path: 'enrollments',
+            title: 'Inscripciones · Parque Sur',
+            loadComponent: () =>
+              import('./pages/admin/enrollments-list/enrollments-list').then(
+                (m) => m.EnrollmentsList,
               ),
           },
         ],

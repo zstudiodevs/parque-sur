@@ -69,18 +69,32 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
 
     // --- Administración ----------------------------------------------------------------------------
 
-    /// <summary>Listado paginado (más recientes primero). <c>search</c> busca en nombre/email de los socios.</summary>
+    /// <summary>
+    /// Listado paginado (más recientes primero). <c>search</c> busca en nombre/email de los socios;
+    /// <c>pendingMembers</c> deja solo las que tienen miembros pendientes de aprobación.
+    /// </summary>
     [Authorize(Roles = Roles.Admin)]
     [HttpGet]
     [ProducesResponseType<PagedResult<MembershipSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Search(
         [FromQuery] MembershipStatus? status,
+        [FromQuery] bool pendingMembers,
         [FromQuery] string? search,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await membershipsService.SearchAsync(status, search, page, pageSize, cancellationToken);
+        var result = await membershipsService.SearchAsync(status, pendingMembers, search, page, pageSize, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Cifras del club para el panel de administración (socios y afiliaciones activas).</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("stats")]
+    [ProducesResponseType<MembershipStatsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Stats(CancellationToken cancellationToken)
+    {
+        var result = await membershipsService.GetStatsAsync(cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 

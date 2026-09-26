@@ -52,5 +52,12 @@ internal class MemberEntityTypeConfiguration : IEntityTypeConfiguration<Member>
         builder.HasIndex(m => m.MemberNumber)
             .IsUnique()
             .HasFilter("[MemberNumber] IS NOT NULL");
+
+        builder.HasMany(m => m.Enrollments)
+            .WithOne()
+            .HasForeignKey(e => e.MemberId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(m => m.Enrollments)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

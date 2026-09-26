@@ -1,0 +1,29 @@
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-5) 0;
+}
+
+.empty,
+.note {
+  margin: 0 0 var(--space-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.muted {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// El contenido de mat-option sale de esta plantilla: los estilos del componente le aplican
+.category-option {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+
+  .muted {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.8125rem;
+  }
+}

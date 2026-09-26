@@ -1,3 +1,4 @@
+using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Exceptions;
@@ -26,6 +27,9 @@ internal class Member
     public DateTime JoinedAt { get; private set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime? RemovedAt { get; private set; }
+
+    private readonly List<SportEnrollment> enrollments = [];
+    public IReadOnlyCollection<SportEnrollment> Enrollments => enrollments;
 
     public bool HasAccount => UserId is not null;
     public bool IsLiving => Status is MemberStatus.Pending or MemberStatus.Active;
@@ -82,6 +86,7 @@ internal class Member
 
         Status = MemberStatus.Removed;
         RemovedAt = DateTime.UtcNow;
+        EndEnrollments();
         Touch();
     }
 
@@ -93,7 +98,31 @@ internal class Member
 
         Status = MemberStatus.Ended;
         RemovedAt = DateTime.UtcNow;
+        EndEnrollments();
         Touch();
+    }
+
+    internal SportEnrollment? FindEnrollment(Guid enrollmentId) => enrollments.SingleOrDefault(e => e.Id == enrollmentId);
+
+    /// <summary>Solo una inscripción viva por deporte. Las reglas de la categoría las valida la inscripción.</summary>
+    internal SportEnrollment Enroll(
+        EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId)
+    {
+        if (Status != MemberStatus.Active)
+            throw new MemberInvalidStatusException(Status);
+        if (enrollments.Any(e => e.IsLiving && e.SportId == category.SportId))
+            throw new EnrollmentAlreadyExistsException(category.SportId);
+
+        var enrollment = SportEnrollment.Create(Id, category, gender, sportAge, requestedByUserId, approvedByUserId);
+        enrollments.Add(enrollment);
+        Touch();
+        return enrollment;
+    }
+
+    private void EndEnrollments()
+    {
+        foreach (var enrollment in enrollments)
+            enrollment.EndWithMember();
     }
 
     internal void AssignNumber(long memberNumber)

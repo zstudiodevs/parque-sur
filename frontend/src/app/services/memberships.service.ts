@@ -6,6 +6,7 @@ import {
   AddMinorRequest,
   Membership,
   MembershipSearch,
+  MembershipStats,
   MembershipSummary,
   PagedResult,
 } from '../types/membership.type';
@@ -53,11 +54,16 @@ export class MembershipsService {
 
   // --- Administración --------------------------------------------------------------------------
 
+  getStats(): Observable<MembershipStats> {
+    return this.http.get<MembershipStats>(`${this.baseUrl}/stats`);
+  }
+
   search(criteria: MembershipSearch = {}): Observable<PagedResult<MembershipSummary>> {
     let params = new HttpParams()
       .set('page', criteria.page ?? 1)
       .set('pageSize', criteria.pageSize ?? 20);
     if (criteria.status) params = params.set('status', criteria.status);
+    if (criteria.pendingMembers) params = params.set('pendingMembers', true);
     if (criteria.search?.trim()) params = params.set('search', criteria.search.trim());
     return this.http.get<PagedResult<MembershipSummary>>(this.baseUrl, { params });
   }
@@ -101,11 +107,17 @@ export class MembershipsService {
   }
 
   approveMember(membershipId: string, memberId: string): Observable<Membership> {
-    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}/approve`, null);
+    return this.http.post<Membership>(
+      `${this.baseUrl}/${membershipId}/members/${memberId}/approve`,
+      null,
+    );
   }
 
   rejectMember(membershipId: string, memberId: string): Observable<Membership> {
-    return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}/reject`, null);
+    return this.http.post<Membership>(
+      `${this.baseUrl}/${membershipId}/members/${memberId}/reject`,
+      null,
+    );
   }
 
   removeMember(membershipId: string, memberId: string): Observable<Membership> {

@@ -19,19 +19,28 @@ internal static class MembersMappings
         fee.Amount,
         fee.ValidFrom);
 
-    /// <summary>Titular primero y el resto por fecha de alta.</summary>
-    public static MembershipDto ToDto(this Membership membership, MembershipPlan plan, DateOnly today) => new(
-        membership.Id,
-        membership.Status,
-        new MembershipPlanInfoDto(plan.Id, plan.Name, plan.Kind),
-        plan.FeeAt(today)?.ToDto(),
-        membership.RequestedAt,
-        membership.ReviewedAt,
-        membership.RejectionReason,
-        [.. membership.Members
-            .OrderByDescending(m => m.IsHolder)
-            .ThenBy(m => m.JoinedAt)
-            .Select(m => m.ToDto())]);
+    /// <summary>
+    /// Titular primero y el resto por fecha de alta. Los aranceles de los deportes (y por tanto el total) los completa
+    /// el servicio desde Sports: aquí el total es solo la cuota social.
+    /// </summary>
+    public static MembershipDto ToDto(this Membership membership, MembershipPlan plan, DateOnly today)
+    {
+        var planFee = plan.FeeAt(today);
+        return new MembershipDto(
+            membership.Id,
+            membership.Status,
+            new MembershipPlanInfoDto(plan.Id, plan.Name, plan.Kind),
+            planFee?.ToDto(),
+            membership.RequestedAt,
+            membership.ReviewedAt,
+            membership.RejectionReason,
+            [.. membership.Members
+                .OrderByDescending(m => m.IsHolder)
+                .ThenBy(m => m.JoinedAt)
+                .Select(m => m.ToDto())],
+            [],
+            planFee?.Amount ?? 0);
+    }
 
     /// <summary>Los socios con cuenta salen sin datos personales: los completa el servicio desde Users.</summary>
     public static MemberDto ToDto(this Member member) => new(
@@ -45,5 +54,23 @@ internal static class MembersMappings
         null,
         member.BirthDate ?? default,
         member.Gender ?? default,
-        member.JoinedAt);
+        member.JoinedAt,
+        [.. member.Enrollments
+            .OrderByDescending(e => e.RequestedAt)
+            .Select(e => e.ToDto())]);
+
+    /// <summary>Nombres de deporte y categoría vacíos: los completa el servicio desde Sports.</summary>
+    public static EnrollmentDto ToDto(this SportEnrollment enrollment) => new(
+        enrollment.Id,
+        enrollment.MemberId,
+        enrollment.SportId,
+        string.Empty,
+        enrollment.CategoryId,
+        string.Empty,
+        default,
+        enrollment.Status,
+        enrollment.RequestedAt,
+        enrollment.ReviewedAt,
+        enrollment.RejectionReason,
+        enrollment.EndedAt);
 }

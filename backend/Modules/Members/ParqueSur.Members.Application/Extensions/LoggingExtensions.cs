@@ -15,4 +15,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Memberships operation {Operation} failed for {Target}")]
     internal static partial void LogMembershipsOperationFailed(this ILogger logger, string operation, Guid? target, Exception exception);
+
+    [LoggerMessage(
+        EventId = 6003,
+        Level = LogLevel.Warning,
+        Message = "Enrollments operation {Operation} failed for {Target}")]
+    internal static partial void LogEnrollmentsOperationFailed(this ILogger logger, string operation, Guid? target, Exception exception);
 }

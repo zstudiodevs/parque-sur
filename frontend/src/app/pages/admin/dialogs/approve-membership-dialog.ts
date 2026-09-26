@@ -45,7 +45,8 @@ export interface ApproveMembershipDialogData {
           </div>
         }
         <p class="group-label">
-          Se aprobará junto con {{ memberCount }} {{ memberCount === 1 ? 'miembro' : 'miembros' }} y se asignarán los números de socio.
+          Se aprobará junto con {{ memberCount }} {{ memberCount === 1 ? 'miembro' : 'miembros' }} y
+          se asignarán los números de socio.
         </p>
         <mat-form-field appearance="outline">
           <mat-label>Plan</mat-label>
@@ -53,7 +54,9 @@ export interface ApproveMembershipDialogData {
             @for (plan of activePlans(); track plan.id) {
               <mat-option [value]="plan.id">
                 {{ describePlan(plan) }}
-                @if (plan.currentFee; as fee) { · {{ formatMoney(fee.amount) }} }
+                @if (plan.currentFee; as fee) {
+                  · {{ formatMoney(fee.amount) }}
+                }
               </mat-option>
             }
           </mat-select>
@@ -62,7 +65,9 @@ export interface ApproveMembershipDialogData {
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">
+          Cancelar
+        </button>
         <button mat-flat-button type="submit" [disabled]="submitting()">
           @if (submitting()) {
             <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
@@ -76,13 +81,16 @@ export interface ApproveMembershipDialogData {
 })
 export class ApproveMembershipDialog {
   protected readonly data = inject<ApproveMembershipDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ApproveMembershipDialog, Membership>>(MatDialogRef);
+  private readonly dialogRef =
+    inject<MatDialogRef<ApproveMembershipDialog, Membership>>(MatDialogRef);
   private readonly membershipsService = inject(MembershipsService);
   private readonly plansService = inject(PlansService);
 
   protected readonly formatMoney = formatMoney;
   protected readonly describePlan = describePlan;
-  protected readonly memberCount = this.data.membership.members.filter((m) => isLivingMember(m.status)).length;
+  protected readonly memberCount = this.data.membership.members.filter((m) =>
+    isLivingMember(m.status),
+  ).length;
 
   private readonly plans = rxResource({ stream: () => this.plansService.getPlans(true) });
   protected readonly activePlans = computed(() =>
@@ -103,7 +111,10 @@ export class ApproveMembershipDialog {
       const planId = this.model().planId;
       try {
         const approved = await firstValueFrom(
-          this.membershipsService.approve(membership.id, planId === membership.plan.id ? null : planId),
+          this.membershipsService.approve(
+            membership.id,
+            planId === membership.plan.id ? null : planId,
+          ),
         );
         this.dialogRef.close(approved);
       } catch (error) {

@@ -83,8 +83,12 @@ export class CategoryDialog {
 
   protected readonly categoryForm = form(this.model, (path) => {
     required(path.name, { message: 'Introduce un nombre' });
-    minLength(path.name, L.categoryName.min, { message: `Mínimo ${L.categoryName.min} caracteres` });
-    maxLength(path.name, L.categoryName.max, { message: `Máximo ${L.categoryName.max} caracteres` });
+    minLength(path.name, L.categoryName.min, {
+      message: `Mínimo ${L.categoryName.min} caracteres`,
+    });
+    maxLength(path.name, L.categoryName.max, {
+      message: `Máximo ${L.categoryName.max} caracteres`,
+    });
 
     required(path.gender, { message: 'Elige una opción' });
 
@@ -99,7 +103,10 @@ export class CategoryDialog {
       if (minAge !== null && maxAge !== null && minAge > maxAge) {
         return { kind: 'ageRange', message: 'No puede ser menor que la mínima' };
       }
-      if (valueOf(path.gender) === 'Mixed' && (maxAge === null || maxAge > MIXED_CATEGORY_MAX_AGE)) {
+      if (
+        valueOf(path.gender) === 'Mixed' &&
+        (maxAge === null || maxAge > MIXED_CATEGORY_MAX_AGE)
+      ) {
         return { kind: 'mixedMaxAge', message: `Máximo ${MIXED_CATEGORY_MAX_AGE} en mixtas` };
       }
       return undefined;

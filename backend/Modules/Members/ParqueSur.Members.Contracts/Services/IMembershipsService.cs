@@ -16,8 +16,9 @@ public interface IMembershipsService
     Task<OperationResult<MembershipDto>> RemoveMyMemberAsync(Guid userId, Guid memberId, CancellationToken cancellationToken);
 
     // Administración: lo que da de alta un Admin nace aprobado.
+    Task<OperationResult<MembershipStatsDto>> GetStatsAsync(CancellationToken cancellationToken);
     Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
-        MembershipStatus? status, string? search, int page, int pageSize, CancellationToken cancellationToken);
+        MembershipStatus? status, bool pendingMembers, string? search, int page, int pageSize, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> GetAsync(Guid membershipId, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> CreateAsync(Guid adminUserId, CreateMembershipRequest request, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken);

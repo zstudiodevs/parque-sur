@@ -1,3 +1,4 @@
+using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Exceptions;
@@ -178,6 +179,56 @@ internal class Membership
             throw new HolderCannotBeRemovedException(member.Id);
 
         member.Remove();
+        Touch();
+    }
+
+    /// <summary>El miembro al que pertenece la inscripción, si es de esta afiliación.</summary>
+    public (Member Member, SportEnrollment Enrollment)? FindEnrollment(Guid enrollmentId) =>
+        members
+            .Select(m => (Member: m, Enrollment: m.FindEnrollment(enrollmentId)))
+            .Where(x => x.Enrollment is not null)
+            .Select(x => ((Member, SportEnrollment)?)(x.Member, x.Enrollment!))
+            .SingleOrDefault();
+
+    /// <summary>
+    /// Inscribe a un miembro activo de una afiliación activa. Si la pide el socio queda pendiente; si la da de alta un
+    /// Admin (<paramref name="approvedByUserId"/>), nace activa. El género y la edad deportiva son los del miembro.
+    /// </summary>
+    public SportEnrollment Enroll(
+        Member member, EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId)
+    {
+        EnsureStatus(MembershipStatus.Active);
+        var enrollment = member.Enroll(category, gender, sportAge, requestedByUserId, approvedByUserId);
+        Touch();
+        return enrollment;
+    }
+
+    public void ApproveEnrollment(SportEnrollment enrollment, Guid adminUserId)
+    {
+        EnsureStatus(MembershipStatus.Active);
+        enrollment.Approve(adminUserId);
+        Touch();
+    }
+
+    public void RejectEnrollment(SportEnrollment enrollment, Guid adminUserId, string reason)
+    {
+        EnsureStatus(MembershipStatus.Active);
+        enrollment.Reject(adminUserId, reason);
+        Touch();
+    }
+
+    /// <summary>Baja del deporte (o retiro de la solicitud pendiente).</summary>
+    public void EndEnrollment(SportEnrollment enrollment)
+    {
+        EnsureStatus(MembershipStatus.Active, MembershipStatus.Suspended);
+        enrollment.End();
+        Touch();
+    }
+
+    public void ChangeEnrollmentCategory(SportEnrollment enrollment, EnrollmentCategoryDto category, Gender gender, int sportAge)
+    {
+        EnsureStatus(MembershipStatus.Active, MembershipStatus.Suspended);
+        enrollment.ChangeCategory(category, gender, sportAge);
         Touch();
     }
 

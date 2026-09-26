@@ -1,4 +1,4 @@
-import { composePhoneNumber, validatePhoneParts } from './phone';
+import { composePhoneNumber, splitPhoneNumber, validatePhoneParts } from './phone';
 
 describe('phone utils', () => {
   describe('composePhoneNumber', () => {
@@ -50,6 +50,44 @@ describe('phone utils', () => {
 
     it('leaves empty numbers to the required validator', () => {
       expect(validatePhoneParts('AR', '11', '')).toBeNull();
+    });
+  });
+
+  describe('splitPhoneNumber', () => {
+    it('splits Argentine mobile numbers, dropping the 9', () => {
+      expect(splitPhoneNumber('+5491123456789')).toEqual({
+        country: 'AR',
+        area: '11',
+        number: '23456789',
+      });
+      expect(splitPhoneNumber('+5493511234567')).toEqual({
+        country: 'AR',
+        area: '351',
+        number: '1234567',
+      });
+    });
+
+    it('recomposes to the same number', () => {
+      for (const phone of ['+5492966123456', '+59894123456', '+12025550123', '+34612345678']) {
+        const { country, area, number } = splitPhoneNumber(phone);
+        expect(composePhoneNumber(country, area, number)).toBe(phone);
+      }
+    });
+
+    it('prefers the longest dial code and leaves the area empty when optional', () => {
+      expect(splitPhoneNumber('+59894123456')).toEqual({
+        country: 'UY',
+        area: '',
+        number: '94123456',
+      });
+    });
+
+    it('falls back to the default country for unknown prefixes', () => {
+      expect(splitPhoneNumber('+4915112345678')).toEqual({
+        country: 'AR',
+        area: '',
+        number: '4915112345678',
+      });
     });
   });
 });

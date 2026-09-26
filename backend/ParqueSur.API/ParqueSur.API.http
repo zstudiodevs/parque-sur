@@ -268,7 +268,17 @@ Authorization: Bearer {{AccessToken}}
 
 ###
 
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/stats
+Authorization: Bearer {{AccessToken}}
+
+###
+
 GET {{ParqueSur.API_HostAddress}}/api/Memberships?status=Pending&search=doe&page=1&pageSize=20
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships?status=Active&pendingMembers=true
 Authorization: Bearer {{AccessToken}}
 
 ###
@@ -307,6 +317,79 @@ Content-Type: application/json
 ###
 
 POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/members/{{MemberId}}/approve
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# ---------------------------------------------------------------------------------------------
+# Inscripciones a deportes (dentro de las afiliaciones). @CategoryId: una categoría de /api/Sports/{id}
+@EnrollmentId = <enrollmentId>
+
+# El titular inscribe a cualquiera de su grupo; cada socio con cuenta, a sí mismo. Queda pendiente
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/me/members/{{MemberId}}/enrollments
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{CategoryId}}"
+}
+
+###
+
+# Baja del deporte (o retiro de la solicitud pendiente)
+DELETE {{ParqueSur.API_HostAddress}}/api/Memberships/me/enrollments/{{EnrollmentId}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Enrollments?status=Pending&page=1&pageSize=20
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Enrollments/counts?sportId={{SportId}}
+Authorization: Bearer {{AccessToken}}
+
+###
+
+# Alta por un Admin: nace activa
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/members/{{MemberId}}/enrollments
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{CategoryId}}"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/enrollments/{{EnrollmentId}}/approve
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/enrollments/{{EnrollmentId}}/reject
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "reason": "No hay cupo en la categoria"
+}
+
+###
+
+# Otra categoría del mismo deporte (valida género y edad)
+PUT {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/enrollments/{{EnrollmentId}}/category
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": "{{CategoryId}}"
+}
+
+###
+
+DELETE {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/enrollments/{{EnrollmentId}}
 Authorization: Bearer {{AccessToken}}
 
 ###

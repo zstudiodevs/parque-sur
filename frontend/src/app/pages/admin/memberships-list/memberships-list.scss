@@ -21,6 +21,9 @@ mat-button-toggle-group {
   color: var(--mat-sys-on-primary);
   font-size: 0.75rem;
   font-weight: 600;
+  // Sin esto hereda el line-height del mat-button-toggle (40px) y el número se sale de la píldora.
+  line-height: 1;
+  vertical-align: middle;
 }
 
 .filters {

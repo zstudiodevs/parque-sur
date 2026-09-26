@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { AuthStore } from '../../stores/auth.store';
 import { LoginRequest } from '../../types/auth.type';
 import { toAuthError } from '../../utils/auth-errors';
 
@@ -29,6 +30,7 @@ import { toAuthError } from '../../utils/auth-errors';
 export class Login {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly store = inject(AuthStore);
 
   /** Query param `returnUrl` (lo añade el authGuard). */
   readonly returnUrl = input<string>();
@@ -50,7 +52,7 @@ export class Login {
           this.error.set(null);
           try {
             await firstValueFrom(this.authService.login(this.model()));
-            await this.router.navigateByUrl(this.safeReturnUrl());
+            await this.router.navigateByUrl(this.landingUrl());
           } catch (error) {
             this.error.set(toAuthError(error, 'login').message);
           }
@@ -63,9 +65,14 @@ export class Login {
 
   protected readonly submitting = computed(() => this.loginForm().submitting());
 
-  /** Solo rutas internas, para evitar redirecciones abiertas. */
-  private safeReturnUrl(): string {
+  /**
+   * Adónde ir tras iniciar sesión: la `returnUrl` si es una ruta interna concreta (solo internas, para evitar
+   * redirecciones abiertas); si no hay (o es el inicio), los Admin van al panel de administración.
+   */
+  private landingUrl(): string {
     const url = this.returnUrl();
-    return url?.startsWith('/') && !url.startsWith('//') ? url : '/';
+    const safe = url?.startsWith('/') && !url.startsWith('//') ? url : null;
+    if (safe && safe !== '/') return safe;
+    return this.store.isAdmin() ? '/admin' : '/';
   }
 }

@@ -79,7 +79,16 @@
                         <span class="badge">Inactiva</span>
                       }
                     </span>
-                    <span class="muted">{{ describeAgeRange(category.minAge, category.maxAge) }}</span>
+                    <span class="muted">
+                      {{ describeAgeRange(category.minAge, category.maxAge) }}
+                      @if (countsByCategory().get(category.id); as count) {
+                        · {{ count.activeCount }}
+                        {{ count.activeCount === 1 ? 'inscripto' : 'inscriptos' }}
+                        @if (count.pendingCount > 0) {
+                          · {{ count.pendingCount }} por aprobar
+                        }
+                      }
+                    </span>
                   </div>
                   <button
                     mat-icon-button

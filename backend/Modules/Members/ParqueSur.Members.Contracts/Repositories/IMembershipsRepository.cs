@@ -1,5 +1,6 @@
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 
 namespace ParqueSur.Members.Contracts.Repositories;
@@ -15,15 +16,19 @@ public interface IMembershipsRepository
     /// <summary>La afiliación viva del usuario o, si no tiene, la última en la que fue titular; null si nunca tuvo.</summary>
     Task<MembershipDto?> GetCurrentMembershipOfUser(Guid userId, CancellationToken cancellationToken);
 
+    /// <param name="pendingMembers">Solo las que tienen algún miembro pendiente de aprobación.</param>
     /// <param name="userIds">Usuarios cuyo nombre/email coincide con la búsqueda (resueltos en Users).</param>
     /// <param name="search">Texto a buscar en el nombre de los menores sin cuenta.</param>
     Task<PagedResult<MembershipSummaryDto>> SearchMemberships(
         MembershipStatus? status,
+        bool pendingMembers,
         IReadOnlyCollection<Guid>? userIds,
         string? search,
         int page,
         int pageSize,
         CancellationToken cancellationToken);
+
+    Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken);
 
     /// <param name="approvedByUserId">Si se indica, la afiliación nace aprobada por ese Admin (y admite planes no públicos).</param>
     Task<MembershipDto> CreateMembership(
@@ -46,4 +51,30 @@ public interface IMembershipsRepository
     Task<MembershipDto> ApproveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
     Task<MembershipDto> RejectMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
     Task<MembershipDto> RemoveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
+
+    // --- Inscripciones a deportes ----------------------------------------------------------------
+    // El género y la edad deportiva del miembro los resuelve el servicio (los de los socios con cuenta viven en Users).
+
+    /// <param name="approvedByUserId">Si se indica (alta de un Admin), la inscripción nace activa.</param>
+    Task<MembershipDto> Enroll(
+        Guid membershipId,
+        Guid memberId,
+        EnrollmentCategoryDto category,
+        Gender gender,
+        int sportAge,
+        Guid requestedByUserId,
+        Guid? approvedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<MembershipDto> ApproveEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken);
+    Task<MembershipDto> RejectEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, string reason, CancellationToken cancellationToken);
+    Task<MembershipDto> EndEnrollment(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken);
+    Task<MembershipDto> ChangeEnrollmentCategory(
+        Guid membershipId, Guid enrollmentId, EnrollmentCategoryDto category, Gender gender, int sportAge, CancellationToken cancellationToken);
+
+    /// <summary>Más recientes primero. Nombres de socios con cuenta, deportes y categorías: los completa el servicio.</summary>
+    Task<PagedResult<EnrollmentSummaryDto>> SearchEnrollments(
+        EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken);
 }

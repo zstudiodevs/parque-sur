@@ -40,4 +40,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Member {MemberId} of membership {MembershipId} changed to status {Status}")]
     internal static partial void LogMemberStatusChanged(this ILogger logger, Guid memberId, Guid membershipId, MemberStatus status);
+
+    [LoggerMessage(
+        EventId = 5007,
+        Level = LogLevel.Information,
+        Message = "Enrollment {EnrollmentId} of membership {MembershipId} changed to status {Status}")]
+    internal static partial void LogEnrollmentStatusChanged(this ILogger logger, Guid enrollmentId, Guid membershipId, EnrollmentStatus status);
 }

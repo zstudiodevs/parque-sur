@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Sports.Contracts.Repositories;
 
 namespace ParqueSur.Sports.Persistence;
@@ -20,6 +21,7 @@ public static class DependencyInjection
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema)));
 
         services.AddScoped<ISportsRepository, SportsRepository>();
+        services.AddScoped<ISportsCatalog, SportsCatalog>();
 
         return services;
     }

@@ -37,7 +37,7 @@
   <section class="summary surface reveal" style="--i: 3" aria-label="Resumen de la afiliación">
     <div class="summary-main">
       <span class="muted">Cuota mensual</span>
-      <strong class="fee">{{ m.currentFee ? formatMoney(m.currentFee.amount) : '—' }}</strong>
+      <strong class="fee">{{ formatMoney(m.monthlyTotal) }}</strong>
       <span class="muted">{{ describePlan(m.plan) }}</span>
     </div>
     <dl class="summary-facts">
@@ -57,12 +57,35 @@
         <dd>{{ formatIsoDate((m.reviewedAt ?? m.requestedAt).slice(0, 10)) }}</dd>
       </div>
     </dl>
+    @if (m.sportFees.length > 0) {
+      <app-fee-breakdown class="breakdown" [membership]="m" />
+    }
   </section>
 
-  @if (isFamily() || m.members.length > 1) {
-    <section class="section reveal" style="--i: 4" aria-labelledby="group-title">
-      <div class="section-header">
-        <h2 id="group-title">Grupo familiar</h2>
+  <section class="section reveal" style="--i: 4" aria-labelledby="group-title">
+    <div class="section-header">
+      <h2 id="group-title">{{ isFamily() ? 'Grupo familiar' : 'Mis deportes' }}</h2>
+      <div class="section-actions">
+        @let enrollable = enrollableMembers();
+        @if (enrollable.length === 1) {
+          <button mat-button type="button" (click)="enroll(m, enrollable[0])">
+            <mat-icon>sports</mat-icon>
+            Inscribir a un deporte
+          </button>
+        } @else if (enrollable.length > 1) {
+          <button mat-button type="button" [matMenuTriggerFor]="enrollMenu">
+            <mat-icon>sports</mat-icon>
+            Inscribir a un deporte
+          </button>
+          <mat-menu #enrollMenu="matMenu" xPosition="before">
+            @for (member of enrollable; track member.id) {
+              <button mat-menu-item type="button" (click)="enroll(m, member)">
+                <mat-icon>{{ member.userId ? 'person' : 'child_care' }}</mat-icon>
+                <span>{{ member.firstName }} {{ member.lastName }}</span>
+              </button>
+            }
+          </mat-menu>
+        }
         @if (canAddMembers()) {
           <button mat-button type="button" [matMenuTriggerFor]="addMenu">
             <mat-icon>person_add</mat-icon>
@@ -80,17 +103,22 @@
           </mat-menu>
         }
       </div>
-      @if (!isHolder()) {
-        <p class="muted hint">El grupo lo gestiona {{ holderName() }}, titular de la afiliación.</p>
-      }
-      <app-member-list
-        [members]="m.members"
-        [membershipStatus]="m.status"
-        [mode]="isHolder() ? 'holder' : 'readonly'"
-        (remove)="remove($event)"
-      />
-    </section>
-  }
+    </div>
+    @if (!isHolder()) {
+      <p class="muted hint">
+        El grupo lo gestiona {{ holderName() }}, titular de la afiliación. Tus deportes los puedes gestionar tú.
+      </p>
+    }
+    <app-member-list
+      [members]="m.members"
+      [membershipStatus]="m.status"
+      [mode]="isHolder() ? 'holder' : 'readonly'"
+      [selfUserId]="userId()"
+      (remove)="remove($event)"
+      (enroll)="enroll(m, $event)"
+      (endEnrollment)="endEnrollment($event)"
+    />
+  </section>
 
   @if (isHolder() && m.status === 'Pending') {
     <div class="footer-actions reveal" style="--i: 5">

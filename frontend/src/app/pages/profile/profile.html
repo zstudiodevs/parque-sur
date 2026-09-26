@@ -1,0 +1,269 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Mi cuenta</p>
+    <h1 class="reveal" style="--i: 1">Mi perfil</h1>
+  </div>
+</header>
+
+@if (store.user(); as user) {
+  <section class="section reveal" style="--i: 2" aria-labelledby="profile-title">
+    <div class="section-header">
+      <h2 id="profile-title">Datos personales</h2>
+    </div>
+
+    <form class="surface card" (submit)="onSubmitProfile($event)" novalidate>
+      <div aria-live="polite">
+        @if (profileError(); as message) {
+          <div class="alert" role="alert" animate.enter="enter-collapse" animate.leave="leave-fade">
+            <mat-icon>error</mat-icon>
+            <span>{{ message }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="account">
+        <mat-icon>mail</mat-icon>
+        <div>
+          <span class="account-label">Email de acceso</span>
+          <strong>{{ user.email }}</strong>
+        </div>
+      </div>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Nombre</mat-label>
+          <input matInput autocomplete="given-name" [formField]="profileForm.firstName" />
+          <mat-error>{{ profileForm.firstName().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Apellidos</mat-label>
+          <input matInput autocomplete="family-name" [formField]="profileForm.lastName" />
+          <mat-error>{{ profileForm.lastName().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha de nacimiento</mat-label>
+          <input
+            matInput
+            inputmode="numeric"
+            autocomplete="bday"
+            placeholder="dd/mm/aaaa"
+            [matDatepicker]="birthDatePicker"
+            [max]="today"
+            [formField]="profileForm.birthDate"
+          />
+          <mat-datepicker-toggle matIconSuffix [for]="birthDatePicker" />
+          <mat-datepicker #birthDatePicker startView="multi-year" [touchUi]="isHandset()" />
+          <mat-error>{{ birthDateError() }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Género</mat-label>
+          <mat-select aria-label="Género" [formField]="profileForm.gender">
+            @for (option of genderOptions; track option.value) {
+              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint>Para las categorías deportivas</mat-hint>
+          <mat-error>{{ profileForm.gender().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <fieldset class="phone">
+        <legend class="phone-legend">Teléfono celular</legend>
+
+        <!-- Siempre tiene valor: sin asterisco, que además no cabe en móvil -->
+        <mat-form-field appearance="outline" class="phone-country" hideRequiredMarker>
+          <mat-label>País</mat-label>
+          <mat-select
+            panelWidth="260"
+            aria-label="País del teléfono"
+            [formField]="profileForm.phoneCountry"
+          >
+            <mat-select-trigger>+{{ selectedCountry()?.dialCode }}</mat-select-trigger>
+            @for (country of phoneCountries; track country.code) {
+              <mat-option [value]="country.code">
+                <span class="country-option">
+                  <span>{{ country.name }}</span>
+                  <span class="dial-code">+{{ country.dialCode }}</span>
+                </span>
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="phone-area">
+          <mat-label>Área</mat-label>
+          <input
+            matInput
+            inputmode="numeric"
+            autocomplete="tel-area-code"
+            [formField]="profileForm.phoneArea"
+          />
+          @if (selectedCountry()?.code === 'AR') {
+            <mat-hint>Sin 0</mat-hint>
+          }
+          <mat-error>{{ profileForm.phoneArea().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="phone-number">
+          <mat-label>Número</mat-label>
+          <input
+            matInput
+            inputmode="numeric"
+            autocomplete="tel-local"
+            [formField]="profileForm.phoneLocal"
+          />
+          @if (selectedCountry()?.code === 'AR') {
+            <mat-hint>Sin el 15</mat-hint>
+          }
+          <mat-error>{{ profileForm.phoneLocal().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </fieldset>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Dirección</mat-label>
+          <input matInput autocomplete="street-address" [formField]="profileForm.address" />
+          <mat-error>{{ profileForm.address().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Ciudad</mat-label>
+          <input matInput autocomplete="address-level2" [formField]="profileForm.city" />
+          <mat-error>{{ profileForm.city().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <div class="actions">
+        @if (profileForm().dirty()) {
+          <button
+            mat-button
+            type="button"
+            animate.enter="enter-fade-up"
+            (click)="discardProfile()"
+            [disabled]="savingProfile()"
+          >
+            Descartar
+          </button>
+        }
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="savingProfile() || !profileForm().dirty()"
+        >
+          @if (savingProfile()) {
+            <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+            Guardando…
+          } @else {
+            Guardar cambios
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="section reveal" style="--i: 3" aria-labelledby="password-title">
+    <div class="section-header">
+      <h2 id="password-title">Contraseña</h2>
+    </div>
+
+    <form class="surface card" (submit)="onSubmitPassword($event)" novalidate>
+      <!-- Para los gestores de contraseñas: asocian la contraseña nueva a esta cuenta -->
+      <input
+        class="visually-hidden"
+        type="email"
+        autocomplete="username"
+        tabindex="-1"
+        aria-hidden="true"
+        readonly
+        [value]="user.email"
+      />
+
+      <div aria-live="polite">
+        @if (passwordError(); as message) {
+          <div class="alert" role="alert" animate.enter="enter-collapse" animate.leave="leave-fade">
+            <mat-icon>error</mat-icon>
+            <span>{{ message }}</span>
+          </div>
+        }
+      </div>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Contraseña actual</mat-label>
+        <input
+          matInput
+          [type]="showPassword() ? 'text' : 'password'"
+          autocomplete="current-password"
+          [formField]="passwordForm.currentPassword"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-label]="showPassword() ? 'Ocultar contraseñas' : 'Mostrar contraseñas'"
+          [attr.aria-pressed]="showPassword()"
+        >
+          <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error>{{ passwordForm.currentPassword().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <div class="row">
+        <mat-form-field appearance="outline">
+          <mat-label>Contraseña nueva</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [formField]="passwordForm.newPassword"
+          />
+          <mat-error>{{ passwordForm.newPassword().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Repite la contraseña nueva</mat-label>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="new-password"
+            [formField]="passwordForm.confirmPassword"
+          />
+          <mat-error>{{ passwordForm.confirmPassword().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </div>
+
+      <ul class="rules" aria-label="Requisitos de la contraseña">
+        @for (rule of passwordChecks(); track rule.id) {
+          <li [class.ok]="rule.ok">
+            <mat-icon>{{ rule.ok ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+            {{ rule.label }}
+          </li>
+        }
+      </ul>
+
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="savingPassword()">
+          @if (savingPassword()) {
+            <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
+            Cambiando…
+          } @else {
+            Cambiar contraseña
+          }
+        </button>
+      </div>
+    </form>
+  </section>
+} @else {
+  <div class="state">
+    <mat-icon>cloud_off</mat-icon>
+    <p>No se pudieron cargar tus datos.</p>
+    <button mat-stroked-button type="button" (click)="retryLoadUser()" [disabled]="loadingUser()">
+      Reintentar
+    </button>
+  </div>
+}

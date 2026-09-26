@@ -52,6 +52,18 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   HolderCannotBeRemoved: 'El titular no se puede quitar del grupo.',
   RejectionReasonNullOrEmpty: 'Indica el motivo del rechazo.',
   RejectionReasonMaxLength: `El motivo admite como máximo ${MEMBERSHIP_LIMITS.rejectionReason.max} caracteres.`,
+
+  // Members: inscripciones a deportes
+  EnrollmentNotFound: 'La inscripción no existe.',
+  EnrollmentCategoryNotFound: 'La categoría no existe.',
+  EnrollmentAlreadyExists: 'Ya está inscripto (o tiene una solicitud) en ese deporte.',
+  EnrollmentInvalidStatus: 'No se puede hacer esto en el estado actual de la inscripción.',
+  CategoryNotAvailable: 'Esa categoría o su deporte no están disponibles.',
+  CategoryGenderMismatch: 'La categoría no corresponde al género del socio.',
+  CategoryAgeMismatch: 'La categoría no corresponde a la edad del socio (edad al 31/12).',
+  CategorySportMismatch: 'La nueva categoría tiene que ser del mismo deporte.',
+  MemberNotInMembership: 'Ese socio no forma parte de tu afiliación.',
+  CannotManageMember: 'Solo el titular puede gestionar los deportes de los demás miembros.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

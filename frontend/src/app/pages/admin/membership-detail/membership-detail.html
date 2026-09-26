@@ -74,7 +74,7 @@
     </div>
     <div>
       <dt>Cuota mensual</dt>
-      <dd>{{ m.currentFee ? formatMoney(m.currentFee.amount) : 'Sin cuota' }}</dd>
+      <dd>{{ formatMoney(m.monthlyTotal) }}</dd>
     </div>
     <div>
       <dt>Titular</dt>
@@ -94,6 +94,9 @@
         <dt>{{ m.status === 'Rejected' ? 'Rechazada' : 'Aprobada' }}</dt>
         <dd>{{ formatDate(m.reviewedAt) }}</dd>
       </div>
+    }
+    @if (m.sportFees.length > 0) {
+      <app-fee-breakdown class="breakdown" [membership]="m" />
     }
   </dl>
 
@@ -124,6 +127,11 @@
       (approve)="approveMember(m, $event)"
       (reject)="rejectMember(m, $event)"
       (remove)="removeMember(m, $event)"
+      (enroll)="enroll(m, $event)"
+      (approveEnrollment)="approveEnrollment(m, $event)"
+      (rejectEnrollment)="rejectEnrollment(m, $event)"
+      (changeCategory)="changeCategory(m, $event)"
+      (endEnrollment)="endEnrollment(m, $event)"
     />
   </section>
 }

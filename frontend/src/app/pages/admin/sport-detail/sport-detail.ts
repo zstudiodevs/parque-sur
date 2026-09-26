@@ -9,6 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { filter, Observable, switchMap } from 'rxjs';
 import { confirm } from '../../../components/confirm-dialog/confirm-dialog';
+import { EnrollmentsService } from '../../../services/enrollments.service';
 import { SportsService } from '../../../services/sports.service';
 import { Category, CATEGORY_GENDER_OPTIONS, Sport, SportFee } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
@@ -36,6 +37,7 @@ import { FeeSection } from '../fee-section/fee-section';
 })
 export class SportDetail {
   private readonly sportsService = inject(SportsService);
+  private readonly enrollmentsService = inject(EnrollmentsService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -54,6 +56,16 @@ export class SportDetail {
     params: () => this.id(),
     stream: ({ params }) => this.sportsService.getFees(params),
   });
+
+  /** Inscriptos por categoría (de Members). */
+  private readonly counts = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.enrollmentsService.counts(params),
+  });
+  protected readonly countsByCategory = computed(
+    () =>
+      new Map((this.counts.hasValue() ? this.counts.value() : []).map((c) => [c.categoryId, c])),
+  );
 
   protected readonly errorMessage = computed(() => {
     const error = this.sport.error();
@@ -85,7 +97,8 @@ export class SportDetail {
       ? request()
       : confirm(this.dialog, {
           title: `¿Desactivar ${sport.name}?`,
-          message: 'Dejará de ofrecerse para nuevas inscripciones. Sus categorías y aranceles se conservan y puedes reactivarlo cuando quieras.',
+          message:
+            'Dejará de ofrecerse para nuevas inscripciones. Sus categorías y aranceles se conservan y puedes reactivarlo cuando quieras.',
           confirmLabel: 'Desactivar',
           danger: true,
         }).pipe(filter(Boolean), switchMap(request));
@@ -104,7 +117,9 @@ export class SportDetail {
       .subscribe((saved) => {
         if (!saved) return;
         this.sport.reload();
-        this.snackBar.open(category ? 'Categoría guardada' : 'Categoría creada', undefined, { duration: 3000 });
+        this.snackBar.open(category ? 'Categoría guardada' : 'Categoría creada', undefined, {
+          duration: 3000,
+        });
       });
   }
 
@@ -155,7 +170,11 @@ export class SportDetail {
     this.sport.reload();
   }
 
-  private run<T>(action$: Observable<T>, successMessage: string, onSuccess: (value: T) => void): void {
+  private run<T>(
+    action$: Observable<T>,
+    successMessage: string,
+    onSuccess: (value: T) => void,
+  ): void {
     action$.subscribe({
       next: (value) => {
         onSuccess(value);

@@ -1,12 +1,14 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { GENERIC_ERROR as GENERIC, OFFLINE_ERROR as OFFLINE } from './api-errors';
 
-export type AuthErrorContext = 'login' | 'register';
+export type AuthErrorContext = 'login' | 'register' | 'profile' | 'changePassword';
 
 export interface AuthError {
   message: string;
   /** El email ya está registrado: el formulario debe marcar el campo email. */
   emailTaken?: boolean;
+  /** La contraseña actual no es correcta: el formulario debe marcar ese campo. */
+  wrongPassword?: boolean;
 }
 
 /** Traduce los errores de la API (ProblemDetails en inglés) a mensajes para el usuario. */
@@ -25,6 +27,17 @@ export function toAuthError(error: unknown, context: AuthErrorContext): AuthErro
       return { message: 'Ya existe una cuenta con este email.', emailTaken: true };
     }
     return { message: 'Revisa los datos: alguno no es válido.' };
+  }
+
+  if (context === 'profile' && error.status === HttpStatusCode.BadRequest) {
+    return { message: 'Revisa los datos: alguno no es válido.' };
+  }
+
+  if (context === 'changePassword' && error.status === HttpStatusCode.BadRequest) {
+    if (/incorrect password/i.test(detail)) {
+      return { message: 'La contraseña actual no es correcta.', wrongPassword: true };
+    }
+    return { message: 'La contraseña nueva no cumple los requisitos.' };
   }
 
   return { message: GENERIC };

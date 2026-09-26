@@ -18,3 +18,6 @@ export interface User {
   gender: Gender;
   phoneNumber: string;
 }
+
+/** Datos editables del perfil (`PUT /api/Users/me`): todo menos el Id y el email. */
+export type UpdateProfileRequest = Omit<User, 'id' | 'email'>;

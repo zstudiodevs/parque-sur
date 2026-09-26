@@ -15,7 +15,14 @@ export interface PhoneCountry {
 export const DEFAULT_PHONE_COUNTRY = 'AR';
 
 export const PHONE_COUNTRIES: readonly PhoneCountry[] = [
-  { code: 'AR', name: 'Argentina', dialCode: '54', mobilePrefix: '9', nationalLength: 10, areaRequired: true },
+  {
+    code: 'AR',
+    name: 'Argentina',
+    dialCode: '54',
+    mobilePrefix: '9',
+    nationalLength: 10,
+    areaRequired: true,
+  },
   { code: 'BO', name: 'Bolivia', dialCode: '591', areaRequired: false },
   { code: 'BR', name: 'Brasil', dialCode: '55', nationalLength: 11, areaRequired: true },
   { code: 'CL', name: 'Chile', dialCode: '56', areaRequired: false },
@@ -87,4 +94,50 @@ export function validatePhoneParts(
 
 function digits(value: string): string {
   return value.replace(/\D/g, '');
+}
+
+export interface PhoneParts {
+  country: string;
+  area: string;
+  number: string;
+}
+
+/**
+ * Descompone un número E.164 guardado por la API en país, área y número para precargar un formulario.
+ * El largo del código de área no se puede deducir sin una tabla por país, así que se estima; como
+ * `composePhoneNumber` solo concatena los dígitos, cualquier reparto vuelve a dar el mismo número.
+ * Si el prefijo no es de ningún país conocido, devuelve el país por defecto con todos los dígitos en el número.
+ */
+export function splitPhoneNumber(e164: string): PhoneParts {
+  const all = digits(e164);
+  const country = [...PHONE_COUNTRIES]
+    .sort((a, b) => b.dialCode.length - a.dialCode.length)
+    .find((c) => all.startsWith(c.dialCode));
+  if (!country) return { country: DEFAULT_PHONE_COUNTRY, area: '', number: all };
+
+  let national = all.slice(country.dialCode.length);
+  if (country.mobilePrefix && national.startsWith(country.mobilePrefix)) {
+    national = national.slice(country.mobilePrefix.length);
+  }
+
+  const areaLength = country.areaRequired ? guessAreaLength(country.code, national) : 0;
+  return {
+    country: country.code,
+    area: national.slice(0, areaLength),
+    number: national.slice(areaLength),
+  };
+}
+
+/** Largo de área más probable: los de las grandes ciudades (AMBA, CDMX…) son más cortos. */
+function guessAreaLength(countryCode: string, national: string): number {
+  switch (countryCode) {
+    case 'AR':
+      return national.startsWith('11') ? 2 : 3;
+    case 'MX':
+      return /^(55|33|81)/.test(national) ? 2 : 3;
+    case 'BR':
+      return 2;
+    default:
+      return 3;
+  }
 }

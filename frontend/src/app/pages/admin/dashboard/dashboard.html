@@ -1,0 +1,62 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Panel</h1>
+  </div>
+</header>
+
+<section class="section reveal" style="--i: 2" aria-labelledby="review-title">
+  <div class="section-header">
+    <h2 id="review-title">Para revisar</h2>
+  </div>
+
+  @if (allClear()) {
+    <div class="state surface all-clear">
+      <mat-icon>task_alt</mat-icon>
+      <p>Todo al día: no hay solicitudes pendientes de revisar.</p>
+    </div>
+  } @else {
+    <div class="stats">
+      @for (item of reviewItems; track item.key) {
+        <app-stat-card
+          [label]="item.label"
+          [icon]="item.icon"
+          [link]="item.link"
+          [queryParams]="item.queryParams"
+          [value]="statsValue()?.[item.key] ?? null"
+          [tone]="(statsValue()?.[item.key] ?? 0) > 0 ? 'attention' : 'default'"
+          [loading]="stats.isLoading()"
+          [error]="statsError()"
+        />
+      }
+    </div>
+  }
+</section>
+
+<section class="section reveal" style="--i: 3" aria-labelledby="club-title">
+  <div class="section-header">
+    <h2 id="club-title">Club</h2>
+  </div>
+
+  <div class="stats">
+    <app-stat-card
+      label="Socios activos"
+      icon="groups"
+      link="/admin/memberships"
+      [queryParams]="{ view: 'all', status: 'Active' }"
+      [value]="statsValue()?.activeMembers ?? null"
+      [hint]="activeMembershipsHint()"
+      [loading]="stats.isLoading()"
+      [error]="statsError()"
+    />
+    <app-stat-card
+      label="Afiliaciones suspendidas"
+      icon="pause_circle"
+      link="/admin/memberships"
+      [queryParams]="{ view: 'all', status: 'Suspended' }"
+      [value]="statsValue()?.suspendedMemberships ?? null"
+      [loading]="stats.isLoading()"
+      [error]="statsError()"
+    />
+  </div>
+</section>

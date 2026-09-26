@@ -19,7 +19,8 @@ namespace ParqueSur.Members.Application.Services;
 internal class MembershipsService(
     ILogger<MembershipsService> logger,
     IMembershipsRepository membershipsRepository,
-    IUserDirectory userDirectory) : IMembershipsService
+    IUserDirectory userDirectory,
+    MembershipEnricher enricher) : IMembershipsService
 {
     /// <summary>Máximo de usuarios que se buscan por nombre/email en el listado de administración.</summary>
     private const int SearchUserLimit = 200;
@@ -71,17 +72,30 @@ internal class MembershipsService(
 
     // --- Administración ----------------------------------------------------------------------------
 
+    public async Task<OperationResult<MembershipStatsDto>> GetStatsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            return OperationResult<MembershipStatsDto>.Success(await membershipsRepository.GetStats(cancellationToken));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(GetStatsAsync), null, ex);
+            return OperationResult<MembershipStatsDto>.Failure(ex);
+        }
+    }
+
     public async Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
-        MembershipStatus? status, string? search, int page, int pageSize, CancellationToken cancellationToken)
+        MembershipStatus? status, bool pendingMembers, string? search, int page, int pageSize, CancellationToken cancellationToken)
     {
         try
         {
             var userIds = string.IsNullOrWhiteSpace(search)
                 ? null
                 : await userDirectory.SearchIds(search, SearchUserLimit, cancellationToken);
-            var result = await membershipsRepository.SearchMemberships(status, userIds, search, page, pageSize, cancellationToken);
+            var result = await membershipsRepository.SearchMemberships(status, pendingMembers, userIds, search, page, pageSize, cancellationToken);
 
-            var holders = await UsersById(result.Items.Select(i => i.HolderUserId), cancellationToken);
+            var holders = await enricher.UsersById(result.Items.Select(i => i.HolderUserId), cancellationToken);
             var items = result.Items
                 .Select(item => holders.TryGetValue(item.HolderUserId, out var holder)
                     ? item with { HolderName = $"{holder.FirstName} {holder.LastName}", HolderEmail = holder.Email }
@@ -168,39 +182,17 @@ internal class MembershipsService(
     private static Guid HolderUserId(MembershipDto membership) =>
         membership.Members.Single(m => m.IsHolder).UserId!.Value;
 
-    private async Task<Dictionary<Guid, UserSummaryDto>> UsersById(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
-    {
-        var users = await userDirectory.GetByIds(userIds, cancellationToken);
-        return users.ToDictionary(u => u.Id);
-    }
-
-    /// <summary>Completa nombre, email, nacimiento y género de los socios con cuenta (viven en Users).</summary>
-    private async Task<MembershipDto> WithUserData(MembershipDto membership, CancellationToken cancellationToken)
-    {
-        var users = await UsersById(membership.Members.Where(m => m.UserId is not null).Select(m => m.UserId!.Value), cancellationToken);
-        var members = membership.Members
-            .Select(m => m.UserId is { } id && users.TryGetValue(id, out var user)
-                ? m with
-                {
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email,
-                    BirthDate = user.BirthDate,
-                    Gender = user.Gender,
-                }
-                : m)
-            .ToList();
-        return membership with { Members = members };
-    }
-
-    /// <summary>Ejecuta la operación, completa los datos de los socios y traduce las excepciones a un resultado fallido.</summary>
+    /// <summary>
+    /// Ejecuta la operación, completa la respuesta con datos de Users y Sports y traduce las excepciones a un
+    /// resultado fallido.
+    /// </summary>
     private async Task<OperationResult<MembershipDto>> Run(
         string operation, Guid? target, Func<Task<MembershipDto>> action, CancellationToken cancellationToken)
     {
         try
         {
             var membership = await action();
-            return OperationResult<MembershipDto>.Success(await WithUserData(membership, cancellationToken));
+            return OperationResult<MembershipDto>.Success(await enricher.Enrich(membership, cancellationToken));
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)
         {

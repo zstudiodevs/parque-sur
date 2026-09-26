@@ -1,4 +1,11 @@
-import { ageFrom, formatMemberNumber, isLivingMember, isLivingMembership } from './membership';
+import {
+  ageFrom,
+  categoryMismatch,
+  formatMemberNumber,
+  isLivingMember,
+  isLivingMembership,
+  sportAgeFrom,
+} from './membership';
 
 describe('membership utils', () => {
   it('computes the real age, counting the birthday', () => {
@@ -13,6 +20,29 @@ describe('membership utils', () => {
     expect(['Rejected', 'Withdrawn', 'Cancelled'].some((s) => isLivingMembership(s as never))).toBe(false);
     expect(isLivingMember('Pending')).toBe(true);
     expect(isLivingMember('Ended')).toBe(false);
+  });
+
+  it('computes the sport age as the age turned this year', () => {
+    expect(sportAgeFrom('2016-12-31', 2026)).toBe(10);
+    expect(sportAgeFrom('2016-01-01', 2026)).toBe(10);
+  });
+
+  it('checks gender, age and availability of a category like the backend', () => {
+    const year = new Date().getFullYear();
+    const boy9 = { gender: 'Male' as const, birthDate: `${year - 9}-12-31` };
+    const category = (overrides = {}) => ({
+      gender: 'Mixed' as const,
+      minAge: 5,
+      maxAge: 10,
+      isActive: true,
+      ...overrides,
+    });
+
+    expect(categoryMismatch(category(), boy9)).toBeNull();
+    expect(categoryMismatch(category({ gender: 'Female' }), boy9)).toBe('Solo femenina');
+    expect(categoryMismatch(category({ minAge: 10 }), boy9)).toBe('No corresponde a su edad (9)');
+    expect(categoryMismatch(category({ isActive: false }), boy9)).toBe('No disponible');
+    expect(categoryMismatch(category({ minAge: null, maxAge: null, gender: 'Male' }), boy9)).toBeNull();
   });
 
   it('formats member numbers', () => {

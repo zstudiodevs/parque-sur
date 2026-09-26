@@ -29,7 +29,10 @@
 } @else if (list().length === 0) {
   <div class="state surface">
     <mat-icon>sports</mat-icon>
-    <p>Todavía no hay deportes{{ showInactive() ? '' : ' activos' }}. Crea el primero para cargar sus categorías y aranceles.</p>
+    <p>
+      Todavía no hay deportes{{ showInactive() ? '' : ' activos' }}. Crea el primero para cargar sus
+      categorías y aranceles.
+    </p>
   </div>
 } @else {
   <ul class="grid" [class.refreshing]="sports.isLoading()" aria-label="Deportes">

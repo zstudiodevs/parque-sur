@@ -1,0 +1,128 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Inscripciones</h1>
+  </div>
+</header>
+
+<div class="toolbar reveal" style="--i: 2">
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    aria-label="Vista"
+    [value]="view()"
+    (change)="setView($event.value)"
+  >
+    <mat-button-toggle value="pending">
+      Pendientes
+      @if (pendingCount(); as count) {
+        <span class="count">{{ count }}</span>
+      }
+    </mat-button-toggle>
+    <mat-button-toggle value="all">Todas</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <div class="filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+      <mat-label>Deporte</mat-label>
+      <mat-select [value]="sportFilter()" (selectionChange)="setSport($event.value)">
+        <mat-option [value]="null">Todos</mat-option>
+        @if (sports.hasValue()) {
+          @for (sport of sports.value(); track sport.id) {
+            <mat-option [value]="sport.id">{{ sport.name }}</mat-option>
+          }
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (view() === 'all') {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+        <mat-label>Estado</mat-label>
+        <mat-select [value]="statusFilter()" (selectionChange)="setStatus($event.value)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (option of statusOptions; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1].label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+  </div>
+</div>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!result()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (result()!.items.length === 0) {
+  <div class="state surface">
+    <mat-icon>{{ view() === 'pending' ? 'task_alt' : 'sports' }}</mat-icon>
+    <p>
+      {{
+        view() === 'pending'
+          ? 'No hay inscripciones pendientes.'
+          : 'No hay inscripciones con esos filtros.'
+      }}
+    </p>
+  </div>
+} @else {
+  <ul class="rows surface" [class.refreshing]="enrollments.isLoading()" aria-label="Inscripciones">
+    @for (e of result()!.items; track e.id) {
+      <li class="enrollment-row">
+        <div class="holder">
+          <a class="name" [routerLink]="['/admin/memberships', e.membershipId]">{{
+            e.memberName
+          }}</a>
+          <span class="muted"
+            >{{ e.userId ? '' : 'Sin cuenta · ' }}{{ formatMemberNumber(e.memberNumber) }}</span
+          >
+        </div>
+        <div class="plan">
+          <span
+            ><strong>{{ e.sportName }}</strong> · {{ e.categoryName }}</span
+          >
+          <span class="muted">Solicitada el {{ formatDate(e.requestedAt) }}</span>
+        </div>
+        <div class="meta">
+          @let status = enrollmentStatus[e.status];
+          <span class="badge" [class]="status.tone">{{ status.label }}</span>
+          @if (e.status === 'Pending') {
+            <button
+              mat-icon-button
+              type="button"
+              matTooltip="Rechazar"
+              [attr.aria-label]="'Rechazar a ' + e.memberName"
+              (click)="reject(e)"
+            >
+              <mat-icon>cancel</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              type="button"
+              class="approve"
+              matTooltip="Aprobar"
+              [attr.aria-label]="'Aprobar a ' + e.memberName"
+              (click)="approve(e)"
+            >
+              <mat-icon>check_circle</mat-icon>
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (result()!.total > pageSize) {
+    <mat-paginator
+      [length]="result()!.total"
+      [pageIndex]="result()!.page - 1"
+      [pageSize]="pageSize"
+      [hidePageSize]="true"
+      (page)="changePage($event)"
+      aria-label="Páginas"
+    />
+  }
+}

@@ -71,7 +71,9 @@ export class PlanDialog {
     minLength(path.name, L.planName.min, { message: `Mínimo ${L.planName.min} caracteres` });
     maxLength(path.name, L.planName.max, { message: `Máximo ${L.planName.max} caracteres` });
     required(path.kind, { message: 'Elige el tipo' });
-    maxLength(path.description, L.planDescription.max, { message: `Máximo ${L.planDescription.max} caracteres` });
+    maxLength(path.description, L.planDescription.max, {
+      message: `Máximo ${L.planDescription.max} caracteres`,
+    });
   });
 
   protected readonly submitting = computed(() => this.planForm().submitting());

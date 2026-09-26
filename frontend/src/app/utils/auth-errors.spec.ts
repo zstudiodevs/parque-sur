@@ -20,9 +20,36 @@ describe('toAuthError', () => {
   });
 
   it('maps other 400 on register to a generic validation message', () => {
-    const error = toAuthError(httpError(400, 'The first name must have at least 3 characters.'), 'register');
+    const error = toAuthError(
+      httpError(400, 'The first name must have at least 3 characters.'),
+      'register',
+    );
     expect(error.emailTaken).toBeFalsy();
     expect(error.message).toContain('Revisa los datos');
+  });
+
+  it('detects a wrong current password on change password', () => {
+    const error = toAuthError(
+      httpError(400, 'Password change failed: Incorrect password.'),
+      'changePassword',
+    );
+    expect(error.wrongPassword).toBe(true);
+    expect(error.message).toBe('La contraseña actual no es correcta.');
+  });
+
+  it('maps other 400 on change password to the password rules message', () => {
+    const error = toAuthError(
+      httpError(400, 'Password change failed: Passwords must have at least one digit.'),
+      'changePassword',
+    );
+    expect(error.wrongPassword).toBeFalsy();
+    expect(error.message).toContain('requisitos');
+  });
+
+  it('maps 400 on profile to a validation message', () => {
+    expect(toAuthError(httpError(400, 'Invalid city.'), 'profile').message).toContain(
+      'Revisa los datos',
+    );
   });
 
   it('maps network errors to an offline message', () => {

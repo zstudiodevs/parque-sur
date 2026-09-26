@@ -8,13 +8,15 @@ namespace ParqueSur.Members.Application;
 
 public static class DependencyInjection
 {
-    /// <summary>Requiere el módulo Users registrado (usa su IUserDirectory).</summary>
+    /// <summary>Requiere los módulos Users (IUserDirectory) y Sports (ISportsCatalog) registrados.</summary>
     public static IServiceCollection AddMembersApplication(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddMembersPersistence(configuration);
 
+        services.AddScoped<MembershipEnricher>();
         services.AddScoped<IPlansService, PlansService>();
         services.AddScoped<IMembershipsService, MembershipsService>();
+        services.AddScoped<IEnrollmentsService, EnrollmentsService>();
         return services;
     }
 }

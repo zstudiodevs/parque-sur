@@ -3,7 +3,9 @@ using ParqueSur.Shared.Enums;
 
 namespace ParqueSur.Members.Contracts.Dtos;
 
-/// <param name="CurrentFee">Cuota mensual vigente hoy (la del plan), o null si el plan no tiene.</param>
+/// <param name="CurrentFee">Cuota social vigente hoy (la del plan), o null si el plan no tiene.</param>
+/// <param name="SportFees">Arancel vigente de cada inscripción activa (lo completa el servicio desde Sports).</param>
+/// <param name="MonthlyTotal">Cuota social + aranceles de las inscripciones activas.</param>
 public record MembershipDto(
     Guid Id,
     MembershipStatus Status,
@@ -12,7 +14,17 @@ public record MembershipDto(
     DateTime RequestedAt,
     DateTime? ReviewedAt,
     string? RejectionReason,
-    IReadOnlyList<MemberDto> Members);
+    IReadOnlyList<MemberDto> Members,
+    IReadOnlyList<EnrollmentFeeDto> SportFees,
+    decimal MonthlyTotal);
+
+/// <param name="Amount">Arancel vigente del deporte, o null si no tiene.</param>
+public record EnrollmentFeeDto(
+    Guid EnrollmentId,
+    Guid MemberId,
+    Guid SportId,
+    string SportName,
+    decimal? Amount);
 
 public record MembershipPlanInfoDto(
     Guid Id,
@@ -34,7 +46,8 @@ public record MemberDto(
     string? Email,
     DateOnly BirthDate,
     Gender Gender,
-    DateTime JoinedAt);
+    DateTime JoinedAt,
+    IReadOnlyList<EnrollmentDto> Enrollments);
 
 /// <summary>Fila del listado de afiliaciones. Nombre y email del titular los completa el servicio desde Users.</summary>
 public record MembershipSummaryDto(
@@ -47,6 +60,7 @@ public record MembershipSummaryDto(
     string HolderEmail,
     int MemberCount,
     int PendingMemberCount,
+    int PendingEnrollmentCount,
     DateTime RequestedAt);
 
 /// <summary>Solicitud de afiliación del propio usuario (queda pendiente).</summary>
@@ -69,3 +83,18 @@ public record AddMinorRequest(
     string LastName,
     DateOnly BirthDate,
     Gender Gender);
+
+/// <summary>
+/// Cifras del club para el panel de administración. Socios activos = miembros activos de afiliaciones activas
+/// (no cuenta las suspendidas); afiliaciones activas = grupos (titular + miembros) activos.
+/// </summary>
+/// <param name="PendingMembers">
+/// Miembros pendientes de afiliaciones activas (los de una afiliación pendiente se aprueban con ella).
+/// </param>
+public record MembershipStatsDto(
+    int ActiveMembers,
+    int ActiveMemberships,
+    int SuspendedMemberships,
+    int PendingMemberships,
+    int PendingMembers,
+    int PendingEnrollments);

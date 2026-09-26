@@ -150,3 +150,14 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.breakdown {
+  grid-column: 1 / -1;
+}

@@ -3,7 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { AuthStore } from '../../stores/auth.store';
 import { Login } from './login';
+
+/** JWT sin firmar: AuthStore solo lee los claims. */
+function fakeJwt(payload: Record<string, unknown>): string {
+  const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
+  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
+}
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
@@ -51,8 +58,41 @@ describe('Login', () => {
     setInput('input[autocomplete=current-password]', 'Password123!');
     await submit();
 
-    expect(authService.login).toHaveBeenCalledWith({ email: 'test@example.com', password: 'Password123!' });
+    expect(authService.login).toHaveBeenCalledWith({
+      email: 'test@example.com',
+      password: 'Password123!',
+    });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/reservas');
+  });
+
+  it('sends admins to the admin dashboard when there is no specific return url', async () => {
+    const store = TestBed.inject(AuthStore);
+    authService.login.mockImplementation(() => {
+      store.setTokens({ accessToken: fakeJwt({ role: 'Admin' }), refreshToken: 'refresh' });
+      return of({});
+    });
+    fixture.componentRef.setInput('returnUrl', '/');
+    setInput('input[type=email]', 'admin@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin');
+    store.clear();
+  });
+
+  it('keeps a specific return url for admins', async () => {
+    const store = TestBed.inject(AuthStore);
+    authService.login.mockImplementation(() => {
+      store.setTokens({ accessToken: fakeJwt({ role: 'Admin' }), refreshToken: 'refresh' });
+      return of({});
+    });
+    fixture.componentRef.setInput('returnUrl', '/membership');
+    setInput('input[type=email]', 'admin@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/membership');
+    store.clear();
   });
 
   it('ignores external return urls', async () => {
@@ -72,7 +112,9 @@ describe('Login', () => {
     await submit();
     fixture.detectChanges();
 
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('Email o contraseña incorrectos.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'Email o contraseña incorrectos.',
+    );
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });

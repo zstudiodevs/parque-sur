@@ -74,8 +74,12 @@ export class FeeDialog {
   private readonly dialogRef = inject<MatDialogRef<FeeDialog, Fee>>(MatDialogRef);
 
   /** Primer día permitido: el siguiente al último monto (o sin límite si no hay ninguno). */
-  protected readonly minDate = this.data.latestValidFrom ? nextDay(fromIsoDate(this.data.latestValidFrom)) : null;
-  protected readonly latestLabel = this.data.latestValidFrom ? formatIsoDate(this.data.latestValidFrom) : null;
+  protected readonly minDate = this.data.latestValidFrom
+    ? nextDay(fromIsoDate(this.data.latestValidFrom))
+    : null;
+  protected readonly latestLabel = this.data.latestValidFrom
+    ? formatIsoDate(this.data.latestValidFrom)
+    : null;
   protected readonly isHandset = toSignal(
     inject(BreakpointObserver)
       .observe('(max-width: 599.98px)')

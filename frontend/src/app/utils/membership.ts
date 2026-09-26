@@ -1,4 +1,12 @@
-import { Member, MemberStatus, Membership, MembershipStatus, PlanKind } from '../types/membership.type';
+import {
+  EnrollmentStatus,
+  Member,
+  MemberStatus,
+  Membership,
+  MembershipStatus,
+  PlanKind,
+} from '../types/membership.type';
+import { Category } from '../types/sport.type';
 import { fromIsoDate, startOfToday } from './dates';
 
 export const PLAN_KIND_LABELS: Record<PlanKind, string> = {
@@ -58,4 +66,39 @@ export function ageFrom(birthDate: string, today = startOfToday()): number {
 
 export function formatMemberNumber(memberNumber: number | null): string {
   return memberNumber === null ? '—' : `N.º ${memberNumber}`;
+}
+
+export const ENROLLMENT_STATUS: Record<EnrollmentStatus, { label: string; tone: BadgeTone }> = {
+  Pending: { label: 'Pendiente', tone: 'pending' },
+  Active: { label: 'Inscripto', tone: 'positive' },
+  Rejected: { label: 'Rechazada', tone: 'negative' },
+  Ended: { label: 'Baja', tone: '' },
+};
+
+export function isLivingEnrollment(status: EnrollmentStatus): boolean {
+  return status === 'Pending' || status === 'Active';
+}
+
+/** Edad deportiva: la que se cumple en el año (edad al 31/12). Espejo de `SportAge` (Sports.Contracts). */
+export function sportAgeFrom(birthDate: string, year = new Date().getFullYear()): number {
+  return year - fromIsoDate(birthDate).getFullYear();
+}
+
+/**
+ * Motivo por el que un miembro no puede inscribirse en una categoría (mismas reglas que el backend), o null si puede.
+ * La edad es la deportiva (edad al 31/12).
+ */
+export function categoryMismatch(
+  category: Pick<Category, 'gender' | 'minAge' | 'maxAge' | 'isActive'>,
+  member: Pick<Member, 'gender' | 'birthDate'>,
+): string | null {
+  if (!category.isActive) return 'No disponible';
+  if (category.gender !== 'Mixed' && category.gender !== member.gender) {
+    return category.gender === 'Male' ? 'Solo masculina' : 'Solo femenina';
+  }
+  const age = sportAgeFrom(member.birthDate);
+  if ((category.minAge !== null && age < category.minAge) || (category.maxAge !== null && age > category.maxAge)) {
+    return `No corresponde a su edad (${age})`;
+  }
+  return null;
 }

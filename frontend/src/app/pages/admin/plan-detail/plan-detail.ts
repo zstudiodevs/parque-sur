@@ -71,7 +71,9 @@ export class PlanDetail {
           danger: true,
         }).pipe(filter(Boolean), switchMap(request));
 
-    this.run(confirmed$, activate ? 'Plan activado' : 'Plan desactivado', (saved) => this.plan.set(saved));
+    this.run(confirmed$, activate ? 'Plan activado' : 'Plan desactivado', (saved) =>
+      this.plan.set(saved),
+    );
   }
 
   protected addFee(plan: Plan): void {
@@ -112,7 +114,11 @@ export class PlanDetail {
     this.plan.reload();
   }
 
-  private run<T>(action$: Observable<T>, successMessage: string, onSuccess: (value: T) => void): void {
+  private run<T>(
+    action$: Observable<T>,
+    successMessage: string,
+    onSuccess: (value: T) => void,
+  ): void {
     action$.subscribe({
       next: (value) => {
         onSuccess(value);

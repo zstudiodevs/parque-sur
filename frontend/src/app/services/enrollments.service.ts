@@ -1,0 +1,80 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { environment } from '../../environment/environment';
+import {
+  CategoryEnrollmentCount,
+  EnrollmentSearch,
+  EnrollmentSummary,
+  Membership,
+  PagedResult,
+} from '../types/membership.type';
+
+/**
+ * Inscripciones a deportes. Viven dentro de las afiliaciones: las escrituras devuelven la afiliación actualizada.
+ * `*Mine` = autogestión (quedan pendientes); el resto = administración (Admin; las altas nacen activas).
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class EnrollmentsService {
+  private readonly http = inject(HttpClient);
+  private readonly membershipsUrl = `${environment.apiUrl}/memberships`;
+  private readonly enrollmentsUrl = `${environment.apiUrl}/enrollments`;
+
+  // --- Autogestión -----------------------------------------------------------------------------
+
+  /** El titular inscribe a cualquier miembro de su grupo; cada socio con cuenta, a sí mismo. */
+  enrollMine(memberId: string, categoryId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.membershipsUrl}/me/members/${memberId}/enrollments`, { categoryId });
+  }
+
+  /** Baja del deporte o retiro de la solicitud pendiente. */
+  endMine(enrollmentId: string): Observable<Membership> {
+    return this.http.delete<Membership>(`${this.membershipsUrl}/me/enrollments/${enrollmentId}`);
+  }
+
+  // --- Administración --------------------------------------------------------------------------
+
+  enroll(membershipId: string, memberId: string, categoryId: string): Observable<Membership> {
+    return this.http.post<Membership>(
+      `${this.membershipsUrl}/${membershipId}/members/${memberId}/enrollments`,
+      { categoryId },
+    );
+  }
+
+  approve(membershipId: string, enrollmentId: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/approve`, null);
+  }
+
+  reject(membershipId: string, enrollmentId: string, reason: string): Observable<Membership> {
+    return this.http.post<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/reject`, { reason });
+  }
+
+  changeCategory(membershipId: string, enrollmentId: string, categoryId: string): Observable<Membership> {
+    return this.http.put<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/category`, { categoryId });
+  }
+
+  end(membershipId: string, enrollmentId: string): Observable<Membership> {
+    return this.http.delete<Membership>(this.enrollmentUrl(membershipId, enrollmentId));
+  }
+
+  search(criteria: EnrollmentSearch = {}): Observable<PagedResult<EnrollmentSummary>> {
+    let params = new HttpParams()
+      .set('page', criteria.page ?? 1)
+      .set('pageSize', criteria.pageSize ?? 20);
+    if (criteria.status) params = params.set('status', criteria.status);
+    if (criteria.sportId) params = params.set('sportId', criteria.sportId);
+    return this.http.get<PagedResult<EnrollmentSummary>>(this.enrollmentsUrl, { params });
+  }
+
+  /** Inscriptos vivos (activos y pendientes) por categoría de un deporte. */
+  counts(sportId: string): Observable<CategoryEnrollmentCount[]> {
+    const params = new HttpParams().set('sportId', sportId);
+    return this.http.get<CategoryEnrollmentCount[]>(`${this.enrollmentsUrl}/counts`, { params });
+  }
+
+  private enrollmentUrl(membershipId: string, enrollmentId: string): string {
+    return `${this.membershipsUrl}/${membershipId}/enrollments/${enrollmentId}`;
+  }
+}

@@ -1,0 +1,30 @@
+// La primera sección va pegada a la cabecera.
+.section:first-of-type {
+  margin-top: 0;
+}
+
+// Rejilla de indicadores: tantas columnas como quepan, con un ancho mínimo legible.
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.all-clear {
+  flex-direction: row;
+  justify-content: center;
+  padding: var(--space-5) var(--space-4);
+
+  mat-icon {
+    font-size: 28px;
+    width: 28px;
+    height: 28px;
+    color: var(--mat-sys-primary);
+  }
+}
+
+@media (min-width: 600px) {
+  .stats {
+    gap: var(--space-4);
+  }
+}

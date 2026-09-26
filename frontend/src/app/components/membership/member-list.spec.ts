@@ -1,6 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Member, MembershipStatus } from '../../types/membership.type';
+import { Enrollment, Member, MembershipStatus } from '../../types/membership.type';
 import { MemberList } from './member-list';
+
+const enrollment = (overrides: Partial<Enrollment>): Enrollment => ({
+  id: 'e',
+  memberId: 'm',
+  sportId: 's1',
+  sportName: 'Hockey',
+  categoryId: 'c1',
+  categoryName: '1ra A',
+  categoryGender: 'Female',
+  status: 'Active',
+  requestedAt: '2026-01-01T00:00:00Z',
+  reviewedAt: null,
+  rejectionReason: null,
+  endedAt: null,
+  ...overrides,
+});
 
 const member = (overrides: Partial<Member>): Member => ({
   id: 'm',
@@ -14,63 +30,114 @@ const member = (overrides: Partial<Member>): Member => ({
   birthDate: '1990-01-01',
   gender: 'Female',
   joinedAt: '2026-01-01T00:00:00Z',
+  enrollments: [],
   ...overrides,
 });
 
 const members: Member[] = [
-  member({ id: 'h', isHolder: true, firstName: 'Titular', memberNumber: 1 }),
-  member({ id: 'gone', firstName: 'Ex', status: 'Removed' }),
-  member({ id: 'kid', userId: null, email: null, firstName: 'Sol', status: 'Pending', birthDate: '2018-05-05' }),
+  member({
+    id: 'h',
+    userId: 'holder',
+    isHolder: true,
+    firstName: 'Titular',
+    memberNumber: 1,
+    enrollments: [
+      enrollment({ id: 'e1', memberId: 'h' }),
+      enrollment({ id: 'e-old', memberId: 'h', sportName: 'Básquet', status: 'Ended' }),
+    ],
+  }),
+  member({ id: 'gone', userId: 'gone-user', firstName: 'Ex', status: 'Removed' }),
+  member({
+    id: 'kid',
+    userId: null,
+    email: null,
+    firstName: 'Sol',
+    status: 'Pending',
+    birthDate: '2018-05-05',
+    enrollments: [
+      enrollment({ id: 'e2', memberId: 'kid', status: 'Rejected', rejectionReason: 'Sin cupo', categoryName: 'Mini' }),
+    ],
+  }),
 ];
 
 describe('MemberList', () => {
   let fixture: ComponentFixture<MemberList>;
   let el: HTMLElement;
 
-  const render = async (mode: 'holder' | 'admin' | 'readonly', status: MembershipStatus = 'Active') => {
+  const render = async (
+    mode: 'holder' | 'admin' | 'readonly',
+    status: MembershipStatus = 'Active',
+    selfUserId: string | null = null,
+  ) => {
     fixture = TestBed.createComponent(MemberList);
     fixture.componentRef.setInput('members', members);
     fixture.componentRef.setInput('membershipStatus', status);
     fixture.componentRef.setInput('mode', mode);
+    fixture.componentRef.setInput('selfUserId', selfUserId);
     el = fixture.nativeElement;
     await fixture.whenStable();
   };
+  const text = () => el.textContent?.replace(/\s+/g, ' ') ?? '';
   const names = () => [...el.querySelectorAll('.name')].map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
-  const menus = () => el.querySelectorAll('button[aria-label^="Acciones"]').length;
-  const openMenu = (index: number) => {
-    el.querySelectorAll<HTMLButtonElement>('button[aria-label^="Acciones"]')[index].click();
+  const menuButtons = (label: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.getAttribute('aria-label')?.startsWith(label));
+  /** Abre el menú y devuelve los textos de sus opciones (solo del último panel abierto). */
+  const openMenu = (button: HTMLButtonElement) => {
+    button.click();
     fixture.detectChanges();
-    return [...document.querySelectorAll('.mat-mdc-menu-panel button')].map((b) => b.textContent?.trim());
+    return [...lastPanel().querySelectorAll('button')].map((b) => b.textContent?.trim());
   };
+  const lastPanel = () => [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel')].at(-1)!;
 
   beforeEach(() => TestBed.configureTestingModule({ imports: [MemberList] }).compileComponents());
 
-  it('lists living members first, marking the holder and the minors without account', async () => {
+  it('lists living members first with their sports, hiding ended enrollments', async () => {
     await render('readonly');
     expect(names()).toEqual(['Titular Pérez Titular', 'Sol Pérez', 'Ex Pérez']);
-    expect(el.textContent).toContain('Sin cuenta');
-    expect(el.textContent).toContain('N.º 1');
-    expect(menus()).toBe(0);
+    expect(text()).toContain('Sin cuenta');
+    expect(text()).toContain('Hockey · 1ra A');
+    expect(text()).toContain('«Sin cupo»');
+    expect(text()).not.toContain('Básquet');
+    expect(menuButtons('Acciones').length).toBe(0);
   });
 
-  it('lets the holder remove other living members, but not the holder', async () => {
+  it('lets the holder enroll active members, remove others and drop sports', async () => {
     await render('holder');
-    expect(menus()).toBe(1);
-    expect(openMenu(0)).toEqual(['person_removeQuitar del grupo']);
+    expect(openMenu(menuButtons('Acciones de Titular')[0])).toEqual(['sportsInscribir a un deporte']);
+    expect(openMenu(menuButtons('Acciones de Sol')[0])).toEqual(['person_removeQuitar del grupo']);
+    expect(menuButtons('Acciones de Hockey de Titular').length).toBe(1);
   });
 
-  it('lets an admin review members added to an active membership', async () => {
+  it('lets a member without holder rights manage only their own sports', async () => {
+    await render('readonly', 'Active', 'holder');
+    const emitted: string[] = [];
+    fixture.componentInstance.endEnrollment.subscribe(({ enrollment }) => emitted.push(enrollment.id));
+
+    const [own] = menuButtons('Acciones de Hockey de Titular');
+    expect(openMenu(own)).toEqual(['logoutDar de baja']);
+    lastPanel().querySelector<HTMLButtonElement>('button')!.click();
+    expect(emitted).toEqual(['e1']);
+    expect(menuButtons('Acciones de Sol').length).toBe(0);
+  });
+
+  it('lets an admin review members and change categories', async () => {
     await render('admin');
     const emitted: string[] = [];
     fixture.componentInstance.approve.subscribe((m) => emitted.push(m.id));
 
-    expect(openMenu(0)).toEqual(['check_circleAprobar', 'cancelRechazar', 'person_removeQuitar del grupo']);
-    document.querySelector<HTMLButtonElement>('.mat-mdc-menu-panel button')!.click();
+    const kidMenu = menuButtons('Acciones de Sol')[0];
+    expect(openMenu(kidMenu)).toEqual(['check_circleAprobar', 'cancelRechazar', 'person_removeQuitar del grupo']);
+    lastPanel().querySelector<HTMLButtonElement>('button')!.click();
     expect(emitted).toEqual(['kid']);
+
+    expect(openMenu(menuButtons('Acciones de Hockey de Titular')[0])).toEqual([
+      'swap_vertCambiar categoría',
+      'logoutDar de baja',
+    ]);
   });
 
   it('offers no actions once the membership has ended', async () => {
     await render('admin', 'Cancelled');
-    expect(menus()).toBe(0);
+    expect(menuButtons('Acciones').length).toBe(0);
   });
 });
