@@ -1,6 +1,78 @@
 @ParqueSur.API_HostAddress = http://localhost:5188
 
+# Copiar los tokens de la respuesta de login/refresh
+@AccessToken = <accessToken>
+@RefreshToken = <refreshToken>
+
 GET {{ParqueSur.API_HostAddress}}/openapi/v1.json
 Accept: application/json
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Auth/register
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "address": "Calle Mayor 1",
+  "city": "Pamplona",
+  "birthDate": "1990-01-01",
+  "email": "user@example.com",
+  "phoneNumber": "+34600000000",
+  "password": "Password123!"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "Password123!"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Auth/refresh
+X-Refresh-Token: {{RefreshToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Auth/me
+Authorization: Bearer {{AccessToken}}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Auth/change-password
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "currentPassword": "Password123!",
+  "newPassword": "NewPassword123!"
+}
+
+###
+
+POST {{ParqueSur.API_HostAddress}}/api/Auth/logout
+Authorization: Bearer {{AccessToken}}
+X-Refresh-Token: {{RefreshToken}}
+
+###
+
+PUT {{ParqueSur.API_HostAddress}}/api/Users/me
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "address": "Calle Nueva 2",
+  "city": "Tudela",
+  "birthDate": "1990-01-01",
+  "phoneNumber": "+34600000001"
+}
 
 ###

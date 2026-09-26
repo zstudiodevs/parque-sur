@@ -31,6 +31,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<UsersDbContext>();
 
         services.AddScoped<IUsersRepository, UsersRepository>();
+        services.AddScoped<IAuthRepository, AuthRepository>();
 
         return services;
     }

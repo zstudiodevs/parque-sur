@@ -1,0 +1,115 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { environment } from '../../environment/environment';
+import { authInterceptor } from '../interceptors/auth.interceptor';
+import { AuthStore } from '../stores/auth.store';
+import { User } from '../types/user.type';
+import { AuthService } from './auth.service';
+
+const api = `${environment.apiUrl}/auth`;
+const tokens = {
+  accessToken: 'access',
+  accessTokenExpiresAt: '',
+  refreshToken: 'refresh',
+  refreshTokenExpiresAt: '',
+};
+const user: User = {
+  id: '1',
+  firstName: 'Test',
+  lastName: 'User',
+  email: 'test@example.com',
+  address: 'Calle 1',
+  city: 'Pamplona',
+  birthDate: '1990-01-01',
+  phoneNumber: '+34600000000',
+};
+
+describe('AuthService', () => {
+  let service: AuthService;
+  let store: AuthStore;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(AuthService);
+    store = TestBed.inject(AuthStore);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('login stores the tokens and loads the current user', () => {
+    let result: User | undefined;
+    service.login({ email: user.email, password: 'Password123!' }).subscribe((u) => (result = u));
+
+    httpMock.expectOne(`${api}/login`).flush(tokens);
+    const me = httpMock.expectOne(`${api}/me`);
+    expect(me.request.headers.get('Authorization')).toBe('Bearer access');
+    me.flush(user);
+
+    expect(result).toEqual(user);
+    expect(store.user()).toEqual(user);
+    expect(store.isAuthenticated()).toBe(true);
+    expect(localStorage.getItem('parquesur.refreshToken')).toBe('refresh');
+  });
+
+  it('logout clears the session even if the API call fails', () => {
+    store.setTokens(tokens);
+    service.logout().subscribe();
+
+    httpMock.expectOne(`${api}/logout`).flush(null, { status: 500, statusText: 'Server Error' });
+
+    expect(store.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem('parquesur.accessToken')).toBeNull();
+  });
+
+  it('changePassword logs in again with the new password', () => {
+    store.setTokens(tokens);
+    store.setUser(user);
+    service.changePassword({ currentPassword: 'old', newPassword: 'NewPassword123!' }).subscribe();
+
+    httpMock.expectOne(`${api}/change-password`).flush(null, { status: 204, statusText: 'No Content' });
+    const login = httpMock.expectOne(`${api}/login`);
+    expect(login.request.body).toEqual({ email: user.email, password: 'NewPassword123!' });
+    login.flush({ ...tokens, accessToken: 'new-access' });
+    httpMock.expectOne(`${api}/me`).flush(user);
+
+    expect(store.accessToken()).toBe('new-access');
+  });
+
+  it('restoreSession does nothing without stored tokens', () => {
+    let result: User | null | undefined;
+    service.restoreSession().subscribe((u) => (result = u));
+    expect(result).toBeNull();
+  });
+
+  it('restoreSession loads the user when tokens are stored', () => {
+    store.setTokens(tokens);
+    service.restoreSession().subscribe();
+
+    httpMock.expectOne(`${api}/me`).flush(user);
+    expect(store.user()).toEqual(user);
+  });
+
+  it('restoreSession clears the session when the backend rejects it', () => {
+    store.setTokens(tokens);
+    service.restoreSession().subscribe();
+
+    httpMock.expectOne(`${api}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock.expectOne(`${api}/refresh`).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('restoreSession keeps the tokens when the API is unreachable', () => {
+    store.setTokens(tokens);
+    service.restoreSession().subscribe();
+
+    httpMock.expectOne(`${api}/me`).error(new ProgressEvent('error'), { status: 0 });
+    expect(store.isAuthenticated()).toBe(true);
+  });
+});

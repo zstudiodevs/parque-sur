@@ -1,0 +1,17 @@
+using ParqueSur.Users.Contracts.Dtos;
+using ParqueSur.Users.Domain.Entities;
+
+namespace ParqueSur.Users.Persistence.Mappings;
+
+internal static class UserMappings
+{
+    public static UserDto ToDto(this User user) => new(
+        user.Id,
+        user.FirstName,
+        user.LastName,
+        user.Email!,
+        user.Address,
+        user.City,
+        user.BirthDate,
+        user.PhoneNumber!);
+}

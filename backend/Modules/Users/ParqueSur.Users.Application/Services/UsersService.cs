@@ -12,17 +12,17 @@ internal class UsersService(
     ILogger<UsersService> logger,
     IUsersRepository usersRepository) : IUsersService
 {
-    public async Task<OperationResult<Guid>> CreateUserAsync(CreateUserRequest request, CancellationToken cancellationToken)
+    public async Task<OperationResult<UserDto>> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, CancellationToken cancellationToken)
     {
-		try
-		{
-            var newUserId = await usersRepository.CreateUser(request, cancellationToken);
-            return OperationResult<Guid>.Success(newUserId);
+        try
+        {
+            var user = await usersRepository.UpdateProfile(userId, request, cancellationToken);
+            return OperationResult<UserDto>.Success(user);
         }
-		catch (Exception ex) when (ex is DomainException or PersistenceException)
-		{
-			logger.LogUserCreationFailed(request.Email, ex);
-			return OperationResult<Guid>.Failure(ex.Message);
-		}
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogUpdateProfileFailed(userId, ex);
+            return OperationResult<UserDto>.Failure(ex.Message);
+        }
     }
 }

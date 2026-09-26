@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Estado del proyecto
 
-- `backend/` — API ASP.NET Core (.NET 10), monolito modular. Hoy solo existe el módulo Users con alta de usuarios.
-- `frontend/` — carpeta vacía; está previsto un proyecto Angular (el `.gitignore` ya contempla `.angular/`, `node_modules/`, `dist/`). Cuando se cree, documentar aquí sus comandos (`ng serve`, `ng test`, etc.).
-- No hay tests, README ni reglas de Cursor/Copilot.
+- `backend/` — API ASP.NET Core (.NET 10), monolito modular. Hoy solo existe el módulo Users (auth con JWT + refresh tokens y perfil).
+- `frontend/` — app Angular 22 (standalone, zoneless, signals) con Angular Material (tema M3 `azure`/`blue` en `src/styles.scss`), SCSS, routing, sin SSR. Tests con Vitest.
+- El backend no tiene tests; no hay reglas de Cursor/Copilot.
 
 ## Comandos backend (desde `backend/`)
 
@@ -37,26 +37,49 @@ Nota: `dotnet` no está en el PATH de las shells de Claude en esta máquina; usa
 - Connection string `ConnectionStrings:DefaultConnection` (SQL Server). El valor real está en **user-secrets** del proyecto `ParqueSur.API`; en los `appsettings*.json` está vacío. Los user-secrets solo se cargan en `Development` (que es el entorno por defecto de `dotnet ef`).
 - Cada módulo usa su propio schema (`Users`) y su propia tabla `__EFMigrationsHistory` dentro de ese schema, compartiendo la misma base de datos.
 
+## Comandos frontend (desde `frontend/`)
+
+```bash
+npm start                 # ng serve en http://localhost:4200
+npm run build             # salida en dist/parque-sur
+npm test -- --watch=false # Vitest una sola vez
+npx ng test --include src/app/app.spec.ts --watch=false   # un solo fichero
+```
+
+Convenciones: sin `zone.js` (no añadir `provideZoneChangeDetection`), estado con `signal`/`computed`, componentes standalone sin sufijo `Component` (`App` en `app.ts`), control flow `@if/@for`, módulos de Material importados por componente. Prettier con comillas simples y `printWidth` 100.
+
+### Estructura y sesión (frontend)
+
+- `src/environment/` — `environment.ts` (producción) y `environment.development.ts`, sustituido vía `fileReplacements` en la configuración `development` (la que usa `ng serve`). `apiUrl` incluye `/api` (dev: `https://localhost:7272/api`).
+- `src/app/types/` — interfaces de la API en camelCase (`user.type.ts`, `auth.type.ts`). Las fechas `DateOnly` llegan como string `yyyy-MM-dd`.
+- `src/app/services/` — servicios HTTP que devuelven Observables. `AuthService` es el único que llama a `/api/Auth/*` y vuelca el resultado en `AuthStore`.
+- `src/app/stores/` — estado con signals privados expuestos con `asReadonly()`/`computed`. `AuthStore`: `accessToken`, `refreshToken`, `user`, `roles` (del claim `role` del JWT) e `isAuthenticated`. Los dos tokens se persisten en `localStorage` (`parquesur.accessToken` / `parquesur.refreshToken`) y se rehidratan al construir el store.
+- `src/app/interceptors/auth.interceptor.ts` — añade `Authorization: Bearer` y `X-Refresh-Token` a las peticiones a `apiUrl` (solo a esa URL). Ante un `401` (salvo login/register/refresh) llama a `AuthService.refresh()` (un único refresh compartido por peticiones concurrentes) y reintenta una vez; si el refresh falla, limpia la sesión.
+- `app.config.ts` — `provideHttpClient(withInterceptors([authInterceptor]))` y `provideAppInitializer` con `AuthService.restoreSession()`: la app arranca con la sesión resuelta (limpia si el backend responde 4xx, conserva los tokens si la API no responde).
+- `changePassword` hace login de nuevo con la contraseña nueva, porque el backend revoca todos los refresh tokens.
+- Para depurar en el navegador (modo dev): `ng.ɵgetInjectorResolutionPath(ng.getInjector(document.querySelector('app-root')))[2]` es el injector raíz; `ng.ɵgetInjectorProviders(...)` da los tokens (`_AuthService`, `_AuthStore`).
+
 ## Arquitectura backend
 
 `ParqueSur.API` es el host único; cada módulo vive en `backend/Modules/<Módulo>/` dividido en capas:
 
 - **Domain** — entidades, constantes de validación y excepciones de dominio. Tipos `internal`, visibles para Persistence vía `InternalsVisibleTo`. Referencia a Shared.
 - **Persistence** — `UsersDbContext` (`IdentityDbContext<User, IdentityRole<Guid>, Guid>`), configuraciones `IEntityTypeConfiguration`, migraciones y el repositorio. Referencia a Domain y Contracts.
-- **Application** — servicios que orquestan casos de uso. Referencia a Persistence, Contracts y Shared.
-- **Contracts** — tipos públicos: DTOs (`CreateUserRequest`, `UserDto`) e interfaces (`IUsersService`, `IUsersRepository`).
-- **Shared** (`Modules/Shared/ParqueSur.Shared`) — `DomainException` y `PersistenceException` (bases abstractas) y `OperationResult<T>`.
+- **Application** — servicios que orquestan casos de uso y generación de JWT (`Authentication/`). Referencia a Persistence, Contracts y Shared.
+- **Contracts** — tipos públicos: DTOs (`CreateUserRequest`, `UpdateProfileRequest`, `LoginRequest`, `ChangePasswordRequest`, `AuthTokensResponse`, `UserDto`) e interfaces (`IAuthService`, `IUsersService`, `IAuthRepository`, `IUsersRepository`).
+- **Shared** (`Modules/Shared/ParqueSur.Shared`) — `DomainException` y `PersistenceException` (bases abstractas) y `OperationResult<T>` (para operaciones sin valor se usa `OperationResult<bool>`).
 
-Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServiceCollection, IConfiguration)` en su `DependencyInjection.cs`. La API solo llama a `AddUsersApplication(...)`, que llama a `AddUsersPersistence(...)` (DbContext, `AddIdentityCore<User>` + roles + EF stores, repositorio).
+Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServiceCollection, IConfiguration)` en su `DependencyInjection.cs`. La API solo llama a `AddUsersApplication(...)`, que llama a `AddUsersPersistence(...)` (DbContext, `AddIdentityCore<User>` + roles + EF stores, repositorios).
 
 ### Flujo de una petición (Users)
 
-`UsersController` → `IUsersService` (Application) → `IUsersRepository` (Persistence) → `UserManager<User>`.
+- `AuthController` → `IAuthService` → `IAuthRepository` (credenciales y refresh tokens) / `IUsersRepository` (registro, `me`).
+- `UsersController` → `IUsersService` → `IUsersRepository` (perfil del usuario autenticado).
 
-- **El repositorio es el único que usa `UserManager`** (alta, modificación, lectura y borrado lógico). Las escrituras siempre pasan por `UserManager` (`CreateAsync`, `UpdateAsync`), nunca por `dbContext.Users.Add/Update`, para que Identity hashee la contraseña, normalice email/username y aplique sus validaciones. El borrado es lógico (`user.Delete()` + `UpdateAsync`).
-- El repositorio recibe/devuelve DTOs de Contracts; `User` nunca sale de Persistence.
+- **Solo los repositorios usan `UserManager`**. Las escrituras de usuarios siempre pasan por `UserManager` (`CreateAsync`, `UpdateAsync`, `ChangePasswordAsync`), nunca por `dbContext.Users.Add/Update`, para que Identity hashee la contraseña, normalice email/username y aplique sus validaciones. El borrado es lógico (`user.Delete()` + `UpdateAsync`). Los refresh tokens sí se escriben con `UsersDbContext.RefreshTokens`.
+- Los repositorios reciben/devuelven DTOs de Contracts; las entidades nunca salen de Persistence (mapeo en `Mappings/`).
 - Errores: el dominio **lanza** excepciones (`DomainException`); los fallos de Identity se convierten en excepciones que heredan de `PersistenceException` (p. ej. `UserCreationFailedException` con la lista `Errors`). El servicio las captura y devuelve `OperationResult<T>`; el controlador traduce `IsSuccess`/`ErrorMessage` a HTTP.
-- Logging con `[LoggerMessage]` en una clase `Extensions/LoggingExtensions.cs` por proyecto.
+- Logging con `[LoggerMessage]` en una clase `Extensions/LoggingExtensions.cs` por proyecto (EventId 1xxx en Persistence, 2xxx en Application).
 
 ### Convenciones del dominio (ver módulo Users)
 
@@ -68,15 +91,28 @@ Registro de dependencias encadenado: cada capa expone `Add<Módulo><Capa>(IServi
 
 ## API disponible para el frontend
 
-| Método | Ruta | Body | Respuesta |
-|---|---|---|---|
-| `POST` | `/Users` | `CreateUserRequest` (JSON): `firstName`, `lastName`, `address`, `city`, `birthDate` (`yyyy-MM-dd`), `email`, `phoneNumber`, `password` | `201` con el `Guid` del usuario, o `400` con un mensaje de error (texto) |
+| Método | Ruta | Auth | Entrada | Respuesta |
+|---|---|---|---|---|
+| `POST` | `/api/Auth/register` | — | `CreateUserRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate` (`yyyy-MM-dd`), `email`, `phoneNumber`, `password` | `201` con el `Guid`, o `400` |
+| `POST` | `/api/Auth/login` | — | `LoginRequest`: `email`, `password` | `200` `AuthTokensResponse`, o `401` |
+| `POST` | `/api/Auth/refresh` | — | header `X-Refresh-Token` | `200` `AuthTokensResponse` (par nuevo), o `401` |
+| `POST` | `/api/Auth/logout` | Bearer | header `X-Refresh-Token` | `204` (idempotente) |
+| `POST` | `/api/Auth/change-password` | Bearer | `ChangePasswordRequest`: `currentPassword`, `newPassword` | `204`, o `400` |
+| `GET` | `/api/Auth/me` | Bearer | — | `200` `UserDto`, o `404` si no existe o está borrado |
+| `PUT` | `/api/Users/me` | Bearer | `UpdateProfileRequest`: `firstName`, `lastName`, `address`, `city`, `birthDate`, `phoneNumber` | `200` `UserDto`, o `400` |
 
-- No hay CORS configurado en `Program.cs`: el frontend en otro origen (p. ej. `http://localhost:4200`) necesitará `AddCors`/`UseCors` en la API o un proxy de desarrollo de Angular.
-- No hay autenticación todavía (solo `UseAuthorization()` sin esquemas).
+`AuthTokensResponse`: `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt`. Los errores se devuelven como `ProblemDetails` (mensaje en `detail`); sin token válido, los endpoints Bearer devuelven `401`.
+
+- CORS: política `Frontend` con los orígenes de `Cors:AllowedOrigins` (en Development, `http://localhost:4200`).
+- **Access token**: JWT Bearer (`Authorization: Bearer <accessToken>`) generado por `JwtTokenGenerator` (Application) con claims `sub` (Id del usuario), `email` y `jti`. La API valida con `MapInboundClaims = false`; los controladores obtienen el Id con `User.TryGetUserId(...)` (`API/Extensions/ClaimsPrincipalExtensions.cs`) y lo pasan como `Guid`. Application y Persistence no conocen `HttpContext`.
+- **Refresh token**: 64 bytes aleatorios en base64url; el frontend lo guarda y lo envía en el header `X-Refresh-Token`. En BD (`Users.RefreshTokens`) solo se guarda su SHA-256 en hex. Cada `/refresh` rota el token (revoca el usado y emite uno nuevo); presentar un token ya revocado revoca todos los del usuario. Cambiar la contraseña también los revoca todos.
+- Configuración en la sección `Jwt`: `Key`, `Issuer`, `Audience`, `AccessTokenExpirationMinutes` (15), `RefreshTokenExpirationDays` (7). `Jwt:Key` (mín. 32 caracteres, validado al arrancar) va en **user-secrets**, igual que la connection string.
 
 ## Pendiente
 
-- Lectura, modificación y borrado lógico de usuarios en repositorio/servicio/controlador.
-- Estado inicial del usuario: se crea con `Status = None` (no se llama a `Activate()`).
-- Sin autenticación (login/JWT) ni CORS.
+- Recuperación de contraseña (forgot/reset): pendiente de tener servicio de envío de email.
+- Cambio de email del usuario (es también el `UserName` de login) y borrado lógico desde la API.
+- Estado inicial del usuario: se crea con `Status = None` (no se llama a `Activate()`); el login no comprueba `Status`.
+- Sin lockout por intentos fallidos en el login ni limpieza de refresh tokens caducados/revocados.
+- Frontend: pantallas de login/registro, guards de rutas y servicio para `PUT /api/Users/me`.
+- Roles: el backend aún no incluye claims `role` en el JWT (añadirlos en `JwtTokenGenerator` con `UserManager.GetRolesAsync`); hasta entonces `AuthStore.roles()` está vacío.

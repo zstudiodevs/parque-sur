@@ -1,0 +1,109 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using ParqueSur.Users.Contracts.Dtos;
+using ParqueSur.Users.Contracts.Repositories;
+using ParqueSur.Users.Domain.Entities;
+using ParqueSur.Users.Persistence.Exceptions;
+using ParqueSur.Users.Persistence.Extensions;
+using ParqueSur.Users.Persistence.Mappings;
+
+namespace ParqueSur.Users.Persistence;
+
+internal class AuthRepository(
+	ILogger<AuthRepository> logger,
+	UserManager<User> userManager,
+	UsersDbContext dbContext) : IAuthRepository
+{
+	public async Task<UserDto> ValidateCredentials(LoginRequest request, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await userManager.FindByEmailAsync(request.Email);
+		if (user is null || user.DeletedAt is not null || !await userManager.CheckPasswordAsync(user, request.Password))
+			throw new InvalidCredentialsException(request.Email);
+
+		user.RegisterLogin();
+		await userManager.UpdateAsync(user);
+
+		logger.LogUserLoggedIn(user.Id);
+		return user.ToDto();
+	}
+
+	public async Task ChangePassword(Guid userId, ChangePasswordRequest request, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await userManager.FindByIdAsync(userId.ToString());
+		if (user is null || user.DeletedAt is not null)
+			throw new UserNotFoundException(userId);
+
+		var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+		if (!result.Succeeded)
+		{
+			var errors = result.Errors.Select(e => e.Description).ToArray();
+			throw new PasswordChangeFailedException(errors);
+		}
+
+		logger.LogPasswordChanged(user.Id);
+	}
+
+	public async Task AddRefreshToken(Guid userId, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken)
+	{
+		dbContext.RefreshTokens.Add(RefreshToken.Create(userId, tokenHash, expiresAt));
+		await dbContext.SaveChangesAsync(cancellationToken);
+	}
+
+	public async Task<UserDto> RotateRefreshToken(string oldTokenHash, string newTokenHash, DateTime expiresAt, CancellationToken cancellationToken)
+	{
+		var token = await dbContext.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == oldTokenHash, cancellationToken)
+			?? throw new InvalidRefreshTokenException();
+
+		if (token.IsRevoked)
+		{
+			// Reutilización de un token ya rotado o revocado: posible robo, se cierran todas las sesiones del usuario
+			await RevokeAllRefreshTokens(token.UserId, cancellationToken);
+			logger.LogRefreshTokenReuseDetected(token.UserId);
+			throw new InvalidRefreshTokenException();
+		}
+
+		if (!token.IsActive)
+			throw new InvalidRefreshTokenException();
+
+		var user = await userManager.FindByIdAsync(token.UserId.ToString());
+		token.Revoke();
+		if (user is null || user.DeletedAt is not null)
+		{
+			await dbContext.SaveChangesAsync(cancellationToken);
+			throw new InvalidRefreshTokenException();
+		}
+
+		dbContext.RefreshTokens.Add(RefreshToken.Create(user.Id, newTokenHash, expiresAt));
+		await dbContext.SaveChangesAsync(cancellationToken);
+
+		logger.LogRefreshTokenRotated(user.Id);
+		return user.ToDto();
+	}
+
+	public async Task RevokeRefreshToken(Guid userId, string tokenHash, CancellationToken cancellationToken)
+	{
+		var token = await dbContext.RefreshTokens
+			.SingleOrDefaultAsync(t => t.TokenHash == tokenHash && t.UserId == userId, cancellationToken);
+		if (token is null || token.IsRevoked)
+			return;
+
+		token.Revoke();
+		await dbContext.SaveChangesAsync(cancellationToken);
+		logger.LogRefreshTokensRevoked(1, userId);
+	}
+
+	public async Task RevokeAllRefreshTokens(Guid userId, CancellationToken cancellationToken)
+	{
+		var now = DateTime.UtcNow;
+		var count = await dbContext.RefreshTokens
+			.Where(t => t.UserId == userId && t.RevokedAt == null)
+			.ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
+
+		logger.LogRefreshTokensRevoked(count, userId);
+	}
+}

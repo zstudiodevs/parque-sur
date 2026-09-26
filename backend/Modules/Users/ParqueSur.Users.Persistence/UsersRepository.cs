@@ -5,6 +5,7 @@ using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Entities;
 using ParqueSur.Users.Persistence.Exceptions;
 using ParqueSur.Users.Persistence.Extensions;
+using ParqueSur.Users.Persistence.Mappings;
 
 namespace ParqueSur.Users.Persistence;
 
@@ -35,4 +36,44 @@ internal class UsersRepository(
 		logger.LogUserCreated(newUser.Id);
 		return newUser.Id;
     }
+
+	public async Task<UserDto> GetUserById(Guid userId, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await FindActiveUser(userId);
+		return user.ToDto();
+	}
+
+	public async Task<UserDto> UpdateProfile(Guid userId, UpdateProfileRequest request, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await FindActiveUser(userId);
+		user.SetFirstName(request.FirstName);
+		user.SetLastName(request.LastName);
+		user.SetAddress(request.Address);
+		user.SetCity(request.City);
+		user.SetBirthDate(request.BirthDate);
+		user.SetPhoneNumber(request.PhoneNumber);
+
+		var result = await userManager.UpdateAsync(user);
+		if (!result.Succeeded)
+		{
+			var errors = result.Errors.Select(e => e.Description).ToArray();
+			throw new UserUpdateFailedException(errors);
+		}
+
+		logger.LogUserProfileUpdated(user.Id);
+		return user.ToDto();
+	}
+
+	private async Task<User> FindActiveUser(Guid userId)
+	{
+		var user = await userManager.FindByIdAsync(userId.ToString());
+		if (user is null || user.DeletedAt is not null)
+			throw new UserNotFoundException(userId);
+
+		return user;
+	}
 }

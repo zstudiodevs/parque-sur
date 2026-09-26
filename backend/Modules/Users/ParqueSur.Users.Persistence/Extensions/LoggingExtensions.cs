@@ -9,4 +9,40 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "User created successfully with Id: {UserId}")]
     internal static partial void LogUserCreated(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1002,
+        Level = LogLevel.Information,
+        Message = "User logged in with Id: {UserId}")]
+    internal static partial void LogUserLoggedIn(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1003,
+        Level = LogLevel.Information,
+        Message = "User profile updated with Id: {UserId}")]
+    internal static partial void LogUserProfileUpdated(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1004,
+        Level = LogLevel.Information,
+        Message = "Password changed for user Id: {UserId}")]
+    internal static partial void LogPasswordChanged(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1005,
+        Level = LogLevel.Information,
+        Message = "Refresh token rotated for user Id: {UserId}")]
+    internal static partial void LogRefreshTokenRotated(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1006,
+        Level = LogLevel.Warning,
+        Message = "Revoked refresh token reused for user Id: {UserId}. All refresh tokens revoked")]
+    internal static partial void LogRefreshTokenReuseDetected(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1007,
+        Level = LogLevel.Information,
+        Message = "{Count} refresh tokens revoked for user Id: {UserId}")]
+    internal static partial void LogRefreshTokensRevoked(this ILogger logger, int count, Guid userId);
 }

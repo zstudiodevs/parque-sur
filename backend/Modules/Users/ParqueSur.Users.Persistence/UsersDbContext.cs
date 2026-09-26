@@ -9,10 +9,13 @@ namespace ParqueSur.Users.Persistence;
 internal class UsersDbContext(DbContextOptions<UsersDbContext> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema("Users");
         builder.ApplyConfiguration(new UserEntityTypeConfiguration());
+        builder.ApplyConfiguration(new RefreshTokenEntityTypeConfiguration());
     }
 }
