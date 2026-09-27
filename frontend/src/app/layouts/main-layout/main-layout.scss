@@ -1,3 +1,10 @@
+// Mobile-first: barra superior + barra inferior (<app-bottom-bar>). Desde 600px, columna con <app-side-nav>
+// (compacto en tablet, expandido desde 1024px) y el contenido al lado.
+
+$bottom-bar-height: 72px;
+$rail-width: 88px;
+$drawer-width: 256px;
+
 :host {
   display: flex;
   flex-direction: column;
@@ -11,11 +18,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: calc(64px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) var(--space-4) 0;
   background: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
   backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--mat-sys-outline-variant);
+  // Fija durante las View Transitions del router (solo se anima el contenido)
+  view-transition-name: main-topbar;
 }
 
 .brand {
@@ -80,37 +89,42 @@
   }
 }
 
-.menu-section {
-  display: block;
-  padding: var(--space-2) var(--space-4) var(--space-1);
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .content {
   flex: 1;
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  // Deja sitio a la barra inferior
+  padding: var(--space-5) var(--space-4)
+    calc(#{$bottom-bar-height} + var(--space-6) + env(safe-area-inset-bottom));
 }
 
 @media (min-width: 600px) {
+  :host {
+    display: grid;
+    grid-template-columns: $rail-width minmax(0, 1fr);
+    align-items: start;
+  }
+
   .topbar {
-    padding-inline: var(--space-5);
+    display: none;
+  }
+
+  .side-nav {
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .content {
-    padding-inline: var(--space-5);
+    grid-column: 2;
+    grid-row: 1;
+    padding: var(--space-5);
   }
 }
 
 @media (min-width: 1024px) {
-  .topbar {
-    padding-inline: var(--space-6);
+  :host {
+    grid-template-columns: $drawer-width minmax(0, 1fr);
   }
 
   .content {

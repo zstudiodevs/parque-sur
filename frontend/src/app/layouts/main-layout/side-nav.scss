@@ -1,0 +1,262 @@
+// Oculto en móvil. Tablet: rail compacto. Desktop (≥ 1024px): expandido.
+
+:host {
+  display: none;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  height: 100%;
+  padding: calc(var(--space-4) + env(safe-area-inset-top)) var(--space-1) var(--space-4);
+  background: var(--mat-sys-surface-container-low);
+  border-right: 1px solid var(--mat-sys-outline-variant);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-radius: var(--radius-m);
+  text-decoration: none;
+}
+
+.brand-name {
+  display: none;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: var(--mat-sys-primary);
+
+  span {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 0.6em;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.groups {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+
+  // Rail: un separador entre secciones en lugar del título
+  & + .group {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+// Rail: sin sitio para el título; queda para los lectores de pantalla
+.section {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nav-link {
+  width: 100%;
+}
+
+.label-full {
+  display: none;
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.user-text,
+.user-more {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  :host {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100dvh;
+    // Fijo durante las View Transitions del router (solo se anima el contenido)
+    view-transition-name: main-sidenav;
+  }
+}
+
+@media (min-width: 1024px) {
+  nav {
+    align-items: stretch;
+    gap: var(--space-6);
+    padding-inline: var(--space-3);
+  }
+
+  .brand {
+    padding-inline: var(--space-3);
+  }
+
+  .brand-name {
+    display: block;
+  }
+
+  .groups {
+    gap: var(--space-5);
+  }
+
+  .group {
+    align-items: stretch;
+    gap: 2px;
+
+    & + .group {
+      padding-top: 0;
+      border-top: none;
+    }
+  }
+
+  .section {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    padding: 0 var(--space-4) var(--space-2);
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  // Fila completa: la píldora pasa a ocupar todo el destino, con el icono y la etiqueta dentro
+  .nav-link {
+    flex-direction: row;
+    gap: var(--space-3);
+    height: 48px;
+    padding: 0 var(--space-4);
+    border-radius: 24px;
+    transition: background var(--duration-s) var(--ease-out);
+
+    .indicator,
+    &:hover .indicator,
+    &.active .indicator {
+      width: auto;
+      height: auto;
+      background: none;
+    }
+
+    .nav-label {
+      font-size: 0.875rem;
+    }
+
+    &:hover {
+      background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    }
+
+    &.active {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+
+      .indicator {
+        outline: none;
+      }
+    }
+  }
+
+  .label-full {
+    display: inline;
+  }
+
+  .label-short {
+    display: none;
+  }
+
+  .user-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+
+    strong,
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    strong {
+      font-size: 0.875rem;
+    }
+
+    span {
+      color: var(--mat-sys-on-surface-variant);
+      font-size: 0.75rem;
+    }
+  }
+
+  .user-more {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link {
+    transition: none;
+  }
+}

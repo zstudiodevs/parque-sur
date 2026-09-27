@@ -1,0 +1,19 @@
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+
+.panel {
+  padding: var(--space-4);
+}
+
+@media (min-width: 600px) {
+  .stats {
+    gap: var(--space-4);
+  }
+
+  .panel {
+    padding: var(--space-5);
+  }
+}

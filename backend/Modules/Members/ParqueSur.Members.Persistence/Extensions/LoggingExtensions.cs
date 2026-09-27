@@ -46,4 +46,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Enrollment {EnrollmentId} of membership {MembershipId} changed to status {Status}")]
     internal static partial void LogEnrollmentStatusChanged(this ILogger logger, Guid enrollmentId, Guid membershipId, EnrollmentStatus status);
+
+    [LoggerMessage(
+        EventId = 5008,
+        Level = LogLevel.Information,
+        Message = "Coach assignment {AssignmentId} created for member {MemberId} in category {CategoryId}")]
+    internal static partial void LogCoachAssigned(this ILogger logger, Guid assignmentId, Guid memberId, Guid categoryId);
+
+    [LoggerMessage(
+        EventId = 5009,
+        Level = LogLevel.Information,
+        Message = "Coach assignment {AssignmentId} ended")]
+    internal static partial void LogCoachAssignmentEnded(this ILogger logger, Guid assignmentId);
 }

@@ -106,12 +106,21 @@ describe('EnrollDialog', () => {
       text: o.textContent?.replace(/\s+/g, ' ').trim(),
       disabled: o.getAttribute('aria-disabled') === 'true',
     }));
-    // Nombre y detalle van en spans separados: textContent los junta
+    // Nombre y detalle van en spans separados, con una coma solo para lectores de pantalla
     expect(options).toEqual([
-      { text: '1ra Femenina16 años o más', disabled: false },
-      { text: '1ra MasculinaSolo masculina', disabled: true },
-      { text: 'MiniNo corresponde a su edad (20)', disabled: true },
+      { text: '1ra Femenina,16 años o más', disabled: false },
+      { text: '1ra Masculina,Solo masculina', disabled: true },
+      { text: 'Mini,No corresponde a su edad (20)', disabled: true },
     ]);
+  });
+
+  it('shows the chosen category with its ages apart in the closed select', async () => {
+    await create();
+    pick('Deporte', 'Hockey');
+    pick('Categoría', '1ra Femenina');
+
+    const trigger = el.querySelector('mat-select[aria-label="Categoría"] .mat-mdc-select-value');
+    expect(trigger?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1ra Femenina · 16 años o más');
   });
 
   it('does not offer sports where the member is already enrolled', async () => {

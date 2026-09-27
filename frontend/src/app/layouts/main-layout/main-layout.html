@@ -1,69 +1,43 @@
+<!-- Móvil: barra superior con la marca y el menú de usuario -->
 <header class="topbar">
   <a class="brand" routerLink="/" aria-label="Club Parque Sur, inicio">
     <app-club-logo [size]="36" />
     <span class="brand-name"><span>Club</span>Parque Sur</span>
   </a>
 
-  <button
-    class="avatar"
-    type="button"
-    [matMenuTriggerFor]="userMenu"
-    aria-label="Menú de usuario"
-  >
+  <button class="avatar" type="button" [matMenuTriggerFor]="userMenu" aria-label="Menú de usuario">
     @if (initials()) {
       {{ initials() }}
     } @else {
       <mat-icon>person</mat-icon>
     }
   </button>
-
-  <mat-menu #userMenu="matMenu" xPosition="before">
-    @if (store.user(); as user) {
-      <div class="menu-header">
-        <strong>{{ user.firstName }} {{ user.lastName }}</strong>
-        <span>{{ user.email }}</span>
-      </div>
-    }
-    <a mat-menu-item routerLink="/profile">
-      <mat-icon>account_circle</mat-icon>
-      <span>Mi perfil</span>
-    </a>
-    <a mat-menu-item routerLink="/membership">
-      <mat-icon>badge</mat-icon>
-      <span>Mi afiliación</span>
-    </a>
-    <mat-divider />
-    @if (store.isAdmin()) {
-      <span class="menu-section">Administración</span>
-      <a mat-menu-item routerLink="/admin">
-        <mat-icon>dashboard</mat-icon>
-        <span>Panel</span>
-      </a>
-      <a mat-menu-item routerLink="/admin/memberships">
-        <mat-icon>how_to_reg</mat-icon>
-        <span>Afiliaciones</span>
-      </a>
-      <a mat-menu-item routerLink="/admin/enrollments">
-        <mat-icon>sports</mat-icon>
-        <span>Inscripciones</span>
-      </a>
-      <a mat-menu-item routerLink="/admin/plans">
-        <mat-icon>card_membership</mat-icon>
-        <span>Planes</span>
-      </a>
-      <a mat-menu-item routerLink="/admin/sports">
-        <mat-icon>sports_hockey</mat-icon>
-        <span>Deportes</span>
-      </a>
-      <mat-divider />
-    }
-    <button mat-menu-item type="button" (click)="logout()">
-      <mat-icon>logout</mat-icon>
-      <span>Cerrar sesión</span>
-    </button>
-  </mat-menu>
 </header>
+
+<!-- Tablet y desktop -->
+<app-side-nav class="side-nav" [userMenu]="userMenu" [isCoach]="isCoach()" />
 
 <main class="content">
   <router-outlet />
 </main>
+
+<!-- Móvil -->
+<app-bottom-bar [isCoach]="isCoach()" />
+
+<mat-menu #userMenu="matMenu">
+  @if (store.user(); as user) {
+    <div class="menu-header">
+      <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+      <span>{{ user.email }}</span>
+    </div>
+  }
+  <a mat-menu-item routerLink="/profile">
+    <mat-icon>account_circle</mat-icon>
+    <span>Mi perfil</span>
+  </a>
+  <mat-divider />
+  <button mat-menu-item type="button" (click)="logout()">
+    <mat-icon>logout</mat-icon>
+    <span>Cerrar sesión</span>
+  </button>
+</mat-menu>

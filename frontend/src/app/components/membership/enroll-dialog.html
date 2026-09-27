@@ -46,10 +46,19 @@
       <mat-form-field appearance="outline">
         <mat-label>Categoría</mat-label>
         <mat-select aria-label="Categoría" [formField]="enrollForm.categoryId">
+          <!-- Sin trigger propio, el select cerrado pega el texto de los dos spans de la opción -->
+          <mat-select-trigger>
+            @if (selectedCategory(); as category) {
+              {{ category.name }}
+              <span class="muted">
+                · {{ describeAgeRange(category.minAge, category.maxAge) }}
+              </span>
+            }
+          </mat-select-trigger>
           @for (option of categoryOptions(); track option.category.id) {
             <mat-option [value]="option.category.id" [disabled]="!!option.mismatch">
               <span class="category-option">
-                <span>{{ option.category.name }}</span>
+                <span>{{ option.category.name }}<span class="visually-hidden">,</span></span>
                 <span class="muted">{{
                   option.mismatch ??
                     describeAgeRange(option.category.minAge, option.category.maxAge)

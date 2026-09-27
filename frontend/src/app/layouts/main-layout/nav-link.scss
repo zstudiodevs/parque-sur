@@ -1,0 +1,82 @@
+// Destinos de navegación (barra inferior, rail y sidenav): icono con píldora indicadora y etiqueta debajo.
+// El sidenav expandido de desktop los pasa a fila completa en side-nav.scss.
+
+.nav-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: none;
+
+    .indicator {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &:hover .indicator {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  }
+
+  &.active {
+    color: var(--mat-sys-on-surface);
+
+    .indicator {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    // Icono relleno en el destino activo (eje FILL de Material Symbols)
+    mat-icon {
+      font-variation-settings: 'FILL' 1;
+    }
+
+    .nav-label {
+      font-weight: 600;
+    }
+  }
+}
+
+// Píldora detrás del icono
+.indicator {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
+  transition: background var(--duration-s) var(--ease-out);
+
+  mat-icon {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.nav-label {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    transition: none;
+  }
+}

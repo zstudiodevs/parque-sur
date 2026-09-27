@@ -1,0 +1,66 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ParqueSur.API.Extensions;
+using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Users.Contracts.Authorization;
+
+namespace ParqueSur.API.Controllers;
+
+/// <summary>
+/// Entrenadores. Es entrenador quien tiene alguna asignación vigente a una categoría (no es un rol de Identity):
+/// <c>me</c> es su panel; el resto, la gestión de las asignaciones (Admin).
+/// </summary>
+[ApiController]
+[Authorize]
+[Route("api/[controller]")]
+public class CoachesController(ICoachesService coachesService) : ControllerBase
+{
+    /// <summary>Categorías vigentes del entrenador de la sesión, por deporte, con sus inscriptos. Vacío si no entrena.</summary>
+    [HttpGet("me")]
+    [ProducesResponseType<CoachDashboardDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        var result = await coachesService.GetMyDashboardAsync(userId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Asignaciones vigentes y programadas (y, con <c>includeEnded</c>, también las terminadas).</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet]
+    [ProducesResponseType<IReadOnlyList<CoachAssignmentDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Search(
+        [FromQuery] Guid? sportId, [FromQuery] bool includeEnded = false, CancellationToken cancellationToken = default)
+    {
+        var result = await coachesService.SearchAsync(sportId, includeEnded, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Asigna un socio activo (por el email de su cuenta) como entrenador de una categoría.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPost]
+    [ProducesResponseType<CoachAssignmentDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Assign([FromBody] AssignCoachRequest request, CancellationToken cancellationToken)
+    {
+        var result = await coachesService.AssignAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Deja de entrenar la categoría desde hoy (si no había empezado, la asignación se borra).</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpPost("{assignmentId:guid}/end")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> End(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        var result = await coachesService.EndAsync(assignmentId, cancellationToken);
+        return result.IsSuccess ? NoContent() : this.ToProblem(result);
+    }
+}

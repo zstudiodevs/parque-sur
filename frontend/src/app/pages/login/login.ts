@@ -6,8 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, map, of } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
 import { LoginRequest } from '../../types/auth.type';
 import { toAuthError } from '../../utils/auth-errors';
@@ -31,6 +32,7 @@ export class Login {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly store = inject(AuthStore);
+  private readonly coachesService = inject(CoachesService);
 
   /** Query param `returnUrl` (lo añade el authGuard). */
   readonly returnUrl = input<string>();
@@ -52,10 +54,11 @@ export class Login {
           this.error.set(null);
           try {
             await firstValueFrom(this.authService.login(this.model()));
-            await this.router.navigateByUrl(this.landingUrl());
           } catch (error) {
             this.error.set(toAuthError(error, 'login').message);
+            return undefined;
           }
+          await this.router.navigateByUrl(await this.landingUrl());
           return undefined;
         },
         onInvalid: (field) => field().errorSummary()[0]?.fieldTree().focusBoundControl(),
@@ -67,12 +70,21 @@ export class Login {
 
   /**
    * Adónde ir tras iniciar sesión: la `returnUrl` si es una ruta interna concreta (solo internas, para evitar
-   * redirecciones abiertas); si no hay (o es el inicio), los Admin van al panel de administración.
+   * redirecciones abiertas); si no hay (o es el inicio), los Admin van al panel de administración y quien entrena
+   * alguna categoría, a "Mis categorías". Si no se puede saber si entrena, va al inicio.
    */
-  private landingUrl(): string {
+  private async landingUrl(): Promise<string> {
     const url = this.returnUrl();
     const safe = url?.startsWith('/') && !url.startsWith('//') ? url : null;
     if (safe && safe !== '/') return safe;
-    return this.store.isAdmin() ? '/admin' : '/';
+    if (this.store.isAdmin()) return '/admin';
+
+    const isCoach = await firstValueFrom(
+      this.coachesService.getMine().pipe(
+        map((dashboard) => dashboard.sports.length > 0),
+        catchError(() => of(false)),
+      ),
+    );
+    return isCoach ? '/coach' : '/';
   }
 }

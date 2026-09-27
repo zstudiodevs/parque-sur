@@ -50,3 +50,10 @@ internal class NotMembershipHolderException(Guid userId)
 {
     public Guid Value { get; } = userId;
 }
+
+/// <summary>Solo se asignan entrenadores a categorías activas de deportes activos.</summary>
+internal class CoachCategoryNotAvailableException(Guid categoryId)
+    : DomainException($"The category or its sport is not active. Provided value: {categoryId}")
+{
+    public Guid Value { get; } = categoryId;
+}

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
 import { Login } from './login';
 
@@ -16,6 +17,7 @@ describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   let el: HTMLElement;
   let authService: { login: ReturnType<typeof vi.fn> };
+  let coachesService: { getMine: ReturnType<typeof vi.fn> };
   let router: Router;
 
   const setInput = (selector: string, value: string) => {
@@ -30,9 +32,14 @@ describe('Login', () => {
 
   beforeEach(async () => {
     authService = { login: vi.fn() };
+    coachesService = { getMine: vi.fn().mockReturnValue(of({ sports: [] })) };
     await TestBed.configureTestingModule({
       imports: [Login],
-      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+        { provide: CoachesService, useValue: coachesService },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -116,5 +123,34 @@ describe('Login', () => {
       'Email o contraseña incorrectos.',
     );
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('sends coaches to their categories when there is no specific return url', async () => {
+    authService.login.mockReturnValue(of({}));
+    coachesService.getMine.mockReturnValue(
+      of({
+        sports: [
+          { sportId: 's1', sportName: 'Hockey', activeCount: 3, pendingCount: 0, categories: [] },
+        ],
+      }),
+    );
+    setInput('input[type=email]', 'coach@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/coach');
+  });
+
+  it('goes home when it cannot tell whether the user coaches', async () => {
+    authService.login.mockReturnValue(of({}));
+    coachesService.getMine.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(el.textContent).not.toContain('incorrectos');
   });
 });

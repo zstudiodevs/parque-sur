@@ -1,24 +1,38 @@
 import { Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { ClubLogo } from '../../components/club-logo/club-logo';
 import { AuthService } from '../../services/auth.service';
+import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
+import { BottomBar } from './bottom-bar';
+import { initialsOf } from './nav-items';
+import { SideNav } from './side-nav';
 
-/** Layout de las pantallas con sesión: barra superior con menú de usuario. */
+/**
+ * Layout de las pantallas con sesión. Navegación según el ancho (destinos en `nav-items.ts`):
+ * - móvil (< 600px): barra superior (marca y menú de usuario) y barra de navegación inferior (`<app-bottom-bar>`);
+ * - tablet (600–1023px): sidenav compacto (`<app-side-nav>` como rail de icono y etiqueta corta);
+ * - desktop (≥ 1024px): sidenav expandido con secciones y el usuario abajo.
+ * Todas se pintan siempre y cada una se muestra en su ancho con CSS.
+ */
 @Component({
   selector: 'app-main-layout',
   imports: [
-    RouterOutlet,
-    RouterLink,
+    BottomBar,
     ClubLogo,
     MatButtonModule,
     MatDividerModule,
     MatIconModule,
     MatMenuModule,
+    RouterLink,
+    RouterOutlet,
+    SideNav,
   ],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
@@ -28,10 +42,18 @@ export class MainLayout {
   private readonly router = inject(Router);
   protected readonly store = inject(AuthStore);
 
-  protected readonly initials = computed(() => {
-    const user = this.store.user();
-    return user ? `${user.firstName[0] ?? ''}${user.lastName[0] ?? ''}`.toUpperCase() : '';
+  private readonly coachesService = inject(CoachesService);
+  protected readonly initials = computed(() => initialsOf(this.store.user()));
+
+  /** Entrena alguna categoría: muestra la sección "Entrenador". Si la consulta falla, simplemente no se muestra. */
+  private readonly coach = rxResource({
+    stream: () =>
+      this.coachesService.getMine().pipe(
+        map((dashboard) => dashboard.sports.length > 0),
+        catchError(() => of(false)),
+      ),
   });
+  protected readonly isCoach = computed(() => this.coach.hasValue() && this.coach.value());
 
   protected logout(): void {
     this.authService.logout().subscribe(() => this.router.navigateByUrl('/login'));

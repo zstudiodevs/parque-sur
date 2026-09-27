@@ -1,0 +1,113 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, input } from '@angular/core';
+import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule, MatMenuPanel } from '@angular/material/menu';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ClubLogo } from '../../components/club-logo/club-logo';
+import { AuthStore } from '../../stores/auth.store';
+import { ACCOUNT_NAV, ADMIN_NAV, COACH_NAV, initialsOf } from './nav-items';
+
+/**
+ * Navegación lateral de tablet y desktop: compacta (rail de icono y etiqueta corta) en tablet y expandida (con los
+ * títulos de sección y los datos del usuario) desde 1024px. Abajo, el acceso al menú de usuario del layout.
+ */
+@Component({
+  selector: 'app-side-nav',
+  imports: [ClubLogo, MatIconModule, MatMenuModule, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  template: `
+    <nav aria-label="Navegación principal">
+      <a class="brand" routerLink="/" aria-label="Club Parque Sur, inicio">
+        <app-club-logo [size]="40" />
+        <span class="brand-name"><span>Club</span>Parque Sur</span>
+      </a>
+
+      <div class="groups">
+        @if (store.isAdmin()) {
+          <div class="group" role="group" aria-labelledby="nav-admin">
+            <span class="section" id="nav-admin">Administración</span>
+            @for (item of adminNav; track item.link) {
+              <ng-container
+                [ngTemplateOutlet]="link"
+                [ngTemplateOutletContext]="{ $implicit: item }"
+              />
+            }
+          </div>
+        }
+        @if (isCoach()) {
+          <div class="group" role="group" aria-labelledby="nav-coach">
+            <span class="section" id="nav-coach">Entrenador</span>
+            @for (item of coachNav; track item.link) {
+              <ng-container
+                [ngTemplateOutlet]="link"
+                [ngTemplateOutletContext]="{ $implicit: item }"
+              />
+            }
+          </div>
+        }
+        <div class="group" role="group" aria-labelledby="nav-account">
+          <span class="section" id="nav-account">Mi cuenta</span>
+          @for (item of accountNav; track item.link) {
+            <ng-container
+              [ngTemplateOutlet]="link"
+              [ngTemplateOutletContext]="{ $implicit: item }"
+            />
+          }
+        </div>
+      </div>
+
+      <button
+        class="user"
+        type="button"
+        aria-label="Menú de usuario"
+        [matMenuTriggerFor]="userMenu()"
+      >
+        <span class="avatar" aria-hidden="true">
+          @if (initials()) {
+            {{ initials() }}
+          } @else {
+            <mat-icon>person</mat-icon>
+          }
+        </span>
+        @if (store.user(); as user) {
+          <span class="user-text" aria-hidden="true">
+            <strong>{{ user.firstName }} {{ user.lastName }}</strong>
+            <span>{{ user.email }}</span>
+          </span>
+        }
+        <mat-icon class="user-more" aria-hidden="true">more_vert</mat-icon>
+      </button>
+    </nav>
+
+    <ng-template #link let-item>
+      <a
+        class="nav-link"
+        [routerLink]="item.link"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="item.label"
+      >
+        <span class="indicator" aria-hidden="true"
+          ><mat-icon>{{ item.icon }}</mat-icon></span
+        >
+        <span class="nav-label" aria-hidden="true">
+          <span class="label-full">{{ item.label }}</span>
+          <span class="label-short">{{ item.shortLabel ?? item.label }}</span>
+        </span>
+      </a>
+    </ng-template>
+  `,
+  styleUrls: ['./nav-link.scss', './side-nav.scss'],
+})
+export class SideNav {
+  /** Menú de usuario del layout (el mismo que abre el avatar de la barra superior en móvil). */
+  readonly userMenu = input.required<MatMenuPanel>();
+  /** El usuario entrena alguna categoría (lo resuelve el layout). */
+  readonly isCoach = input(false);
+
+  protected readonly store = inject(AuthStore);
+  protected readonly accountNav = ACCOUNT_NAV;
+  protected readonly adminNav = ADMIN_NAV;
+  protected readonly coachNav = COACH_NAV;
+  protected readonly initials = computed(() => initialsOf(this.store.user()));
+}

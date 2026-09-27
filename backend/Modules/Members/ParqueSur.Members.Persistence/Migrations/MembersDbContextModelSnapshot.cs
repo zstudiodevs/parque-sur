@@ -25,6 +25,48 @@ namespace ParqueSur.Members.Persistence.Migrations
 
             modelBuilder.HasSequence("MemberNumbers");
 
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.CoachAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberId", "CategoryId")
+                        .IsUnique()
+                        .HasFilter("[To] IS NULL");
+
+                    b.HasIndex("SportId", "CategoryId");
+
+                    b.ToTable("CoachAssignments", "Members");
+                });
+
             modelBuilder.Entity("ParqueSur.Members.Domain.Entities.Member", b =>
                 {
                     b.Property<Guid>("Id")
@@ -252,6 +294,15 @@ namespace ParqueSur.Members.Persistence.Migrations
                     b.HasIndex("SportId", "CategoryId");
 
                     b.ToTable("Enrollments", "Members");
+                });
+
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.CoachAssignment", b =>
+                {
+                    b.HasOne("ParqueSur.Members.Domain.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ParqueSur.Members.Domain.Entities.Member", b =>

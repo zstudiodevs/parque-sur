@@ -9,7 +9,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { filter, Observable, switchMap } from 'rxjs';
 import { confirm } from '../../../components/confirm-dialog/confirm-dialog';
+import { CoachesService } from '../../../services/coaches.service';
 import { EnrollmentsService } from '../../../services/enrollments.service';
+import { COACH_ROLE_LABELS, CoachAssignment } from '../../../types/coach.type';
 import { SportsService } from '../../../services/sports.service';
 import { Category, CATEGORY_GENDER_OPTIONS, Sport, SportFee } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
@@ -17,11 +19,12 @@ import { formatIsoDate } from '../../../utils/dates';
 import { formatMoney } from '../../../utils/money';
 import { describeAgeRange } from '../../../utils/sports';
 import { CategoryDialog, CategoryDialogData } from '../dialogs/category-dialog';
+import { CoachDialog, CoachDialogData } from '../dialogs/coach-dialog';
 import { FeeDialog, FeeDialogData } from '../dialogs/fee-dialog';
 import { SportDialog, SportDialogData } from '../dialogs/sport-dialog';
 import { FeeSection } from '../fee-section/fee-section';
 
-/** Administración de un deporte: nombre, estado, categorías y aranceles. */
+/** Administración de un deporte: nombre, estado, categorías (con sus entrenadores) y aranceles. */
 @Component({
   selector: 'app-sport-detail',
   imports: [
@@ -38,6 +41,7 @@ import { FeeSection } from '../fee-section/fee-section';
 export class SportDetail {
   private readonly sportsService = inject(SportsService);
   private readonly enrollmentsService = inject(EnrollmentsService);
+  private readonly coachesService = inject(CoachesService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -47,6 +51,7 @@ export class SportDetail {
   protected readonly formatMoney = formatMoney;
   protected readonly formatIsoDate = formatIsoDate;
   protected readonly describeAgeRange = describeAgeRange;
+  protected readonly coachRoleLabels = COACH_ROLE_LABELS;
 
   protected readonly sport = rxResource({
     params: () => this.id(),
@@ -66,6 +71,22 @@ export class SportDetail {
     () =>
       new Map((this.counts.hasValue() ? this.counts.value() : []).map((c) => [c.categoryId, c])),
   );
+
+  /** Entrenadores vigentes y programados del deporte (de Members). */
+  protected readonly coaches = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.coachesService.search(params),
+  });
+  protected readonly coachList = computed(() =>
+    this.coaches.hasValue() ? this.coaches.value() : [],
+  );
+  protected readonly coachesByCategory = computed(() => {
+    const byCategory = new Map<string, CoachAssignment[]>();
+    for (const coach of this.coachList()) {
+      byCategory.set(coach.categoryId, [...(byCategory.get(coach.categoryId) ?? []), coach]);
+    }
+    return byCategory;
+  });
 
   protected readonly errorMessage = computed(() => {
     const error = this.sport.error();
@@ -130,6 +151,39 @@ export class SportDetail {
       activate ? 'Categoría activada' : 'Categoría desactivada',
       () => this.sport.reload(),
     );
+  }
+
+  /** Asigna un entrenador; con `categoryId`, a esa categoría (si no, se elige en el diálogo). */
+  protected assignCoach(sport: Sport, categoryId?: string): void {
+    this.dialog
+      .open<CoachDialog, CoachDialogData, CoachAssignment>(CoachDialog, {
+        data: {
+          categories: sport.categories.filter((c) => c.isActive),
+          categoryId,
+          save: (request) => this.coachesService.assign(request),
+        },
+      })
+      .afterClosed()
+      .subscribe((assignment) => {
+        if (!assignment) return;
+        this.coaches.reload();
+        this.snackBar.open('Entrenador asignado', undefined, { duration: 3000 });
+      });
+  }
+
+  protected endCoach(coach: CoachAssignment): void {
+    const ended$ = confirm(this.dialog, {
+      title: `¿Quitar a ${coach.firstName} ${coach.lastName}?`,
+      message: coach.isCurrent
+        ? `Dejará de entrenar ${coach.categoryName} desde hoy. Queda en el historial.`
+        : `Todavía no empezó a entrenar ${coach.categoryName}: la asignación se borra.`,
+      confirmLabel: 'Quitar',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.coachesService.end(coach.id)),
+    );
+    this.run(ended$, 'Entrenador quitado', () => this.coaches.reload());
   }
 
   protected addFee(sport: Sport): void {

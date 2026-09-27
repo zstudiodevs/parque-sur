@@ -39,7 +39,8 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   UserAccountNotFound: 'No se encontró la cuenta del usuario.',
   UserAlreadyMember: 'Esa persona ya forma parte de una afiliación.',
   MembersUniqueConstraint: 'Esa persona ya forma parte de una afiliación.',
-  MemberUserNotFound: 'No hay ninguna cuenta con ese email. Esa persona tiene que registrarse primero.',
+  MemberUserNotFound:
+    'No hay ninguna cuenta con ese email. Esa persona tiene que registrarse primero.',
   MemberAlreadyInMembership: 'Esa persona ya está en este grupo.',
   NotMembershipHolder: 'Solo el titular puede gestionar la afiliación.',
   MembershipInvalidStatus: 'No se puede hacer esto en el estado actual de la afiliación.',
@@ -64,6 +65,15 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CategorySportMismatch: 'La nueva categoría tiene que ser del mismo deporte.',
   MemberNotInMembership: 'Ese socio no forma parte de tu afiliación.',
   CannotManageMember: 'Solo el titular puede gestionar los deportes de los demás miembros.',
+
+  // Members: entrenadores
+  CoachNotActiveMember:
+    'Esa persona no es socia activa del club. Todo el personal tiene que ser socio para entrenar.',
+  CoachAlreadyAssigned: 'Esa persona ya entrena esa categoría.',
+  CoachAssignmentNotFound: 'La asignación no existe.',
+  CoachAssignmentNotEndable: 'Esa asignación ya terminó.',
+  CoachCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',
+  CoachRoleInvalid: 'Elige el rol del entrenador.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

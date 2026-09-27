@@ -92,6 +92,10 @@ export class EnrollDialog {
       mismatch: categoryMismatch(category, this.data.member),
     })),
   );
+  /** Categoría elegida, para el texto del select cerrado ("1ra A · Todas las edades"). */
+  protected readonly selectedCategory = computed(
+    () => this.categoryOptions().find((o) => o.category.id === this.model().categoryId)?.category,
+  );
 
   protected readonly enrollForm = form(this.model, (path) => {
     // En un cambio de categoría el deporte no se toca

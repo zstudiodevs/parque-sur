@@ -25,7 +25,7 @@ import { describeAgeRange } from '../../../utils/sports';
           <div class="panel">
             <h3>Menores que cumplen 15</h3>
             <p class="intro">
-              Necesitan su propia cuenta para seguir en el grupo: avisale al titular.
+              Necesitan su propia cuenta para seguir en el grupo: avísale al titular.
             </p>
             <ul>
               @for (minor of turningFifteen(); track minor.memberId) {

@@ -89,6 +89,20 @@
                         }
                       }
                     </span>
+                    @if (coachesByCategory().get(category.id); as coaches) {
+                      <span class="muted coaches">
+                        <mat-icon aria-hidden="true">sports</mat-icon>
+                        @for (coach of coaches; track coach.id; let last = $last) {
+                          {{ coach.firstName }} {{ coach.lastName }}
+                          @if (coach.role === 'Assistant') {
+                            (ayudante)
+                          }
+                          @if (!last) {
+                            ·
+                          }
+                        }
+                      </span>
+                    }
                   </div>
                   <button
                     mat-icon-button
@@ -103,6 +117,12 @@
                       <mat-icon>edit</mat-icon>
                       <span>Editar</span>
                     </button>
+                    @if (category.isActive && s.isActive) {
+                      <button mat-menu-item type="button" (click)="assignCoach(s, category.id)">
+                        <mat-icon>person_add</mat-icon>
+                        <span>Asignar entrenador</span>
+                      </button>
+                    }
                     <button mat-menu-item type="button" (click)="toggleCategory(s, category)">
                       <mat-icon>{{ category.isActive ? 'visibility_off' : 'visibility' }}</mat-icon>
                       <span>{{ category.isActive ? 'Desactivar' : 'Activar' }}</span>
@@ -113,6 +133,58 @@
             </ul>
           </div>
         }
+      </div>
+    }
+  </section>
+
+  <!-- Entrenadores -->
+  <section class="section reveal" style="--i: 5" aria-labelledby="coaches-title">
+    <div class="section-header">
+      <h2 id="coaches-title">Entrenadores</h2>
+      @if (s.isActive) {
+        <button mat-button type="button" (click)="assignCoach(s)">
+          <mat-icon>person_add</mat-icon>
+          Asignar entrenador
+        </button>
+      }
+    </div>
+
+    @if (coachList().length === 0) {
+      <div class="state surface">
+        <mat-icon>sports</mat-icon>
+        <p>
+          Todavía no hay entrenadores. Asígnalos a cada categoría; tienen que ser socios activos.
+        </p>
+      </div>
+    } @else {
+      <div class="surface group">
+        <ul>
+          @for (coach of coachList(); track coach.id) {
+            <li>
+              <div class="category-text">
+                <span class="category-name">
+                  {{ coach.firstName }} {{ coach.lastName }}
+                  @if (!coach.isCurrent) {
+                    <span class="badge pending">Programado</span>
+                  }
+                </span>
+                <span class="muted">
+                  {{ coach.categoryName }} · {{ coachRoleLabels[coach.role] }} · desde el
+                  {{ formatIsoDate(coach.from) }}
+                </span>
+                <span class="muted">{{ coach.email }}</span>
+              </div>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="endCoach(coach)"
+                [attr.aria-label]="'Quitar a ' + coach.firstName + ' ' + coach.lastName"
+              >
+                <mat-icon>person_remove</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
       </div>
     }
   </section>

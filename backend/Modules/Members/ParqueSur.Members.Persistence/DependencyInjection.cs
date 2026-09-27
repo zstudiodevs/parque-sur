@@ -21,6 +21,7 @@ public static class DependencyInjection
 
         services.AddScoped<IPlansRepository, PlansRepository>();
         services.AddScoped<IMembershipsRepository, MembershipsRepository>();
+        services.AddScoped<ICoachesRepository, CoachesRepository>();
 
         return services;
     }
