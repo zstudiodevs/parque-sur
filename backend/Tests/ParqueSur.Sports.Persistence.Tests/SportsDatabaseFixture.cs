@@ -13,7 +13,7 @@ using Xunit.v3;
 namespace ParqueSur.Sports.Persistence.Tests;
 
 public class SportsDatabaseFixture()
-    : DatabaseFixture("Sports", typeof(SportsDbContext), "[Sports].[SportFees]", "[Sports].[Categories]", "[Sports].[Sports]")
+    : DatabaseFixture("Sports", "[Sports].[SportFees]", "[Sports].[Categories]", "[Sports].[Sports]")
 {
     protected override void AddServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddSportsPersistence(configuration);

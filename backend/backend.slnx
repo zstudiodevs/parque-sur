@@ -22,6 +22,7 @@
     <Project Path="Modules/Users/ParqueSur.Users.Contracts/ParqueSur.Users.Contracts.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="Tests/ParqueSur.API.Tests/ParqueSur.API.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Application.Tests/ParqueSur.Members.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Domain.Tests/ParqueSur.Members.Domain.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Persistence.Tests/ParqueSur.Members.Persistence.Tests.csproj" />

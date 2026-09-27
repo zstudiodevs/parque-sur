@@ -7,9 +7,9 @@ using Xunit;
 namespace ParqueSur.Testing;
 
 /// <summary>
-/// Base de SQL Server propia de un proyecto de tests de persistencia (<c>ParqueSur_Tests_&lt;Módulo&gt;</c>): se
-/// recrea con las migraciones reales del módulo al empezar y se borra al terminar. Los servicios se registran con el
-/// <c>Add&lt;Módulo&gt;Persistence</c> real, así que también se prueba el registro de DI.
+/// Base de SQL Server propia de un proyecto de tests (<c>ParqueSur_Tests_&lt;Nombre&gt;</c>): se recrea con las
+/// migraciones reales de cada DbContext registrado en <see cref="AddServices"/> al empezar y se borra al terminar. Los
+/// servicios se registran con los <c>Add&lt;Módulo&gt;Persistence</c> reales, así que también se prueba el registro de DI.
 /// </summary>
 /// <remarks>
 /// Servidor: la variable de entorno <see cref="ServerVariable"/> o, si no está, el SQL Server de <c>localhost</c> con
@@ -20,18 +20,16 @@ public abstract class DatabaseFixture : IAsyncLifetime
     public const string ServerVariable = "PARQUESUR_TEST_SQLSERVER";
     private const string DefaultServer = "Server=localhost;Trusted_Connection=True;TrustServerCertificate=True";
 
-    private readonly Type contextType;
     private readonly string[] tablesInDeleteOrder;
+    private Type[] contextTypes = [];
     private ServiceProvider? services;
 
-    /// <param name="module">Sufijo del nombre de la base.</param>
-    /// <param name="contextType">DbContext del módulo (se resuelve desde DI).</param>
+    /// <param name="name">Sufijo del nombre de la base.</param>
     /// <param name="tablesInDeleteOrder">Tablas que vacía <see cref="ResetAsync"/>, con su schema, hijas primero.</param>
-    protected DatabaseFixture(string module, Type contextType, params string[] tablesInDeleteOrder)
+    protected DatabaseFixture(string name, params string[] tablesInDeleteOrder)
     {
-        this.contextType = contextType;
         this.tablesInDeleteOrder = tablesInDeleteOrder;
-        ConnectionString = BuildConnectionString($"ParqueSur_Tests_{module}");
+        ConnectionString = BuildConnectionString($"ParqueSur_Tests_{name}");
     }
 
     public string ConnectionString { get; }
@@ -50,7 +48,7 @@ public abstract class DatabaseFixture : IAsyncLifetime
             InitialCatalog = database,
         }.ConnectionString;
 
-    /// <summary>Registra los servicios del módulo (su <c>Add&lt;Módulo&gt;Persistence</c>).</summary>
+    /// <summary>Registra los servicios de persistencia (los <c>Add&lt;Módulo&gt;Persistence</c>).</summary>
     protected abstract void AddServices(IServiceCollection services, IConfiguration configuration);
 
     public AsyncServiceScope CreateScope() => Services.CreateAsyncScope();
@@ -71,11 +69,14 @@ public abstract class DatabaseFixture : IAsyncLifetime
         await action(scope.ServiceProvider.GetRequiredService<TService>());
     }
 
-    /// <summary>Ejecuta la acción con el DbContext del módulo en un scope nuevo (p. ej. para inspeccionar el esquema).</summary>
+    /// <summary>
+    /// Ejecuta la acción con un DbContext registrado en un scope nuevo (p. ej. para inspeccionar el esquema o ejecutar
+    /// SQL). Si hay varios (una base con varios módulos), el primero: todos apuntan a la misma base.
+    /// </summary>
     public async Task<TResult> RunContext<TResult>(Func<DbContext, Task<TResult>> action)
     {
         await using var scope = CreateScope();
-        return await action(Context(scope));
+        return await action(Context(scope, contextTypes[0]));
     }
 
     /// <summary>Schemas de todas las tablas de la base (incluida la de historial de migraciones).</summary>
@@ -84,32 +85,36 @@ public abstract class DatabaseFixture : IAsyncLifetime
             .SqlQueryRaw<string>("SELECT DISTINCT TABLE_SCHEMA AS [Value] FROM INFORMATION_SCHEMA.TABLES")
             .ToListAsync());
 
-    /// <summary>Vacía las tablas del módulo (las secuencias no se reinician).</summary>
-    public async Task ResetAsync()
-    {
-        await using var scope = CreateScope();
-        var context = Context(scope);
-        foreach (var table in tablesInDeleteOrder)
+    /// <summary>Vacía las tablas indicadas (las secuencias no se reinician).</summary>
+    public Task ResetAsync() =>
+        RunContext(async context =>
         {
+            foreach (var table in tablesInDeleteOrder)
+            {
 #pragma warning disable EF1002 // Nombres de tabla fijos de cada fixture, no datos de usuario
-            await context.Database.ExecuteSqlRawAsync($"DELETE FROM {table}");
+                await context.Database.ExecuteSqlRawAsync($"DELETE FROM {table}");
 #pragma warning restore EF1002
-        }
-    }
+            }
+            return true;
+        });
 
-    public async ValueTask InitializeAsync()
+    public virtual async ValueTask InitializeAsync()
     {
         ServiceCollection collection = new();
         collection.AddLogging();
         AddServices(collection, CreateConfiguration(ConnectionString));
+        contextTypes = [.. collection.Select(d => d.ServiceType).Where(t => typeof(DbContext).IsAssignableFrom(t)).Distinct()];
+        if (contextTypes.Length == 0)
+            throw new InvalidOperationException($"{GetType().Name} does not register any DbContext.");
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
-        await using var scope = CreateScope();
-        var context = Context(scope);
         try
         {
-            await context.Database.EnsureDeletedAsync();
-            await context.Database.MigrateAsync();
+            await using var scope = CreateScope();
+            await Context(scope, contextTypes[0]).Database.EnsureDeletedAsync();
+            // Cada módulo tiene su schema y su historial de migraciones: se migran uno por uno sobre la misma base
+            foreach (var contextType in contextTypes)
+                await Context(scope, contextType).Database.MigrateAsync();
         }
         catch (SqlException ex)
         {
@@ -119,17 +124,18 @@ public abstract class DatabaseFixture : IAsyncLifetime
         }
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         if (services is null)
             return;
 
         await using (var scope = CreateScope())
-            await Context(scope).Database.EnsureDeletedAsync();
+            await Context(scope, contextTypes[0]).Database.EnsureDeletedAsync();
 
         await services.DisposeAsync();
         GC.SuppressFinalize(this);
     }
 
-    private DbContext Context(AsyncServiceScope scope) => (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
+    private static DbContext Context(AsyncServiceScope scope, Type contextType) =>
+        (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
 }

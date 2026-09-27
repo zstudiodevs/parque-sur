@@ -14,7 +14,6 @@ namespace ParqueSur.Members.Persistence.Tests;
 
 public class MembersDatabaseFixture() : DatabaseFixture(
     "Members",
-    typeof(MembersDbContext),
     "[Members].[CoachAssignments]",
     "[Members].[Enrollments]",
     "[Members].[Members]",
