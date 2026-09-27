@@ -12,6 +12,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ParqueSur.Sports.Persistence" />
+    <InternalsVisibleTo Include="ParqueSur.Sports.Domain.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Sports.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Sports.Application.Tests" />
   </ItemGroup>
 
 </Project>

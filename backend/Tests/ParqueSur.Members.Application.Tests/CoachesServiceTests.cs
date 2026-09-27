@@ -1,0 +1,220 @@
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
+using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Members.Contracts.Enums;
+using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Members.Domain.Exceptions;
+using ParqueSur.Members.Persistence.Exceptions;
+using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.ResultPattern;
+
+namespace ParqueSur.Members.Application.Tests;
+
+public class CoachesServiceTests : MembersServiceTest
+{
+    private readonly ICoachesService service;
+
+    public CoachesServiceTests()
+    {
+        service = CoachesService();
+    }
+
+    private static CoachAssignmentDataDto Assignment(
+        Guid userId, Guid sportId, Guid categoryId, CoachRole role = CoachRole.HeadCoach, DateOnly? from = null, DateOnly? to = null) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), userId, sportId, categoryId, role, from ?? Today.AddDays(-10), to);
+
+    // --- Panel del entrenador --------------------------------------------------------------------
+
+    [Fact]
+    public async Task GetMyDashboard_NotACoach_ReturnsEmptyWithoutMoreQueries()
+    {
+        var userId = Guid.NewGuid();
+        coaches.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>()).Returns([]);
+
+        var dashboard = Success(await service.GetMyDashboardAsync(userId, Ct));
+
+        Assert.Empty(dashboard.Sports);
+        await catalog.DidNotReceiveWithAnyArgs().GetCategories(default!, Ct);
+        await memberships.DidNotReceiveWithAnyArgs().GetAllEnrollmentCounts(Ct);
+    }
+
+    [Fact]
+    public async Task GetMyDashboard_GroupsBySportWithCategoryCounts()
+    {
+        var userId = Guid.NewGuid();
+        var hockeyId = Guid.NewGuid();
+        var sub14 = CategoryInfo(hockeyId, "Hockey", "Sub 14", CategoryGender.Female, 13, 14);
+        var primera = CategoryInfo(hockeyId, "Hockey", "Primera", CategoryGender.Female);
+        var m15 = CategoryInfo(sportName: "Fútbol", name: "M15", gender: CategoryGender.Male, minAge: 14, maxAge: 15, isAvailable: false);
+        GivenCategories(sub14, primera, m15);
+        coaches.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>()).Returns(
+        [
+            Assignment(userId, hockeyId, primera.Id, CoachRole.Assistant),
+            Assignment(userId, hockeyId, sub14.Id, CoachRole.Assistant, Today.AddDays(-5)),
+            Assignment(userId, hockeyId, sub14.Id, CoachRole.HeadCoach, Today.AddDays(-20)),
+            Assignment(userId, m15.SportId, m15.Id),
+            Assignment(userId, Guid.NewGuid(), Guid.NewGuid()), // la categoría ya no existe en Sports
+        ]);
+        memberships.GetAllEnrollmentCounts(Arg.Any<CancellationToken>()).Returns(
+        [
+            new SportCategoryEnrollmentCountDto(hockeyId, sub14.Id, 3, 1),
+            new SportCategoryEnrollmentCountDto(hockeyId, primera.Id, 5, 0),
+        ]);
+
+        var sports = Success(await service.GetMyDashboardAsync(userId, Ct)).Sports;
+
+        Assert.Equal(
+            [(m15.SportId, "Fútbol", 0, 0), (hockeyId, "Hockey", 8, 1)],
+            sports.Select(s => (s.SportId, s.SportName, s.ActiveCount, s.PendingCount)));
+        Assert.Equal(
+            [new CoachCategoryDto(m15.Id, "M15", CategoryGender.Male, 14, 15, false, CoachRole.HeadCoach, Today.AddDays(-10), 0, 0)],
+            sports[0].Categories);
+        // Misma categoría con dos roles: una vez, con el de principal; con edad mínima antes que sin límite
+        Assert.Equal(
+            [
+                new CoachCategoryDto(sub14.Id, "Sub 14", CategoryGender.Female, 13, 14, true, CoachRole.HeadCoach, Today.AddDays(-20), 3, 1),
+                new CoachCategoryDto(primera.Id, "Primera", CategoryGender.Female, null, null, true, CoachRole.Assistant, Today.AddDays(-10), 5, 0),
+            ],
+            sports[1].Categories);
+    }
+
+    // --- Listado (Admin) -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Search_CompletesNamesAndOrders()
+    {
+        var hockeyId = Guid.NewGuid();
+        var sub14 = CategoryInfo(hockeyId, "Hockey", "Sub 14");
+        var primera = CategoryInfo(hockeyId, "Hockey", "Primera");
+        var m15 = CategoryInfo(sportName: "Fútbol", name: "M15", gender: CategoryGender.Male);
+        GivenCategories(sub14, primera, m15);
+        var juana = User("Juana", "Pérez");
+        var ana = User("Ana", "Pérez");
+        var beatriz = User("Beatriz", "Pérez");
+        var tomas = User("Tomás", "Gómez", gender: Gender.Male);
+        GivenUsers(juana, ana, beatriz, tomas);
+        var assistant = Assignment(juana.Id, hockeyId, sub14.Id, CoachRole.Assistant);
+        var scheduled = Assignment(ana.Id, hockeyId, sub14.Id, from: Today.AddDays(5));
+        var ended = Assignment(tomas.Id, m15.SportId, m15.Id, from: Today.AddDays(-30), to: Today.AddDays(-1));
+        var unknownUser = Assignment(Guid.NewGuid(), hockeyId, primera.Id, from: Today.AddDays(-1));
+        var head = Assignment(beatriz.Id, hockeyId, sub14.Id, to: Today);
+        coaches.GetAssignments(hockeyId, true, Arg.Any<CancellationToken>()).Returns([assistant, scheduled, ended, unknownUser, head]);
+
+        var result = Success(await service.SearchAsync(hockeyId, true, Ct));
+
+        Assert.Equal(
+            [(ended.Id, false), (unknownUser.Id, true), (scheduled.Id, false), (head.Id, true), (assistant.Id, true)],
+            result.Select(a => (a.Id, a.IsCurrent)));
+        Assert.Equal(
+            new CoachAssignmentDto(assistant.Id, assistant.MemberId, juana.Id, "Juana", "Pérez", juana.Email, hockeyId, "Hockey",
+                sub14.Id, "Sub 14", CategoryGender.Female, CoachRole.Assistant, assistant.From, null, true),
+            result[^1]);
+        Assert.Equal(("", "", ""), (result[1].FirstName, result[1].LastName, result[1].Email));
+    }
+
+    // --- Asignar ---------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Assign_FindsUserByTrimmedEmailAndUsesCategorySport()
+    {
+        var user = User("Juana");
+        var category = CategoryInfo(sportName: "Hockey", name: "Sub 14");
+        GivenUsers(user);
+        GivenCategories(category);
+        var from = Today.AddDays(3);
+        var data = new CoachAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), user.Id, category.SportId, category.Id, CoachRole.Assistant, from, null);
+        coaches.Assign(user.Id, category.SportId, category.Id, CoachRole.Assistant, from, Arg.Any<CancellationToken>()).Returns(data);
+
+        var result = Success(await service.AssignAsync(
+            new AssignCoachRequest("  JUANA@parquesur.test ", category.Id, CoachRole.Assistant, from), Ct));
+
+        Assert.Equal(("Juana", "Hockey", "Sub 14", false), (result.FirstName, result.SportName, result.CategoryName, result.IsCurrent));
+    }
+
+    [Fact]
+    public async Task Assign_WithoutFrom_StartsToday()
+    {
+        var user = User();
+        var category = CategoryInfo();
+        GivenUsers(user);
+        GivenCategories(category);
+        coaches.Assign(default, default, default, default, default, Ct)
+            .ReturnsForAnyArgs(new CoachAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), user.Id, category.SportId, category.Id, CoachRole.HeadCoach, Today, null));
+
+        Success(await service.AssignAsync(new AssignCoachRequest(user.Email, category.Id, CoachRole.HeadCoach, null), Ct));
+
+        await coaches.Received(1).Assign(user.Id, category.SportId, category.Id, CoachRole.HeadCoach, Today, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Assign_UnknownUser_ReturnsNotFound()
+    {
+        var category = CategoryInfo();
+        GivenCategories(category);
+
+        var result = await service.AssignAsync(new AssignCoachRequest("nadie@parquesur.test", category.Id, CoachRole.HeadCoach, null), Ct);
+
+        AssertFailure(result, OperationErrorType.NotFound, "MemberUserNotFound");
+        await coaches.DidNotReceiveWithAnyArgs().Assign(default, default, default, default, default, Ct);
+    }
+
+    [Fact]
+    public async Task Assign_UnknownCategory_ReturnsNotFound()
+    {
+        var user = User();
+        GivenUsers(user);
+
+        var result = await service.AssignAsync(new AssignCoachRequest(user.Email, Guid.NewGuid(), CoachRole.HeadCoach, null), Ct);
+
+        AssertFailure(result, OperationErrorType.NotFound, "EnrollmentCategoryNotFound");
+        await coaches.DidNotReceiveWithAnyArgs().Assign(default, default, default, default, default, Ct);
+    }
+
+    [Fact]
+    public async Task Assign_UnavailableCategory_ReturnsValidation()
+    {
+        var user = User();
+        var category = CategoryInfo(isAvailable: false);
+        GivenUsers(user);
+        GivenCategories(category);
+
+        var result = await service.AssignAsync(new AssignCoachRequest(user.Email, category.Id, CoachRole.HeadCoach, null), Ct);
+
+        AssertFailure(result, OperationErrorType.Validation, "CoachCategoryNotAvailable");
+        await coaches.DidNotReceiveWithAnyArgs().Assign(default, default, default, default, default, Ct);
+    }
+
+    [Fact]
+    public async Task Assign_NotActiveMember_ReturnsValidation()
+    {
+        var user = User();
+        var category = CategoryInfo();
+        GivenUsers(user);
+        GivenCategories(category);
+        coaches.Assign(default, default, default, default, default, Ct).ThrowsAsyncForAnyArgs(new CoachNotActiveMemberException(user.Id));
+
+        var result = await service.AssignAsync(new AssignCoachRequest(user.Email, category.Id, CoachRole.HeadCoach, null), Ct);
+
+        AssertFailure(result, OperationErrorType.Validation, "CoachNotActiveMember");
+    }
+
+    // --- Terminar --------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task End_DelegatesToRepository()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.True(Success(await service.EndAsync(id, Ct)));
+        await coaches.Received(1).End(id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task End_Unknown_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+        coaches.End(id, Arg.Any<CancellationToken>()).ThrowsAsync(new CoachAssignmentNotFoundException(id));
+
+        AssertFailure(await service.EndAsync(id, Ct), OperationErrorType.NotFound, "CoachAssignmentNotFound");
+    }
+}

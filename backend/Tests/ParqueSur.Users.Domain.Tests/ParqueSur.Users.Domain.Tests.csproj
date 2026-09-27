@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Users\ParqueSur.Users.Domain\ParqueSur.Users.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

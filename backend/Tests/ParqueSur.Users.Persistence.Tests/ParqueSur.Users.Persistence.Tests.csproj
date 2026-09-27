@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Users\ParqueSur.Users.Persistence\ParqueSur.Users.Persistence.csproj" />
+    <ProjectReference Include="..\ParqueSur.Testing\ParqueSur.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -15,4 +15,8 @@
     <ProjectReference Include="..\ParqueSur.Sports.Contracts\ParqueSur.Sports.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Sports.Application.Tests" />
+  </ItemGroup>
+
 </Project>

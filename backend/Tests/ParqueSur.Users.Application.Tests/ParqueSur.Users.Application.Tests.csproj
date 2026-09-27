@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="NSubstitute" Version="6.2.0" />
+    <PackageReference Include="NSubstitute.Analyzers.CSharp" Version="1.0.17">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Users\ParqueSur.Users.Application\ParqueSur.Users.Application.csproj" />
+    <!-- DatabaseFixture.CreateConfiguration para los tests de registro de dependencias -->
+    <ProjectReference Include="..\ParqueSur.Testing\ParqueSur.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

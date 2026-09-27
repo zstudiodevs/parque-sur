@@ -14,6 +14,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ParqueSur.Members.Persistence" />
+    <InternalsVisibleTo Include="ParqueSur.Members.Domain.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Members.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Members.Application.Tests" />
   </ItemGroup>
 
 </Project>

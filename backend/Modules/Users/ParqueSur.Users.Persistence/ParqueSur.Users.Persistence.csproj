@@ -26,4 +26,9 @@
     <Folder Include="Migrations\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Users.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Users.Application.Tests" />
+  </ItemGroup>
+
 </Project>

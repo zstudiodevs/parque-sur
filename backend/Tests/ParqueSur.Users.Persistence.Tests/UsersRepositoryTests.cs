@@ -1,0 +1,116 @@
+using Microsoft.EntityFrameworkCore;
+using ParqueSur.Shared.Enums;
+using ParqueSur.Users.Contracts.Dtos;
+using ParqueSur.Users.Domain.Exceptions;
+using ParqueSur.Users.Persistence.Exceptions;
+
+namespace ParqueSur.Users.Persistence.Tests;
+
+public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixture)
+{
+    [Fact]
+    public async Task CreateUser_PersistsAllData()
+    {
+        var id = await CreateUser();
+
+        var user = await Users(r => r.GetUserById(id, CancellationToken.None));
+
+        Assert.Equal(
+            new UserDto(id, "Juana", "Pérez", "juana@parquesur.test", "Av. Siempre Viva 742", "Rosario",
+                new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789"),
+            user);
+    }
+
+    [Fact]
+    public async Task CreateUser_StoresHashedPasswordAndNormalizedFields()
+    {
+        var id = await CreateUser(email: "Juana@ParqueSur.test");
+
+        var stored = await Db(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == id));
+
+        Assert.NotNull(stored.PasswordHash);
+        Assert.DoesNotContain(Password, stored.PasswordHash);
+        Assert.Equal("Juana@ParqueSur.test", stored.UserName);
+        Assert.Equal("JUANA@PARQUESUR.TEST", stored.NormalizedEmail);
+        Assert.Equal("JUANA@PARQUESUR.TEST", stored.NormalizedUserName);
+    }
+
+    [Theory]
+    [InlineData("juana@parquesur.test")]
+    [InlineData("JUANA@parquesur.TEST")]
+    public async Task CreateUser_RepeatedEmail_Throws(string email)
+    {
+        await CreateUser("juana@parquesur.test");
+
+        var exception = await Assert.ThrowsAsync<UserCreationFailedException>(() => CreateUser(email));
+
+        Assert.NotEmpty(exception.Errors);
+        Assert.Equal(1, await Db(db => db.Users.CountAsync()));
+    }
+
+    [Theory]
+    [InlineData("Corta1!")]
+    [InlineData("sinmayuscula1!")]
+    [InlineData("SinSimbolo123")]
+    public async Task CreateUser_WeakPassword_Throws(string password)
+    {
+        var exception = await Assert.ThrowsAsync<UserCreationFailedException>(() => CreateUser(password: password));
+
+        Assert.NotEmpty(exception.Errors);
+        Assert.Equal(0, await Db(db => db.Users.CountAsync()));
+    }
+
+    [Fact]
+    public async Task CreateUser_InvalidData_ThrowsDomainException() =>
+        await Assert.ThrowsAsync<EmailInvalidFormatException>(() => CreateUser(email: "sin-arroba"));
+
+    [Fact]
+    public async Task GetUserById_Unknown_Throws() =>
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.GetUserById(Guid.NewGuid(), CancellationToken.None)));
+
+    [Fact]
+    public async Task GetUserById_Deleted_Throws()
+    {
+        var id = await CreateUser();
+        await DeleteUser(id);
+
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.GetUserById(id, CancellationToken.None)));
+    }
+
+    [Fact]
+    public async Task UpdateProfile_PersistsChangesButNotEmail()
+    {
+        var id = await CreateUser();
+        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+
+        var returned = await Users(r => r.UpdateProfile(id, request, CancellationToken.None));
+
+        var read = await Users(r => r.GetUserById(id, CancellationToken.None));
+        Assert.Equal(returned, read);
+        Assert.Equal(
+            new UserDto(id, "Ana", "Gómez", "juana@parquesur.test", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567"),
+            read);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_InvalidData_ThrowsAndKeepsStoredData()
+    {
+        var id = await CreateUser();
+        UpdateProfileRequest request = new("A", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+
+        await Assert.ThrowsAsync<FirstNameMinLengthException>(() => Users(r => r.UpdateProfile(id, request, CancellationToken.None)));
+
+        Assert.Equal("Juana", (await Users(r => r.GetUserById(id, CancellationToken.None))).FirstName);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_UnknownOrDeleted_Throws()
+    {
+        var id = await CreateUser();
+        await DeleteUser(id);
+        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(id, request, CancellationToken.None)));
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(Guid.NewGuid(), request, CancellationToken.None)));
+    }
+}
