@@ -8,6 +8,7 @@ using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Sports.Contracts;
 using ParqueSur.Sports.Contracts.Catalog;
 
@@ -21,7 +22,8 @@ internal class EnrollmentsService(
     ILogger<EnrollmentsService> logger,
     IMembershipsRepository membershipsRepository,
     ISportsCatalog sportsCatalog,
-    MembershipEnricher enricher) : IEnrollmentsService
+    MembershipEnricher enricher,
+    ClubClock clock) : IEnrollmentsService
 {
     // --- Autogestión -------------------------------------------------------------------------------
 
@@ -193,8 +195,8 @@ internal class EnrollmentsService(
     }
 
     /// <summary>Edad deportiva de este año (edad al 31/12), la que usan las categorías.</summary>
-    private static int SportAgeOf(MemberDto member) =>
-        SportAge.For(member.BirthDate, DateTime.UtcNow.Year);
+    private int SportAgeOf(MemberDto member) =>
+        SportAge.For(member.BirthDate, clock.Today.Year);
 
     /// <summary>Ejecuta la operación, completa la respuesta y traduce las excepciones a un resultado fallido.</summary>
     private async Task<OperationResult<MembershipDto>> Run(

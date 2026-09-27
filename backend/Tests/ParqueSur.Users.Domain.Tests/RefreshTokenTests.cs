@@ -4,43 +4,48 @@ namespace ParqueSur.Users.Domain.Tests;
 
 public class RefreshTokenTests
 {
-    private static RefreshToken Create(TimeSpan expiresIn) =>
-        RefreshToken.Create(Guid.NewGuid(), "hash", DateTime.UtcNow.Add(expiresIn));
+    private static readonly DateTime Now = new(2026, 9, 27, 15, 0, 0, DateTimeKind.Utc);
+
+    private static RefreshToken Create(TimeSpan expiresIn) => RefreshToken.Create(Guid.NewGuid(), "hash", Now.Add(expiresIn));
 
     [Fact]
     public void NotRevokedAndNotExpired_IsActive()
     {
         var token = Create(TimeSpan.FromDays(7));
 
-        Assert.True(token.IsActive);
+        Assert.True(token.IsActiveAt(Now));
         Assert.False(token.IsRevoked);
     }
 
     [Fact]
-    public void Expired_IsNotActive() =>
-        Assert.False(Create(TimeSpan.FromSeconds(-1)).IsActive);
-
-    [Fact]
-    public void Revoke_DeactivatesToken()
+    public void AtExpiration_IsNotActive()
     {
         var token = Create(TimeSpan.FromDays(7));
 
-        token.Revoke();
+        Assert.True(token.IsActiveAt(Now.AddDays(7).AddTicks(-1)));
+        Assert.False(token.IsActiveAt(Now.AddDays(7)));
+    }
+
+    [Fact]
+    public void Revoke_DeactivatesTokenAtThatInstant()
+    {
+        var token = Create(TimeSpan.FromDays(7));
+
+        token.Revoke(Now);
 
         Assert.True(token.IsRevoked);
-        Assert.False(token.IsActive);
-        Assert.NotNull(token.RevokedAt);
+        Assert.False(token.IsActiveAt(Now));
+        Assert.Equal(Now, token.RevokedAt);
     }
 
     [Fact]
     public void Revoke_Twice_KeepsFirstRevocationDate()
     {
         var token = Create(TimeSpan.FromDays(7));
-        token.Revoke();
-        var revokedAt = token.RevokedAt;
+        token.Revoke(Now);
 
-        token.Revoke();
+        token.Revoke(Now.AddHours(1));
 
-        Assert.Equal(revokedAt, token.RevokedAt);
+        Assert.Equal(Now, token.RevokedAt);
     }
 }

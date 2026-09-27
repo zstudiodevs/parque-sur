@@ -16,8 +16,8 @@ internal class CoachAssignment
     public CoachRole Role { get; private set; }
     public DateOnly From { get; private set; }
     public DateOnly? To { get; private set; }
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 
     private CoachAssignment() { }
 
@@ -49,6 +49,5 @@ internal class CoachAssignment
             throw new CoachAssignmentNotEndableException(Id);
 
         To = today.AddDays(-1);
-        UpdatedAt = DateTime.UtcNow;
     }
 }

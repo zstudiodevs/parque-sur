@@ -9,12 +9,14 @@ using ParqueSur.Members.Persistence.Extensions;
 using ParqueSur.Members.Persistence.Mappings;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
+using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Members.Persistence;
 
 internal class MembershipsRepository(
 	ILogger<MembershipsRepository> logger,
-	MembersDbContext dbContext) : IMembershipsRepository
+	MembersDbContext dbContext,
+	ClubClock clock) : IMembershipsRepository
 {
 	private const int MaxPageSize = 100;
 	private const string NextMemberNumberSql =
@@ -57,9 +59,14 @@ internal class MembershipsRepository(
 			.SelectMany(ms => ms.Members)
 			.CountAsync(m => m.Status == MemberStatus.Pending, cancellationToken);
 
+		// Lo que el Admin puede revisar: solo se aprueban miembros e inscripciones de afiliaciones activas
+		var pendingEnrollmentCount = await activeMemberships
+			.SelectMany(ms => ms.Members)
+			.SelectMany(m => m.Enrollments)
+			.CountAsync(e => e.Status == EnrollmentStatus.Pending, cancellationToken);
+
 		var suspendedCount = await dbContext.Memberships.CountAsync(ms => ms.Status == MembershipStatus.Suspended, cancellationToken);
 		var pendingMembershipCount = await dbContext.Memberships.CountAsync(ms => ms.Status == MembershipStatus.Pending, cancellationToken);
-		var pendingEnrollmentCount = await dbContext.Enrollments.CountAsync(e => e.Status == EnrollmentStatus.Pending, cancellationToken);
 
 		return new MembershipStatsDto(
 			memberCount, membershipCount, suspendedCount, pendingMembershipCount, pendingMemberCount, pendingEnrollmentCount);
@@ -80,7 +87,7 @@ internal class MembershipsRepository(
 			.Where(p => planIds.Contains(p.Id))
 			.ToDictionaryAsync(p => p.Id, cancellationToken);
 
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		var byPlan = membershipsByPlan
 			.Where(x => plans.ContainsKey(x.PlanId))
 			.Select(x =>
@@ -177,8 +184,11 @@ internal class MembershipsRepository(
 
 	public async Task<TrendsDto> GetTrends(int months, int approvalWindowDays, CancellationToken cancellationToken)
 	{
-		var now = DateTime.UtcNow;
-		var firstMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1 - months);
+		// Meses del club: se filtra desde el instante UTC en que empezó el primero y cada fecha se agrupa en hora local
+		var now = clock.UtcNow;
+		var today = clock.Today;
+		var firstMonthDay = new DateOnly(today.Year, today.Month, 1).AddMonths(1 - months);
+		var firstMonth = clock.StartOfDayUtc(firstMonthDay);
 
 		var memberApprovals = await dbContext.Members
 			.AsNoTracking()
@@ -202,11 +212,12 @@ internal class MembershipsRepository(
 			.Select(e => e.ReviewedAt!.Value)
 			.ToListAsync(cancellationToken);
 
-		static string MonthKey(DateTime date) => date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
-		int CountIn(IEnumerable<DateTime> dates, string month) => dates.Count(d => MonthKey(d) == month);
+		static string MonthKey(DateOnly date) => date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+		string ClubMonthKey(DateTime utc) => MonthKey(DateOnly.FromDateTime(clock.ToClubTime(utc)));
+		int CountIn(IEnumerable<DateTime> dates, string month) => dates.Count(d => ClubMonthKey(d) == month);
 
 		var trend = Enumerable.Range(0, months)
-			.Select(i => MonthKey(firstMonth.AddMonths(i)))
+			.Select(i => MonthKey(firstMonthDay.AddMonths(i)))
 			.Select(month => new MonthTrendDto(
 				month,
 				CountIn(memberApprovals, month),
@@ -327,10 +338,10 @@ internal class MembershipsRepository(
 			throw new PlanNotAvailableException(planId);
 		await EnsureNoLivingMembership(holderUserId, cancellationToken);
 
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		var membership = approvedByUserId is { } adminUserId
-			? Membership.CreateApproved(plan.Id, plan.Kind, holderUserId, holderBirthDate, adminUserId, today)
-			: Membership.Request(plan.Id, plan.Kind, holderUserId, holderBirthDate, requestedByUserId, today);
+			? Membership.CreateApproved(plan.Id, plan.Kind, holderUserId, holderBirthDate, adminUserId, today, clock.UtcNow)
+			: Membership.Request(plan.Id, plan.Kind, holderUserId, holderBirthDate, requestedByUserId, today, clock.UtcNow);
 
 		dbContext.Memberships.Add(membership);
 		await AssignMemberNumbers(membership, cancellationToken);
@@ -349,18 +360,18 @@ internal class MembershipsRepository(
 			var plan = await FindPlan(planId, cancellationToken);
 			if (!plan.IsActive)
 				throw new PlanNotAvailableException(planId);
-			membership.ChangePlan(plan.Id, plan.Kind, holderBirthDate, MembersClock.Today);
+			membership.ChangePlan(plan.Id, plan.Kind, holderBirthDate, clock.Today);
 		}
-		membership.Approve(adminUserId);
+		membership.Approve(adminUserId, clock.UtcNow);
 
 		return await SaveStatusChange(membership, cancellationToken);
 	}
 
 	public Task<MembershipDto> Reject(Guid membershipId, Guid adminUserId, string reason, CancellationToken cancellationToken) =>
-		ChangeStatus(membershipId, m => m.Reject(adminUserId, reason), cancellationToken);
+		ChangeStatus(membershipId, m => m.Reject(adminUserId, reason, clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> Withdraw(Guid membershipId, CancellationToken cancellationToken) =>
-		ChangeStatus(membershipId, m => m.Withdraw(), cancellationToken);
+		ChangeStatus(membershipId, m => m.Withdraw(clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> Suspend(Guid membershipId, CancellationToken cancellationToken) =>
 		ChangeStatus(membershipId, m => m.Suspend(), cancellationToken);
@@ -369,7 +380,7 @@ internal class MembershipsRepository(
 		ChangeStatus(membershipId, m => m.Reactivate(), cancellationToken);
 
 	public Task<MembershipDto> Cancel(Guid membershipId, CancellationToken cancellationToken) =>
-		ChangeStatus(membershipId, m => m.Cancel(), cancellationToken);
+		ChangeStatus(membershipId, m => m.Cancel(clock.UtcNow), cancellationToken);
 
 	public async Task<MembershipDto> AddMemberWithAccount(Guid membershipId, Guid userId, bool addedByAdmin, CancellationToken cancellationToken)
 	{
@@ -379,7 +390,7 @@ internal class MembershipsRepository(
 		if (!membership.Members.Any(m => m.IsLiving && m.UserId == userId))
 			await EnsureNoLivingMembership(userId, cancellationToken);
 
-		var member = membership.AddMemberWithAccount(userId, plan.Kind, addedByAdmin);
+		var member = membership.AddMemberWithAccount(userId, plan.Kind, addedByAdmin, clock.UtcNow);
 		return await SaveMemberChange(membership, member, cancellationToken);
 	}
 
@@ -389,18 +400,18 @@ internal class MembershipsRepository(
 		var plan = await FindPlan(membership.PlanId, cancellationToken);
 
 		var member = membership.AddMinor(
-			request.FirstName, request.LastName, request.BirthDate, request.Gender, plan.Kind, addedByAdmin, MembersClock.Today);
+			request.FirstName, request.LastName, request.BirthDate, request.Gender, plan.Kind, addedByAdmin, clock.Today, clock.UtcNow);
 		return await SaveMemberChange(membership, member, cancellationToken);
 	}
 
 	public Task<MembershipDto> ApproveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
-		ChangeMember(membershipId, memberId, (membership, member) => membership.ApproveMember(member), cancellationToken);
+		ChangeMember(membershipId, memberId, (membership, member) => membership.ApproveMember(member, clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> RejectMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
 		ChangeMember(membershipId, memberId, (membership, member) => membership.RejectMember(member), cancellationToken);
 
 	public Task<MembershipDto> RemoveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
-		ChangeMember(membershipId, memberId, (membership, member) => membership.RemoveMember(member), cancellationToken);
+		ChangeMember(membershipId, memberId, (membership, member) => membership.RemoveMember(member, clock.UtcNow), cancellationToken);
 
 	// --- Inscripciones a deportes ----------------------------------------------------------------
 
@@ -416,19 +427,19 @@ internal class MembershipsRepository(
 	{
 		var membership = await FindMembership(membershipId, cancellationToken);
 		var member = membership.FindMember(memberId) ?? throw new MemberNotFoundException(memberId);
-		var enrollment = membership.Enroll(member, category, gender, sportAge, requestedByUserId, approvedByUserId);
+		var enrollment = membership.Enroll(member, category, gender, sportAge, requestedByUserId, approvedByUserId, clock.UtcNow);
 		return await SaveEnrollmentChange(membership, enrollment, cancellationToken);
 	}
 
 	public Task<MembershipDto> ApproveEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
-		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.ApproveEnrollment(enrollment, adminUserId), cancellationToken);
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.ApproveEnrollment(enrollment, adminUserId, clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> RejectEnrollment(
 		Guid membershipId, Guid enrollmentId, Guid adminUserId, string reason, CancellationToken cancellationToken) =>
-		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.RejectEnrollment(enrollment, adminUserId, reason), cancellationToken);
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.RejectEnrollment(enrollment, adminUserId, reason, clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> EndEnrollment(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
-		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.EndEnrollment(enrollment), cancellationToken);
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.EndEnrollment(enrollment, clock.UtcNow), cancellationToken);
 
 	public Task<MembershipDto> ChangeEnrollmentCategory(
 		Guid membershipId, Guid enrollmentId, EnrollmentCategoryDto category, Gender gender, int sportAge, CancellationToken cancellationToken) =>
@@ -599,6 +610,6 @@ internal class MembershipsRepository(
 	private async Task<MembershipDto> ToDto(Membership membership, CancellationToken cancellationToken)
 	{
 		var plan = await FindPlan(membership.PlanId, cancellationToken);
-		return membership.ToDto(plan, MembersClock.Today);
+		return membership.ToDto(plan, clock.Today);
 	}
 }

@@ -6,7 +6,9 @@ using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Sports.Contracts.Catalog;
+using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Members.Application.Tests;
@@ -21,7 +23,10 @@ public abstract class MembersServiceTest
     protected static readonly CancellationToken Ct = CancellationToken.None;
     protected static readonly Guid AdminId = Guid.NewGuid();
 
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Reloj del club de los tests (27/09/2026 en Argentina), el que reciben los servicios.</summary>
+    private protected static readonly ClubClock Clock = new TestClock().Club;
+
+    protected static DateOnly Today => Clock.Today;
 
     private protected readonly IMembershipsRepository memberships = Substitute.For<IMembershipsRepository>();
     private protected readonly ICoachesRepository coaches = Substitute.For<ICoachesRepository>();
@@ -58,13 +63,13 @@ public abstract class MembersServiceTest
     private protected MembershipEnricher Enricher() => new(directory, catalog);
 
     private protected MembershipsService MembershipsService() =>
-        new(NullLogger<MembershipsService>.Instance, memberships, directory, catalog, Enricher());
+        new(NullLogger<MembershipsService>.Instance, memberships, directory, catalog, Enricher(), Clock);
 
-    private protected EnrollmentsService EnrollmentsService() =>
-        new(NullLogger<EnrollmentsService>.Instance, memberships, catalog, Enricher());
+    private protected EnrollmentsService EnrollmentsService(ClubClock? clock = null) =>
+        new(NullLogger<EnrollmentsService>.Instance, memberships, catalog, Enricher(), clock ?? Clock);
 
     private protected CoachesService CoachesService() =>
-        new(NullLogger<CoachesService>.Instance, coaches, memberships, directory, catalog, Enricher());
+        new(NullLogger<CoachesService>.Instance, coaches, memberships, directory, catalog, Enricher(), Clock);
 
     private protected PlansService PlansService() => new(NullLogger<PlansService>.Instance, plans);
 

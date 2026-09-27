@@ -4,6 +4,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Time;
+using ParqueSur.Testing;
 using ParqueSur.Users.Application.Authentication;
 using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
@@ -25,7 +27,9 @@ public class JwtTokenGeneratorTests
         new(Guid.NewGuid(), "Juana", "Pérez", "juana@parquesur.test", "Av. Siempre Viva 742", "Rosario",
             new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789");
 
-    internal static JwtTokenGenerator Generator(JwtOptions? settings = null) => new(Options.Create(settings ?? Settings));
+    /// <summary>Con el reloj del sistema (por defecto) los tokens se pueden validar; con uno de test, los instantes son exactos.</summary>
+    internal static JwtTokenGenerator Generator(JwtOptions? settings = null, ClubClock? clock = null) =>
+        new(Options.Create(settings ?? Settings), clock ?? new ClubClock(TimeProvider.System, ClubClock.FindTimeZone(null)));
 
     private static JwtOptions With(int? accessMinutes = null, int? refreshDays = null) => new()
     {
@@ -102,15 +106,16 @@ public class JwtTokenGeneratorTests
     }
 
     [Fact]
-    public void GenerateAccessToken_ExpiresAfterConfiguredMinutes()
+    public void GenerateAccessToken_IsIssuedNowAndExpiresAfterConfiguredMinutes()
     {
-        var before = DateTime.UtcNow;
+        var clock = new TestClock();
 
-        var token = Generator(With(accessMinutes: 30)).GenerateAccessToken(User, []);
+        var token = Generator(With(accessMinutes: 30), clock.Club).GenerateAccessToken(User, []);
 
-        Assert.InRange(token.ExpiresAt, before.AddMinutes(30), DateTime.UtcNow.AddMinutes(30));
-        // El claim exp tiene precisión de segundos
-        Assert.Equal(token.ExpiresAt, new JsonWebToken(token.Token).ValidTo, TimeSpan.FromSeconds(1));
+        var jwt = new JsonWebToken(token.Token);
+        Assert.Equal(TestClock.Start.UtcDateTime.AddMinutes(30), token.ExpiresAt);
+        Assert.Equal((TestClock.Start.UtcDateTime, TestClock.Start.UtcDateTime), (jwt.IssuedAt, jwt.ValidFrom));
+        Assert.Equal(token.ExpiresAt, jwt.ValidTo);
     }
 
     // --- Refresh token ---------------------------------------------------------------------------
@@ -137,12 +142,10 @@ public class JwtTokenGeneratorTests
     [Fact]
     public void GenerateRefreshToken_CarriesItsHashAndExpiration()
     {
-        var before = DateTime.UtcNow;
-
-        var token = Generator(With(refreshDays: 30)).GenerateRefreshToken();
+        var token = Generator(With(refreshDays: 30), new TestClock().Club).GenerateRefreshToken();
 
         Assert.Equal(JwtTokenGenerator.HashRefreshToken(token.Token), token.Hash);
-        Assert.InRange(token.ExpiresAt, before.AddDays(30), DateTime.UtcNow.AddDays(30));
+        Assert.Equal(TestClock.Start.UtcDateTime.AddDays(30), token.ExpiresAt);
     }
 
     [Fact]

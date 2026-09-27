@@ -7,7 +7,7 @@ export type PlanKind = 'Individual' | 'Family';
 export type MembershipStatus =
   'Pending' | 'Active' | 'Suspended' | 'Rejected' | 'Withdrawn' | 'Cancelled';
 export type MemberStatus = 'Pending' | 'Active' | 'Rejected' | 'Removed' | 'Ended';
-export type EnrollmentStatus = 'Pending' | 'Active' | 'Rejected' | 'Ended';
+export type EnrollmentStatus = 'Pending' | 'Active' | 'Rejected' | 'Ended' | 'Suspended';
 
 /** Tipo de socio con su cuota social. */
 export interface Plan {

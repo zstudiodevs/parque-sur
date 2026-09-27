@@ -7,17 +7,17 @@ using ParqueSur.Sports.Domain.Entities;
 using ParqueSur.Sports.Persistence.Exceptions;
 using ParqueSur.Sports.Persistence.Extensions;
 using ParqueSur.Sports.Persistence.Mappings;
+using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Sports.Persistence;
 
 internal class SportsRepository(
 	ILogger<SportsRepository> logger,
-	SportsDbContext dbContext) : ISportsRepository
+	SportsDbContext dbContext,
+	ClubClock clock) : ISportsRepository
 {
 	// Errores de SQL Server por clave duplicada en un índice único
 	private static readonly int[] UniqueViolationErrors = [2601, 2627];
-
-	private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
 	public async Task<IReadOnlyList<SportDto>> GetSports(bool includeInactive, CancellationToken cancellationToken)
 	{
@@ -27,7 +27,7 @@ internal class SportsRepository(
 			.OrderBy(s => s.Name)
 			.ToListAsync(cancellationToken);
 
-		var today = Today;
+		var today = clock.Today;
 		return [.. sports.Select(s => s.ToDto(today, includeInactive))];
 	}
 
@@ -37,7 +37,7 @@ internal class SportsRepository(
 		if (!includeInactive && !sport.IsActive)
 			throw new SportNotFoundException(sportId);
 
-		return sport.ToDto(Today, includeInactive);
+		return sport.ToDto(clock.Today, includeInactive);
 	}
 
 	public async Task<SportDto> CreateSport(CreateSportRequest request, CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ internal class SportsRepository(
 		await SaveChanges(cancellationToken);
 
 		logger.LogSportCreated(sport.Id);
-		return sport.ToDto(Today, includeInactiveCategories: true);
+		return sport.ToDto(clock.Today, includeInactiveCategories: true);
 	}
 
 	public async Task<SportDto> UpdateSport(Guid sportId, UpdateSportRequest request, CancellationToken cancellationToken)
@@ -61,7 +61,7 @@ internal class SportsRepository(
 		await SaveChanges(cancellationToken);
 
 		logger.LogSportUpdated(sport.Id);
-		return sport.ToDto(Today, includeInactiveCategories: true);
+		return sport.ToDto(clock.Today, includeInactiveCategories: true);
 	}
 
 	public async Task<SportDto> SetSportActive(Guid sportId, bool isActive, CancellationToken cancellationToken)
@@ -75,7 +75,7 @@ internal class SportsRepository(
 		await SaveChanges(cancellationToken);
 
 		logger.LogSportUpdated(sport.Id);
-		return sport.ToDto(Today, includeInactiveCategories: true);
+		return sport.ToDto(clock.Today, includeInactiveCategories: true);
 	}
 
 	public async Task<CategoryDto> AddCategory(Guid sportId, SaveCategoryRequest request, CancellationToken cancellationToken)
@@ -137,7 +137,7 @@ internal class SportsRepository(
 	{
 		var sport = await FindSport(sportId, cancellationToken);
 		var fee = sport.FindFee(feeId) ?? throw new SportFeeNotFoundException(feeId);
-		sport.RemoveFee(fee, Today);
+		sport.RemoveFee(fee, clock.Today);
 
 		await SaveChanges(cancellationToken);
 

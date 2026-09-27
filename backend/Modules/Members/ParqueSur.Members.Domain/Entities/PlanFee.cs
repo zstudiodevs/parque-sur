@@ -10,7 +10,7 @@ internal class PlanFee
     public Guid PlanId { get; private set; }
     public decimal Amount { get; private set; }
     public DateOnly ValidFrom { get; private set; }
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
 
     private PlanFee() { }
     internal static PlanFee Create(Guid planId, decimal amount, DateOnly validFrom)

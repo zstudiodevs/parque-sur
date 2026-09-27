@@ -16,7 +16,7 @@ public class MembershipTests
     {
         var userId = Guid.NewGuid();
 
-        var membership = Membership.Request(Guid.NewGuid(), PlanKind.Individual, userId, BornYearsAgo(30), userId, Today);
+        var membership = Membership.Request(Guid.NewGuid(), PlanKind.Individual, userId, BornYearsAgo(30), userId, Today, Now);
 
         Assert.Equal(MembershipStatus.Pending, membership.Status);
         Assert.True(membership.IsLiving);
@@ -35,14 +35,14 @@ public class MembershipTests
         var turnsEighteenTomorrow = BornYearsAgo(18).AddDays(1);
 
         Assert.Throws<FamilyHolderMinAgeException>(() =>
-            Membership.Request(Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), turnsEighteenTomorrow, Guid.NewGuid(), Today));
+            Membership.Request(Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), turnsEighteenTomorrow, Guid.NewGuid(), Today, Now));
     }
 
     [Fact]
     public void Request_FamilyPlanWithHolderTurningEighteenToday_Succeeds()
     {
         var membership = Membership.Request(
-            Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), BornYearsAgo(18), Guid.NewGuid(), Today);
+            Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), BornYearsAgo(18), Guid.NewGuid(), Today, Now);
 
         Assert.Equal(MembershipStatus.Pending, membership.Status);
     }
@@ -50,7 +50,7 @@ public class MembershipTests
     [Fact]
     public void Request_IndividualPlanWithMinorHolder_Succeeds()
     {
-        var membership = Membership.Request(Guid.NewGuid(), PlanKind.Individual, Guid.NewGuid(), BornYearsAgo(16), Guid.NewGuid(), Today);
+        var membership = Membership.Request(Guid.NewGuid(), PlanKind.Individual, Guid.NewGuid(), BornYearsAgo(16), Guid.NewGuid(), Today, Now);
 
         Assert.Equal(MembershipStatus.Pending, membership.Status);
     }
@@ -58,7 +58,7 @@ public class MembershipTests
     [Fact]
     public void CreateApproved_IsActiveWithActiveHolder()
     {
-        var membership = Membership.CreateApproved(Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), BornYearsAgo(40), AdminId, Today);
+        var membership = Membership.CreateApproved(Guid.NewGuid(), PlanKind.Family, Guid.NewGuid(), BornYearsAgo(40), AdminId, Today, Now);
 
         Assert.Equal(MembershipStatus.Active, membership.Status);
         Assert.Equal(AdminId, membership.ReviewedByUserId);
@@ -71,12 +71,12 @@ public class MembershipTests
 
     private static readonly Dictionary<string, (Action<Membership> Act, MembershipStatus[] AllowedFrom)> Transitions = new()
     {
-        ["Approve"] = (m => m.Approve(AdminId), [MembershipStatus.Pending]),
-        ["Reject"] = (m => m.Reject(AdminId, "Motivo"), [MembershipStatus.Pending]),
-        ["Withdraw"] = (m => m.Withdraw(), [MembershipStatus.Pending]),
+        ["Approve"] = (m => m.Approve(AdminId, Now), [MembershipStatus.Pending]),
+        ["Reject"] = (m => m.Reject(AdminId, "Motivo", Now), [MembershipStatus.Pending]),
+        ["Withdraw"] = (m => m.Withdraw(Now), [MembershipStatus.Pending]),
         ["Suspend"] = (m => m.Suspend(), [MembershipStatus.Active]),
         ["Reactivate"] = (m => m.Reactivate(), [MembershipStatus.Suspended]),
-        ["Cancel"] = (m => m.Cancel(), [MembershipStatus.Active, MembershipStatus.Suspended]),
+        ["Cancel"] = (m => m.Cancel(Now), [MembershipStatus.Active, MembershipStatus.Suspended]),
     };
 
     public static TheoryData<string, MembershipStatus> InvalidTransitions()
@@ -121,11 +121,11 @@ public class MembershipTests
     public void Approve_ActivatesPendingMembersOnly()
     {
         var membership = Pending();
-        var pending = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
-        var removed = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
-        membership.RemoveMember(removed);
+        var pending = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
+        var removed = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
+        membership.RemoveMember(removed, Now);
 
-        membership.Approve(AdminId);
+        membership.Approve(AdminId, Now);
 
         Assert.Equal(MemberStatus.Active, membership.Holder.Status);
         Assert.Equal(MemberStatus.Active, pending.Status);
@@ -141,9 +141,9 @@ public class MembershipTests
     public void Reject_TrimsReasonRejectsMembersAndEnds()
     {
         var membership = Pending();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
-        membership.Reject(AdminId, "  Faltan datos  ");
+        membership.Reject(AdminId, "  Faltan datos  ", Now);
 
         Assert.Equal("Faltan datos", membership.RejectionReason);
         Assert.Equal(MemberStatus.Rejected, membership.Holder.Status);
@@ -160,7 +160,7 @@ public class MembershipTests
     {
         var membership = Pending();
 
-        Assert.Throws<RejectionReasonNullOrEmptyException>(() => membership.Reject(AdminId, reason!));
+        Assert.Throws<RejectionReasonNullOrEmptyException>(() => membership.Reject(AdminId, reason!, Now));
         Assert.Equal(MembershipStatus.Pending, membership.Status);
     }
 
@@ -170,7 +170,7 @@ public class MembershipTests
         var membership = Pending();
 
         Assert.Throws<RejectionReasonMaxLengthException>(() =>
-            membership.Reject(AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength + 1)));
+            membership.Reject(AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength + 1), Now));
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public class MembershipTests
     {
         var membership = Pending();
 
-        membership.Reject(AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength));
+        membership.Reject(AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength), Now);
 
         Assert.Equal(MembershipStatus.Rejected, membership.Status);
     }
@@ -187,9 +187,9 @@ public class MembershipTests
     public void Withdraw_EndsMembers()
     {
         var membership = Pending();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
-        membership.Withdraw();
+        membership.Withdraw(Now);
 
         Assert.All([membership.Holder, member], m =>
         {
@@ -205,10 +205,10 @@ public class MembershipTests
     {
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder);
-        var removed = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
-        membership.RemoveMember(removed);
+        var removed = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
+        membership.RemoveMember(removed, Now);
 
-        membership.Cancel();
+        membership.Cancel(Now);
 
         Assert.Equal(MemberStatus.Ended, membership.Holder.Status);
         Assert.Equal(EnrollmentStatus.Ended, enrollment.Status);
@@ -245,7 +245,7 @@ public class MembershipTests
     public void ChangePlan_ToIndividualWithSeveralLivingMembers_Throws()
     {
         var membership = Active();
-        membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
+        membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
 
         Assert.Throws<IndividualPlanMemberLimitException>(() =>
             membership.ChangePlan(Guid.NewGuid(), PlanKind.Individual, BornYearsAgo(40), Today));
@@ -255,8 +255,8 @@ public class MembershipTests
     public void ChangePlan_ToIndividualAfterRemovingOthers_Succeeds()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
-        membership.RemoveMember(member);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
+        membership.RemoveMember(member, Now);
         var planId = Guid.NewGuid();
 
         membership.ChangePlan(planId, PlanKind.Individual, BornYearsAgo(40), Today);
@@ -297,7 +297,7 @@ public class MembershipTests
         var membership = InStatus(membershipStatus);
         var userId = Guid.NewGuid();
 
-        var member = membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin);
+        var member = membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin, Now);
 
         Assert.Equal(expected, member.Status);
         Assert.Equal(expected == MemberStatus.Active, member.ApprovedAt is not null);
@@ -313,7 +313,7 @@ public class MembershipTests
         var membership = Active(PlanKind.Individual);
 
         Assert.Throws<IndividualPlanMemberLimitException>(() =>
-            membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Individual, addedByAdmin: true));
+            membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Individual, addedByAdmin: true, Now));
     }
 
     [Fact]
@@ -322,7 +322,7 @@ public class MembershipTests
         var membership = Active();
 
         Assert.Throws<MemberAlreadyInMembershipException>(() =>
-            membership.AddMemberWithAccount(membership.Holder.UserId!.Value, PlanKind.Family, addedByAdmin: true));
+            membership.AddMemberWithAccount(membership.Holder.UserId!.Value, PlanKind.Family, addedByAdmin: true, Now));
     }
 
     [Fact]
@@ -330,9 +330,9 @@ public class MembershipTests
     {
         var membership = Active();
         var userId = Guid.NewGuid();
-        membership.RemoveMember(membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin: true));
+        membership.RemoveMember(membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin: true, Now), Now);
 
-        var member = membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin: true);
+        var member = membership.AddMemberWithAccount(userId, PlanKind.Family, addedByAdmin: true, Now);
 
         Assert.Equal(MemberStatus.Active, member.Status);
     }
@@ -345,7 +345,7 @@ public class MembershipTests
         var membership = InStatus(status);
 
         Assert.Throws<MembershipInvalidStatusException>(() =>
-            membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true));
+            membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now));
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public class MembershipTests
         var membership = Active(PlanKind.Individual);
 
         Assert.Throws<MinorRequiresFamilyPlanException>(() =>
-            membership.AddMinor("Juana", "Pérez", BornYearsAgo(8), Gender.Female, PlanKind.Individual, addedByAdmin: true, Today));
+            membership.AddMinor("Juana", "Pérez", BornYearsAgo(8), Gender.Female, PlanKind.Individual, addedByAdmin: true, Today, Now));
     }
 
     [Fact]
@@ -362,7 +362,7 @@ public class MembershipTests
     {
         var membership = Active();
 
-        var minor = membership.AddMinor("Juana", "Pérez", BornYearsAgo(8), Gender.Female, PlanKind.Family, addedByAdmin: true, Today);
+        var minor = membership.AddMinor("Juana", "Pérez", BornYearsAgo(8), Gender.Female, PlanKind.Family, addedByAdmin: true, Today, Now);
 
         Assert.Equal(MemberStatus.Active, minor.Status);
         Assert.False(minor.HasAccount);
@@ -374,9 +374,9 @@ public class MembershipTests
     public void ApproveMember_ActivatesPendingMember()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
-        membership.ApproveMember(member);
+        membership.ApproveMember(member, Now);
 
         Assert.Equal(MemberStatus.Active, member.Status);
         Assert.NotNull(member.ApprovedAt);
@@ -386,7 +386,7 @@ public class MembershipTests
     public void RejectMember_RejectsPendingMember()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
         membership.RejectMember(member);
 
@@ -399,16 +399,16 @@ public class MembershipTests
     {
         var membership = Active();
 
-        Assert.Throws<MemberInvalidStatusException>(() => membership.ApproveMember(membership.Holder));
+        Assert.Throws<MemberInvalidStatusException>(() => membership.ApproveMember(membership.Holder, Now));
     }
 
     [Fact]
     public void ApproveOrRejectMember_OnPendingMembership_Throws()
     {
         var membership = Pending();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
-        Assert.Throws<MembershipInvalidStatusException>(() => membership.ApproveMember(member));
+        Assert.Throws<MembershipInvalidStatusException>(() => membership.ApproveMember(member, Now));
         Assert.Throws<MembershipInvalidStatusException>(() => membership.RejectMember(member));
     }
 
@@ -417,17 +417,17 @@ public class MembershipTests
     {
         var membership = Active();
 
-        Assert.Throws<HolderCannotBeRemovedException>(() => membership.RemoveMember(membership.Holder));
+        Assert.Throws<HolderCannotBeRemovedException>(() => membership.RemoveMember(membership.Holder, Now));
     }
 
     [Fact]
     public void RemoveMember_EndsItsEnrollments()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
         var enrollment = Enroll(membership, member);
 
-        membership.RemoveMember(member);
+        membership.RemoveMember(member, Now);
 
         Assert.Equal(MemberStatus.Removed, member.Status);
         Assert.NotNull(member.RemovedAt);
@@ -439,20 +439,20 @@ public class MembershipTests
     public void RemoveMember_AlreadyRemoved_Throws()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
-        membership.RemoveMember(member);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
+        membership.RemoveMember(member, Now);
 
-        Assert.Throws<MemberInvalidStatusException>(() => membership.RemoveMember(member));
+        Assert.Throws<MemberInvalidStatusException>(() => membership.RemoveMember(member, Now));
     }
 
     [Fact]
     public void RemoveMember_OnSuspendedMembership_Succeeds()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
         membership.Suspend();
 
-        membership.RemoveMember(member);
+        membership.RemoveMember(member, Now);
 
         Assert.Equal(MemberStatus.Removed, member.Status);
     }
@@ -470,7 +470,7 @@ public class MembershipTests
     public void FindEnrollment_ReturnsMemberAndEnrollment()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
         Enroll(membership, membership.Holder);
         var enrollment = Enroll(membership, member);
 

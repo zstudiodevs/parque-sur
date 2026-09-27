@@ -146,7 +146,7 @@ public class MembershipsRepositoryTests(MembersDatabaseFixture fixture) : Member
         // Sin pasar por la validación del repositorio: solo queda el índice filtrado de la BD
         await Assert.ThrowsAsync<MembersUniqueConstraintException>(() => Db(async db =>
         {
-            db.Memberships.Add(Membership.Request(plan.Id, PlanKind.Family, userId, AdultBirthDate, userId, Today));
+            db.Memberships.Add(Membership.Request(plan.Id, PlanKind.Family, userId, AdultBirthDate, userId, Today, Fixture.Clock.UtcNow));
             await db.SaveChangesChecked(CancellationToken.None);
             return true;
         }));
@@ -166,7 +166,7 @@ public class MembershipsRepositoryTests(MembersDatabaseFixture fixture) : Member
         // El adulto figura como sumado antes que el titular: igual el titular lleva el primer número
         await Db(db => db.Members
             .Where(m => m.UserId == adultId)
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.JoinedAt, DateTime.UtcNow.AddDays(-1))));
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.JoinedAt, Fixture.Clock.UtcNow.AddDays(-1))));
 
         var approved = await Approve(membership.Id);
 

@@ -22,9 +22,3 @@ internal static class DbContextExtensions
         }
     }
 }
-
-/// <summary>Fecha de hoy para vigencias y edades (UTC, como el resto del backend).</summary>
-internal static class MembersClock
-{
-    public static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-}

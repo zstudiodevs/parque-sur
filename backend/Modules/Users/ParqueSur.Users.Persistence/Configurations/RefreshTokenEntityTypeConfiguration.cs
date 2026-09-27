@@ -22,7 +22,6 @@ internal class RefreshTokenEntityTypeConfiguration : IEntityTypeConfiguration<Re
         builder.Property(t => t.RevokedAt)
             .IsRequired(false);
         builder.Ignore(t => t.IsRevoked);
-        builder.Ignore(t => t.IsActive);
 
         builder.HasIndex(t => t.TokenHash)
             .IsUnique();

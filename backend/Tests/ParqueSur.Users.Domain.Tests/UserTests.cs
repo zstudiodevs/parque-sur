@@ -8,10 +8,11 @@ namespace ParqueSur.Users.Domain.Tests;
 
 public class UserTests
 {
-    private static readonly DateOnly UtcToday = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly DateTime Now = new(2026, 9, 27, 15, 0, 0, DateTimeKind.Utc);
+    private static readonly DateOnly Today = new(2026, 9, 27);
 
     private static User Create() =>
-        User.Create("Juana", "Pérez", "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, "juana@parquesur.test", "+5491123456789");
+        User.Create("Juana", "Pérez", "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, "juana@parquesur.test", "+5491123456789", Today);
 
     private static string Text(int length) => new('a', length);
 
@@ -135,14 +136,14 @@ public class UserTests
     {
         var user = Create();
 
-        user.SetBirthDate(UtcToday);
+        user.SetBirthDate(Today, Today);
 
-        Assert.Equal(UtcToday, user.BirthDate);
+        Assert.Equal(Today, user.BirthDate);
     }
 
     [Fact]
     public void SetBirthDate_InFuture_Throws() =>
-        Assert.Throws<BirthDateInFutureException>(() => Create().SetBirthDate(UtcToday.AddDays(1)));
+        Assert.Throws<BirthDateInFutureException>(() => Create().SetBirthDate(Today.AddDays(1), Today));
 
     [Fact]
     public void SetGender_Invalid_Throws() =>
@@ -167,21 +168,21 @@ public class UserTests
     {
         var user = Create();
 
-        user.Delete();
+        user.Delete(Now);
 
         Assert.Equal(UserStatus.Deleted, user.Status);
-        Assert.NotNull(user.DeletedAt);
+        Assert.Equal(Now, user.DeletedAt);
     }
 
     [Fact]
     public void Deleted_CannotChangeStatus()
     {
         var user = Create();
-        user.Delete();
+        user.Delete(Now);
 
         Assert.Throws<UserDeletedException>(user.Activate);
         Assert.Throws<UserDeletedException>(user.Deactivate);
-        Assert.Throws<UserDeletedException>(user.Delete);
+        Assert.Throws<UserDeletedException>(() => user.Delete(Now));
         Assert.Equal(UserStatus.Deleted, user.Status);
     }
 
@@ -190,8 +191,8 @@ public class UserTests
     {
         var user = Create();
 
-        user.RegisterLogin();
+        user.RegisterLogin(Now);
 
-        Assert.NotNull(user.LastLoginAt);
+        Assert.Equal(Now, user.LastLoginAt);
     }
 }

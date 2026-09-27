@@ -19,8 +19,8 @@ internal class MembershipPlan
     /// <summary>Se ofrece en la autogestión. Los no públicos (p. ej. "Personal bonificado") solo los asigna un Admin.</summary>
     public bool IsPublic { get; private set; } = true;
     public bool IsActive { get; private set; } = true;
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 
     public IReadOnlyCollection<PlanFee> Fees => fees;
 
@@ -40,7 +40,6 @@ internal class MembershipPlan
     public void SetPublic(bool isPublic)
     {
         IsPublic = isPublic;
-        Touch();
     }
 
     public void SetName(string name)
@@ -54,7 +53,6 @@ internal class MembershipPlan
             throw new PlanNameMaxLengthException(name);
 
         Name = name;
-        Touch();
     }
 
     public void SetDescription(string? description)
@@ -64,19 +62,16 @@ internal class MembershipPlan
             throw new PlanDescriptionMaxLengthException(description);
 
         Description = description;
-        Touch();
     }
 
     public void Activate()
     {
         IsActive = true;
-        Touch();
     }
 
     public void Deactivate()
     {
         IsActive = false;
-        Touch();
     }
 
     public PlanFee? FindFee(Guid feeId) => fees.SingleOrDefault(f => f.Id == feeId);
@@ -92,7 +87,6 @@ internal class MembershipPlan
 
         var fee = PlanFee.Create(Id, amount, validFrom);
         fees.Add(fee);
-        Touch();
         return fee;
     }
 
@@ -102,11 +96,5 @@ internal class MembershipPlan
             throw new PlanFeeNotRemovableException(fee.ValidFrom);
 
         fees.Remove(fee);
-        Touch();
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 }

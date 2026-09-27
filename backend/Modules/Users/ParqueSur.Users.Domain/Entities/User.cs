@@ -16,21 +16,21 @@ internal partial class User : IdentityUser<Guid>
     public string City { get; private set; } = string.Empty;
     public DateOnly BirthDate { get; private set; } = DateOnly.MinValue;
     public Gender Gender { get; private set; }
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
     public DateTime? DeletedAt { get; private set; } = null;
     public DateTime? LastLoginAt { get; private set; } = null;
     public UserStatus Status { get; private set; } = UserStatus.None;
 
     private User() { }
-    public static User Create(string firstName, string lastName, string address, string city, DateOnly birthDate, Gender gender, string email, string phoneNumber)
+    public static User Create(string firstName, string lastName, string address, string city, DateOnly birthDate, Gender gender, string email, string phoneNumber, DateOnly today)
     {
         User user = new();
         user.SetFirstName(firstName);
         user.SetLastName(lastName);
         user.SetAddress(address);
         user.SetCity(city);
-        user.SetBirthDate(birthDate);
+        user.SetBirthDate(birthDate, today);
         user.SetGender(gender);
         user.SetEmail(email);
         user.SetPhoneNumber(phoneNumber);
@@ -48,7 +48,6 @@ internal partial class User : IdentityUser<Guid>
 
 
         FirstName = firstName;
-        Touch();
     }
 
     public void SetLastName(string lastName)
@@ -61,7 +60,6 @@ internal partial class User : IdentityUser<Guid>
             throw new LastNameMaxLengthException(lastName);
 
         LastName = lastName;
-        Touch();
     }
 
     public void SetAddress(string address)
@@ -74,7 +72,6 @@ internal partial class User : IdentityUser<Guid>
             throw new AddressMaxLengthException(address);
 
         Address = address;
-        Touch();
     }
 
     public void SetCity(string city)
@@ -87,16 +84,15 @@ internal partial class User : IdentityUser<Guid>
             throw new CityMaxLengthException(city);
 
         City = city;
-        Touch();
     }
 
-    public void SetBirthDate(DateOnly birthDate)
+    /// <param name="today">Hoy en el club: la fecha de nacimiento no puede ser posterior.</param>
+    public void SetBirthDate(DateOnly birthDate, DateOnly today)
     {
-        if (birthDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        if (birthDate > today)
             throw new BirthDateInFutureException(birthDate);
 
         BirthDate = birthDate;
-        Touch();
     }
 
     public void SetGender(Gender gender)
@@ -105,7 +101,6 @@ internal partial class User : IdentityUser<Guid>
             throw new GenderInvalidException(gender);
 
         Gender = gender;
-        Touch();
     }
 
     public void SetEmail(string email)
@@ -120,7 +115,6 @@ internal partial class User : IdentityUser<Guid>
         Email = email;
         NormalizedEmail = email.ToUpperInvariant();
         UserName = email;
-        Touch();
     }
 
     public void SetPhoneNumber(string phoneNumber)
@@ -135,7 +129,6 @@ internal partial class User : IdentityUser<Guid>
             throw new PhoneNumberInvalidFormatException(phoneNumber);
 
         PhoneNumber = phoneNumber;
-        Touch();
     }
 
     public void Activate()
@@ -143,7 +136,6 @@ internal partial class User : IdentityUser<Guid>
         EnsureNotDeleted();
 
         Status = UserStatus.Active;
-        Touch();
     }
 
     public void Deactivate()
@@ -151,32 +143,25 @@ internal partial class User : IdentityUser<Guid>
         EnsureNotDeleted();
 
         Status = UserStatus.Inactive;
-        Touch();
     }
 
-    public void Delete()
+    public void Delete(DateTime now)
     {
         EnsureNotDeleted();
 
         Status = UserStatus.Deleted;
-        DeletedAt = DateTime.UtcNow;
-        Touch();
+        DeletedAt = now;
     }
 
-    public void RegisterLogin()
+    public void RegisterLogin(DateTime now)
     {
-        LastLoginAt = DateTime.UtcNow;
+        LastLoginAt = now;
     }
 
     private void EnsureNotDeleted()
     {
         if (Status == UserStatus.Deleted)
             throw new UserDeletedException(Id);
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 
     [GeneratedRegex(@"^\+?[0-9]+$")]

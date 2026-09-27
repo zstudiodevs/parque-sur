@@ -280,6 +280,10 @@ namespace ParqueSur.Members.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("SuspendedFromStatus")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -289,7 +293,7 @@ namespace ParqueSur.Members.Persistence.Migrations
 
                     b.HasIndex("MemberId", "SportId")
                         .IsUnique()
-                        .HasFilter("[Status] IN ('Pending', 'Active')");
+                        .HasFilter("[Status] IN ('Pending', 'Active', 'Suspended')");
 
                     b.HasIndex("SportId", "CategoryId");
 

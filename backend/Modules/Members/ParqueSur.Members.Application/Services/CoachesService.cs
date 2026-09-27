@@ -6,6 +6,7 @@ using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Users.Contracts.Directory;
 
@@ -17,7 +18,8 @@ internal class CoachesService(
     IMembershipsRepository membershipsRepository,
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
-    MembershipEnricher enricher) : ICoachesService
+    MembershipEnricher enricher,
+    ClubClock clock) : ICoachesService
 {
     public async Task<OperationResult<CoachDashboardDto>> GetMyDashboardAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -115,7 +117,7 @@ internal class CoachesService(
             if (!category.IsAvailable)
                 throw new CoachCategoryNotAvailableException(category.Id);
 
-            var from = request.From ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var from = request.From ?? clock.Today;
             var assignment = await coachesRepository.Assign(
                 user.Id, category.SportId, category.Id, request.Role, from, cancellationToken);
             return OperationResult<CoachAssignmentDto>.Success((await Enrich([assignment], cancellationToken)).Single());
@@ -148,7 +150,7 @@ internal class CoachesService(
         var users = await enricher.UsersById(assignments.Select(a => a.UserId), cancellationToken);
         var categories = (await sportsCatalog.GetCategories(assignments.Select(a => a.CategoryId), cancellationToken))
             .ToDictionary(c => c.Id);
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = clock.Today;
 
         return assignments.Select(a =>
         {

@@ -172,7 +172,7 @@ public class MembershipStatsTests(MembersDatabaseFixture fixture) : MembersTest(
     {
         var trends = await Memberships(r => r.GetTrends(3, 90, CancellationToken.None));
 
-        var now = DateTime.UtcNow;
+        var now = Fixture.Clock.UtcNow;
         Assert.Equal(
             [MonthKey(now.AddMonths(-2)), MonthKey(now.AddMonths(-1)), MonthKey(now)],
             trends.Months.Select(m => m.Month));
@@ -185,7 +185,7 @@ public class MembershipStatsTests(MembersDatabaseFixture fixture) : MembersTest(
     [Fact]
     public async Task GetTrends_CountsByMonthAndAveragesMemberRequests()
     {
-        var now = DateTime.UtcNow;
+        var now = Fixture.Clock.UtcNow;
         var thisMonth = new DateTime(now.Year, now.Month, 1, 12, 0, 0, DateTimeKind.Utc);
         var twoMonthsAgo = thisMonth.AddMonths(-2);
         var lastMonth = thisMonth.AddMonths(-1);
@@ -243,8 +243,8 @@ public class MembershipStatsTests(MembersDatabaseFixture fixture) : MembersTest(
         var requested = await Request(plan.Id);
         await Approve(requested.Id);
         await Db(db => db.Memberships.Where(m => m.Id == requested.Id).ExecuteUpdateAsync(s => s
-            .SetProperty(m => m.ReviewedAt, DateTime.UtcNow.AddDays(-40))
-            .SetProperty(m => m.RequestedAt, DateTime.UtcNow.AddDays(-41))));
+            .SetProperty(m => m.ReviewedAt, Fixture.Clock.UtcNow.AddDays(-40))
+            .SetProperty(m => m.RequestedAt, Fixture.Clock.UtcNow.AddDays(-41))));
 
         var trends = await Memberships(r => r.GetTrends(3, approvalWindowDays: 30, CancellationToken.None));
 

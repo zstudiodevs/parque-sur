@@ -5,12 +5,12 @@ internal class RefreshToken
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid UserId { get; private set; }
     public string TokenHash { get; private set; } = string.Empty;
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
     public DateTime ExpiresAt { get; private set; }
     public DateTime? RevokedAt { get; private set; } = null;
 
     public bool IsRevoked => RevokedAt is not null;
-    public bool IsActive => !IsRevoked && ExpiresAt > DateTime.UtcNow;
+    public bool IsActiveAt(DateTime now) => !IsRevoked && ExpiresAt > now;
 
     private RefreshToken() { }
     public static RefreshToken Create(Guid userId, string tokenHash, DateTime expiresAt) => new()
@@ -20,8 +20,8 @@ internal class RefreshToken
         ExpiresAt = expiresAt,
     };
 
-    public void Revoke()
+    public void Revoke(DateTime now)
     {
-        RevokedAt ??= DateTime.UtcNow;
+        RevokedAt ??= now;
     }
 }

@@ -9,7 +9,7 @@ namespace ParqueSur.Users.Persistence.Tests;
 
 public class AuthRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixture)
 {
-    private static readonly DateTime InAWeek = DateTime.UtcNow.AddDays(7);
+    private DateTime InAWeek => Fixture.Clock.UtcNow.AddDays(7);
 
     /// <summary>Hash como el que guarda la aplicación (SHA-256 en hex, columna de largo fijo 64) de una etiqueta legible.</summary>
     private static string H(string label) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(label)));
@@ -174,7 +174,7 @@ public class AuthRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtu
     public async Task RotateRefreshToken_Expired_ThrowsWithoutRevokingOthers()
     {
         var id = await CreateUser();
-        await AddToken(id, H("vencido"), DateTime.UtcNow.AddMinutes(-1));
+        await AddToken(id, H("vencido"), Fixture.Clock.UtcNow.AddMinutes(-1));
         await AddToken(id, H("vigente"));
 
         await Assert.ThrowsAsync<InvalidRefreshTokenException>(() => Rotate(H("vencido"), H("hash-2")));

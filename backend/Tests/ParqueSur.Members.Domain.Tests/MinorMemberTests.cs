@@ -12,7 +12,7 @@ public class MinorMemberTests
 {
     private static Member AddMinor(
         string firstName = "Juana", string lastName = "Pérez", DateOnly? birthDate = null, Gender gender = Gender.Female) =>
-        Pending().AddMinor(firstName, lastName, birthDate ?? BornYearsAgo(8), gender, PlanKind.Family, addedByAdmin: false, Today);
+        Pending().AddMinor(firstName, lastName, birthDate ?? BornYearsAgo(8), gender, PlanKind.Family, addedByAdmin: false, Today, Now);
 
     [Fact]
     public void AddMinor_TrimsNames()

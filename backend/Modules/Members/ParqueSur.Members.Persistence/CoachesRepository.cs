@@ -7,15 +7,16 @@ using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Domain.Exceptions;
 using ParqueSur.Members.Persistence.Exceptions;
 using ParqueSur.Members.Persistence.Extensions;
+using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Members.Persistence;
 
-internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbContext dbContext) : ICoachesRepository
+internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbContext dbContext, ClubClock clock) : ICoachesRepository
 {
 	public async Task<IReadOnlyList<CoachAssignmentDataDto>> GetAssignments(
 		Guid? sportId, bool includeEnded, CancellationToken cancellationToken)
 	{
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		var query = dbContext.CoachAssignments.AsNoTracking();
 		if (sportId is not null)
 			query = query.Where(c => c.SportId == sportId);
@@ -28,7 +29,7 @@ internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbCon
 	public async Task<IReadOnlyList<CoachAssignmentDataDto>> GetCurrentAssignmentsOfUser(Guid userId, CancellationToken cancellationToken)
 	{
 		// Todo el personal debe ser socio: si dejó de serlo, sus asignaciones no cuentan (aunque no se hayan terminado)
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		var memberIds = dbContext.Memberships
 			.Where(ms => ms.Status == MembershipStatus.Active)
 			.SelectMany(ms => ms.Members)
@@ -53,7 +54,7 @@ internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbCon
 			.FirstOrDefaultAsync(cancellationToken)
 			?? throw new CoachNotActiveMemberException(userId);
 
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		var alreadyAssigned = await dbContext.CoachAssignments.AnyAsync(
 			c => c.MemberId == memberId && c.CategoryId == categoryId && (c.To == null || c.To >= today),
 			cancellationToken);
@@ -75,7 +76,7 @@ internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbCon
 			?? throw new CoachAssignmentNotFoundException(assignmentId);
 
 		// Lo que no llegó a empezar (o empieza hoy) no deja historial: se borra
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		if (!assignment.HasStartedOn(today.AddDays(-1)))
 			dbContext.CoachAssignments.Remove(assignment);
 		else

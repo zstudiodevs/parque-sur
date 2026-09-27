@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Entities;
@@ -13,7 +14,8 @@ namespace ParqueSur.Users.Persistence;
 internal class AuthRepository(
 	ILogger<AuthRepository> logger,
 	UserManager<User> userManager,
-	UsersDbContext dbContext) : IAuthRepository
+	UsersDbContext dbContext,
+	ClubClock clock) : IAuthRepository
 {
 	public async Task<UserDto> ValidateCredentials(LoginRequest request, CancellationToken cancellationToken)
 	{
@@ -23,7 +25,7 @@ internal class AuthRepository(
 		if (user is null || user.DeletedAt is not null || !await userManager.CheckPasswordAsync(user, request.Password))
 			throw new InvalidCredentialsException(request.Email);
 
-		user.RegisterLogin();
+		user.RegisterLogin(clock.UtcNow);
 		await userManager.UpdateAsync(user);
 
 		logger.LogUserLoggedIn(user.Id);
@@ -79,11 +81,11 @@ internal class AuthRepository(
 			throw new InvalidRefreshTokenException();
 		}
 
-		if (!token.IsActive)
+		if (!token.IsActiveAt(clock.UtcNow))
 			throw new InvalidRefreshTokenException();
 
 		var user = await userManager.FindByIdAsync(token.UserId.ToString());
-		token.Revoke();
+		token.Revoke(clock.UtcNow);
 		if (user is null || user.DeletedAt is not null)
 		{
 			await dbContext.SaveChangesAsync(cancellationToken);
@@ -104,14 +106,14 @@ internal class AuthRepository(
 		if (token is null || token.IsRevoked)
 			return;
 
-		token.Revoke();
+		token.Revoke(clock.UtcNow);
 		await dbContext.SaveChangesAsync(cancellationToken);
 		logger.LogRefreshTokensRevoked(1, userId);
 	}
 
 	public async Task RevokeAllRefreshTokens(Guid userId, CancellationToken cancellationToken)
 	{
-		var now = DateTime.UtcNow;
+		var now = clock.UtcNow;
 		var count = await dbContext.RefreshTokens
 			.Where(t => t.UserId == userId && t.RevokedAt == null)
 			.ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);

@@ -9,4 +9,9 @@
     <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ClubClock -->
+    <ProjectReference Include="..\..\Modules\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

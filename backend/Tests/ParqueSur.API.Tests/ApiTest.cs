@@ -9,6 +9,7 @@ using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Sports.Contracts.Dtos;
+using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 
@@ -27,7 +28,8 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
 
     protected ApiFixture Fixture { get; } = fixture;
 
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Hoy en el club para la API (su reloj arranca cada test en <see cref="TestClock.Start"/>).</summary>
+    protected static DateOnly Today { get; } = new TestClock().Today;
 
     /// <summary>Cancelación del test (xUnit la dispara si se corta la ejecución).</summary>
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;

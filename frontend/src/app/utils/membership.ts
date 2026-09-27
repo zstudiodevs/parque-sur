@@ -73,10 +73,12 @@ export const ENROLLMENT_STATUS: Record<EnrollmentStatus, { label: string; tone: 
   Active: { label: 'Inscripto', tone: 'positive' },
   Rejected: { label: 'Rechazada', tone: 'negative' },
   Ended: { label: 'Baja', tone: '' },
+  Suspended: { label: 'Suspendida', tone: 'pending' },
 };
 
 export function isLivingEnrollment(status: EnrollmentStatus): boolean {
-  return status === 'Pending' || status === 'Active';
+  // Espejo de SportEnrollment.IsLiving: las suspendidas siguen reservando el deporte
+  return status === 'Pending' || status === 'Active' || status === 'Suspended';
 }
 
 /** Edad deportiva: la que se cumple en el año (edad al 31/12). Espejo de `SportAge` (Sports.Contracts). */

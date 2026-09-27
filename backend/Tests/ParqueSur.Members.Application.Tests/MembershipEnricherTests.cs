@@ -102,6 +102,20 @@ public class MembershipEnricherTests : MembersServiceTest
     }
 
     [Fact]
+    public async Task Enrich_SuspendedEnrollments_DoNotAddToTotal()
+    {
+        var category = CategoryInfo();
+        GivenCategories(category);
+        GivenSports(SportInfo(category.SportId, currentFee: 1500));
+        var membership = Membership(10000, Minor(enrollments: [Enrollment(category.SportId, category.Id, EnrollmentStatus.Suspended)]));
+
+        var enriched = await Enricher().Enrich(membership, Ct);
+
+        Assert.Empty(enriched.SportFees);
+        Assert.Equal(10000, enriched.MonthlyTotal);
+    }
+
+    [Fact]
     public async Task Enrich_PlanWithoutFee_TotalIsSportFeesOnly()
     {
         var category = CategoryInfo();

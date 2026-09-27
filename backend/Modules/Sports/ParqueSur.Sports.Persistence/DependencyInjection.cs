@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Shared.Infrastructure;
 using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Sports.Contracts.Repositories;
 
@@ -16,9 +17,11 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' not found.");
 
-        services.AddDbContext<SportsDbContext>(options =>
+        services.AddSharedInfrastructure(configuration);
+        services.AddDbContext<SportsDbContext>((sp, options) =>
             options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema)));
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
+                .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddScoped<ISportsRepository, SportsRepository>();
         services.AddScoped<ISportsCatalog, SportsCatalog>();

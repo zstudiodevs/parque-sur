@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ParqueSur.API.Controllers;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Dtos;
 
 namespace ParqueSur.API.Tests;
@@ -85,8 +86,32 @@ public class AuthEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
 
         var tokens = await Login("juana@parquesur.test");
 
-        Assert.InRange(tokens.AccessTokenExpiresAt, DateTime.UtcNow.AddMinutes(14), DateTime.UtcNow.AddMinutes(15));
-        Assert.InRange(tokens.RefreshTokenExpiresAt, DateTime.UtcNow.AddDays(7).AddMinutes(-1), DateTime.UtcNow.AddDays(7));
+        var start = TestClock.Start.UtcDateTime;
+        Assert.InRange(tokens.AccessTokenExpiresAt, start.AddMinutes(15), Fixture.Clock.UtcNow.AddMinutes(15));
+        Assert.InRange(tokens.RefreshTokenExpiresAt, start.AddDays(7), Fixture.Clock.UtcNow.AddDays(7));
+    }
+
+    [Fact]
+    public async Task AccessToken_ExpiresWithTheClockAndRefreshStillWorks()
+    {
+        var user = await SignIn("juana@parquesur.test");
+
+        // 15 minutos de vida + 30 segundos de tolerancia (ClockSkew)
+        Fixture.Clock.SetUtcNow(user.Tokens.AccessTokenExpiresAt.AddSeconds(31));
+
+        await AssertStatus(await user.Client.GetAsync("/api/Auth/me", Ct), HttpStatusCode.Unauthorized);
+        var tokens = await Read<AuthTokensResponse>(await Refresh(user.Tokens.RefreshToken));
+        await AssertStatus(await WithToken(tokens.AccessToken).GetAsync("/api/Auth/me", Ct), HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task RefreshToken_ExpiresAfterItsLifetime()
+    {
+        var user = await SignIn("juana@parquesur.test");
+
+        Fixture.Clock.SetUtcNow(user.Tokens.RefreshTokenExpiresAt.AddSeconds(1));
+
+        await Problem(await Refresh(user.Tokens.RefreshToken), HttpStatusCode.Unauthorized);
     }
 
     [Theory]

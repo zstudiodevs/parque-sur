@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ParqueSur.Users.Contracts.Authorization;
+using ParqueSur.Testing;
 
 namespace ParqueSur.API.Tests;
 
@@ -17,7 +18,7 @@ public class JwtValidationTests(ApiFixture fixture) : ApiTest(fixture)
         string? sub = null, string key = ApiFixture.JwtKey, string issuer = ApiFixture.JwtIssuer, string audience = ApiFixture.JwtAudience,
         TimeSpan? expiresIn = null, string roleClaimType = Roles.ClaimType, params string[] roles)
     {
-        var expires = DateTime.UtcNow.Add(expiresIn ?? TimeSpan.FromMinutes(15));
+        var expires = TestClock.Start.UtcDateTime.Add(expiresIn ?? TimeSpan.FromMinutes(15));
         List<Claim> claims = [.. roles.Select(r => new Claim(roleClaimType, r))];
         if (sub is not null)
             claims.Add(new Claim(JwtRegisteredClaimNames.Sub, sub));

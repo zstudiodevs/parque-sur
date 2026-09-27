@@ -13,11 +13,11 @@ public abstract class MembersTest(MembersDatabaseFixture fixture) : IAsyncLifeti
 
     protected MembersDatabaseFixture Fixture { get; } = fixture;
 
-    /// <summary>Hoy en UTC, como los repositorios (<c>MembersClock.Today</c>).</summary>
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Hoy en el club, según el reloj de la fixture (el mismo que usan los repositorios).</summary>
+    protected DateOnly Today => Fixture.Clock.Today;
 
     /// <summary>Nacimiento de un adulto (los datos personales de los socios con cuenta viven en Users).</summary>
-    protected static DateOnly AdultBirthDate => Today.AddYears(-40);
+    protected DateOnly AdultBirthDate => Today.AddYears(-40);
 
     public virtual async ValueTask InitializeAsync() => await Fixture.ResetAsync();
 

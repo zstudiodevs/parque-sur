@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Entities;
@@ -11,7 +12,8 @@ namespace ParqueSur.Users.Persistence;
 
 internal class UsersRepository(
 	ILogger<UsersRepository> logger,
-	UserManager<User> userManager) : IUsersRepository
+	UserManager<User> userManager,
+	ClubClock clock) : IUsersRepository
 {
     public async Task<Guid> CreateUser(CreateUserRequest request, CancellationToken cancellationToken)
     {
@@ -25,7 +27,8 @@ internal class UsersRepository(
 			request.BirthDate,
 			request.Gender,
 			request.Email,
-			request.PhoneNumber);
+			request.PhoneNumber,
+			clock.Today);
 
 		var result = await userManager.CreateAsync(newUser, request.Password);
 		if (!result.Succeeded)
@@ -55,7 +58,7 @@ internal class UsersRepository(
 		user.SetLastName(request.LastName);
 		user.SetAddress(request.Address);
 		user.SetCity(request.City);
-		user.SetBirthDate(request.BirthDate);
+		user.SetBirthDate(request.BirthDate, clock.Today);
 		user.SetGender(request.Gender);
 		user.SetPhoneNumber(request.PhoneNumber);
 

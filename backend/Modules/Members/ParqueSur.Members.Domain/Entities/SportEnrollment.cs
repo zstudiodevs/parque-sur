@@ -18,21 +18,25 @@ internal class SportEnrollment
     public Guid SportId { get; private set; }
     public Guid CategoryId { get; private set; }
     public EnrollmentStatus Status { get; private set; } = EnrollmentStatus.Pending;
-    public DateTime RequestedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime RequestedAt { get; private set; }
     public Guid RequestedByUserId { get; private set; }
     public DateTime? ReviewedAt { get; private set; }
     public Guid? ReviewedByUserId { get; private set; }
     public string? RejectionReason { get; private set; }
     public DateTime? EndedAt { get; private set; }
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    /// <summary>Estado que tenía al suspenderse la afiliación (Pending o Active); null si no está suspendida.</summary>
+    public EnrollmentStatus? SuspendedFromStatus { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 
-    public bool IsLiving => Status is EnrollmentStatus.Pending or EnrollmentStatus.Active;
+    /// <summary>Viva: reserva el deporte (no se puede pedir otra inscripción al mismo). Incluye las suspendidas.</summary>
+    public bool IsLiving => Status is EnrollmentStatus.Pending or EnrollmentStatus.Active or EnrollmentStatus.Suspended;
 
     private SportEnrollment() { }
 
     /// <param name="approvedByUserId">Si se indica (alta de un Admin), nace activa.</param>
     internal static SportEnrollment Create(
-        Guid memberId, EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId)
+        Guid memberId, EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId,
+        DateTime now)
     {
         EnsureFits(category, gender, sportAge);
 
@@ -42,22 +46,22 @@ internal class SportEnrollment
             SportId = category.SportId,
             CategoryId = category.CategoryId,
             RequestedByUserId = requestedByUserId,
+            RequestedAt = now,
         };
         if (approvedByUserId is { } adminUserId)
-            enrollment.Approve(adminUserId);
+            enrollment.Approve(adminUserId, now);
         return enrollment;
     }
 
-    internal void Approve(Guid adminUserId)
+    internal void Approve(Guid adminUserId, DateTime now)
     {
         EnsureStatus(EnrollmentStatus.Pending);
         Status = EnrollmentStatus.Active;
-        ReviewedAt = DateTime.UtcNow;
+        ReviewedAt = now;
         ReviewedByUserId = adminUserId;
-        Touch();
     }
 
-    internal void Reject(Guid adminUserId, string reason)
+    internal void Reject(Guid adminUserId, string reason, DateTime now)
     {
         EnsureStatus(EnrollmentStatus.Pending);
         reason = reason?.Trim() ?? string.Empty;
@@ -68,27 +72,46 @@ internal class SportEnrollment
 
         Status = EnrollmentStatus.Rejected;
         RejectionReason = reason;
-        ReviewedAt = DateTime.UtcNow;
+        ReviewedAt = now;
         ReviewedByUserId = adminUserId;
-        Touch();
     }
 
     /// <summary>Baja del deporte (o retiro de la solicitud si estaba pendiente).</summary>
-    internal void End()
+    internal void End(DateTime now)
     {
         if (!IsLiving)
             throw new EnrollmentInvalidStatusException(Status);
 
         Status = EnrollmentStatus.Ended;
-        EndedAt = DateTime.UtcNow;
-        Touch();
+        SuspendedFromStatus = null;
+        EndedAt = now;
+    }
+
+    /// <summary>La afiliación se suspendió: la inscripción pendiente o activa queda en pausa hasta que se reactive.</summary>
+    internal void Suspend()
+    {
+        if (Status is not (EnrollmentStatus.Pending or EnrollmentStatus.Active))
+            return;
+
+        SuspendedFromStatus = Status;
+        Status = EnrollmentStatus.Suspended;
+    }
+
+    /// <summary>La afiliación se reactivó: vuelve al estado que tenía al suspenderse.</summary>
+    internal void Resume()
+    {
+        if (Status != EnrollmentStatus.Suspended)
+            return;
+
+        Status = SuspendedFromStatus ?? EnrollmentStatus.Pending;
+        SuspendedFromStatus = null;
     }
 
     /// <summary>El socio dejó el grupo o terminó la afiliación: sus inscripciones vivas terminan con él.</summary>
-    internal void EndWithMember()
+    internal void EndWithMember(DateTime now)
     {
         if (IsLiving)
-            End();
+            End(now);
     }
 
     /// <summary>Pasa a otra categoría del mismo deporte (p. ej. por edad), conservando la inscripción.</summary>
@@ -101,7 +124,6 @@ internal class SportEnrollment
         EnsureFits(category, gender, sportAge);
 
         CategoryId = category.CategoryId;
-        Touch();
     }
 
     /// <summary>La categoría tiene que estar disponible y aceptar el género y la edad deportiva del socio.</summary>
@@ -128,10 +150,5 @@ internal class SportEnrollment
     {
         if (Status != expected)
             throw new EnrollmentInvalidStatusException(Status);
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 }

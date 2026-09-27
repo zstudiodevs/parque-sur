@@ -25,10 +25,10 @@ internal class Member
     public string? LastName { get; private set; }
     public DateOnly? BirthDate { get; private set; }
     public Gender? Gender { get; private set; }
-    public DateTime JoinedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime JoinedAt { get; private set; }
     /// <summary>Cuándo pasó a ser socio (se aprobó o nació aprobado); null si nunca lo fue.</summary>
     public DateTime? ApprovedAt { get; private set; }
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; private set; }
     public DateTime? RemovedAt { get; private set; }
 
     private readonly List<SportEnrollment> enrollments = [];
@@ -39,17 +39,18 @@ internal class Member
 
     private Member() { }
 
-    internal static Member CreateWithAccount(Guid membershipId, Guid userId, bool isHolder, MemberStatus status) => new()
+    internal static Member CreateWithAccount(Guid membershipId, Guid userId, bool isHolder, MemberStatus status, DateTime now) => new()
     {
         MembershipId = membershipId,
         UserId = userId,
         IsHolder = isHolder,
         Status = status,
-        ApprovedAt = status == MemberStatus.Active ? DateTime.UtcNow : null,
+        JoinedAt = now,
+        ApprovedAt = status == MemberStatus.Active ? now : null,
     };
 
     internal static Member CreateMinor(
-        Guid membershipId, string firstName, string lastName, DateOnly birthDate, Gender gender, MemberStatus status, DateOnly today)
+        Guid membershipId, string firstName, string lastName, DateOnly birthDate, Gender gender, MemberStatus status, DateOnly today, DateTime now)
     {
         if (birthDate > today)
             throw new MinorBirthDateInFutureException(birthDate);
@@ -66,69 +67,79 @@ internal class Member
             BirthDate = birthDate,
             Gender = gender,
             Status = status,
-            ApprovedAt = status == MemberStatus.Active ? DateTime.UtcNow : null,
+            JoinedAt = now,
+            ApprovedAt = status == MemberStatus.Active ? now : null,
         };
     }
 
-    internal void Activate()
+    internal void Activate(DateTime now)
     {
         EnsureStatus(MemberStatus.Pending);
         Status = MemberStatus.Active;
-        ApprovedAt = DateTime.UtcNow;
-        Touch();
+        ApprovedAt = now;
     }
 
     internal void Reject()
     {
         EnsureStatus(MemberStatus.Pending);
         Status = MemberStatus.Rejected;
-        Touch();
     }
 
-    internal void Remove()
+    internal void Remove(DateTime now)
     {
         if (!IsLiving)
             throw new MemberInvalidStatusException(Status);
 
         Status = MemberStatus.Removed;
-        RemovedAt = DateTime.UtcNow;
-        EndEnrollments();
-        Touch();
+        RemovedAt = now;
+        EndEnrollments(now);
     }
 
     /// <summary>La afiliación terminó (rechazada, retirada o cancelada): el miembro deja de estar vivo.</summary>
-    internal void End()
+    internal void End(DateTime now)
     {
         if (!IsLiving)
             return;
 
         Status = MemberStatus.Ended;
-        RemovedAt = DateTime.UtcNow;
-        EndEnrollments();
-        Touch();
+        RemovedAt = now;
+        EndEnrollments(now);
     }
 
     internal SportEnrollment? FindEnrollment(Guid enrollmentId) => enrollments.SingleOrDefault(e => e.Id == enrollmentId);
 
     /// <summary>Solo una inscripción viva por deporte. Las reglas de la categoría las valida la inscripción.</summary>
     internal SportEnrollment Enroll(
-        EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId)
+        EnrollmentCategoryDto category, Gender gender, int sportAge, Guid requestedByUserId, Guid? approvedByUserId, DateTime now)
     {
         if (Status != MemberStatus.Active)
             throw new MemberInvalidStatusException(Status);
         if (enrollments.Any(e => e.IsLiving && e.SportId == category.SportId))
             throw new EnrollmentAlreadyExistsException(category.SportId);
 
-        var enrollment = SportEnrollment.Create(Id, category, gender, sportAge, requestedByUserId, approvedByUserId);
+        var enrollment = SportEnrollment.Create(Id, category, gender, sportAge, requestedByUserId, approvedByUserId, now);
         enrollments.Add(enrollment);
-        Touch();
         return enrollment;
     }
 
-    private void EndEnrollments()
+    private void EndEnrollments(DateTime now)
     {
         foreach (var enrollment in enrollments)
-            enrollment.EndWithMember();
+            enrollment.EndWithMember(now);
+    }
+
+    /// <summary>La afiliación se suspendió: sus inscripciones pendientes y activas quedan suspendidas.</summary>
+    internal void SuspendEnrollments()
+    {
+        foreach (var enrollment in enrollments)
+            enrollment.Suspend();
+    }
+
+    /// <summary>La afiliación se reactivó: cada inscripción suspendida vuelve a su estado anterior.</summary>
+    internal void ResumeEnrollments()
+    {
+        foreach (var enrollment in enrollments)
+            enrollment.Resume();
     }
 
     internal void AssignNumber(long memberNumber)
@@ -164,10 +175,5 @@ internal class Member
         if (lastName.Length > MemberConstants.LastNameMaxLength)
             throw new MinorLastNameMaxLengthException(lastName);
         return lastName;
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 }

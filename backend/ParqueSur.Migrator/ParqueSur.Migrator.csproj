@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Aplica las migraciones de todos los módulos (despliegue: corre una vez antes de la API). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Modules\Users\ParqueSur.Users.Persistence\ParqueSur.Users.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Sports\ParqueSur.Sports.Persistence\ParqueSur.Sports.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Members\ParqueSur.Members.Persistence\ParqueSur.Members.Persistence.csproj" />
+  </ItemGroup>
+
+</Project>

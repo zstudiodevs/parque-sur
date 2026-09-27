@@ -4,6 +4,7 @@ using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 
@@ -13,7 +14,7 @@ internal record AccessToken(string Token, DateTime ExpiresAt);
 
 internal record GeneratedRefreshToken(string Token, string Hash, DateTime ExpiresAt);
 
-internal class JwtTokenGenerator(IOptions<JwtOptions> options)
+internal class JwtTokenGenerator(IOptions<JwtOptions> options, ClubClock clock)
 {
     private const int RefreshTokenBytes = 64;
 
@@ -22,12 +23,15 @@ internal class JwtTokenGenerator(IOptions<JwtOptions> options)
     public AccessToken GenerateAccessToken(UserDto user, IEnumerable<string> roles)
     {
         var jwtOptions = options.Value;
-        var expiresAt = DateTime.UtcNow.AddMinutes(jwtOptions.AccessTokenExpirationMinutes);
+        var now = clock.UtcNow;
+        var expiresAt = now.AddMinutes(jwtOptions.AccessTokenExpirationMinutes);
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key));
 
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = jwtOptions.Issuer,
+            IssuedAt = now,
+            NotBefore = now,
             Audience = jwtOptions.Audience,
             Expires = expiresAt,
             SigningCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256),
@@ -46,7 +50,7 @@ internal class JwtTokenGenerator(IOptions<JwtOptions> options)
     public GeneratedRefreshToken GenerateRefreshToken()
     {
         var token = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(RefreshTokenBytes));
-        var expiresAt = DateTime.UtcNow.AddDays(options.Value.RefreshTokenExpirationDays);
+        var expiresAt = clock.UtcNow.AddDays(options.Value.RefreshTokenExpirationDays);
         return new GeneratedRefreshToken(token, HashRefreshToken(token), expiresAt);
     }
 

@@ -36,6 +36,9 @@ public abstract class DatabaseFixture : IAsyncLifetime
 
     public IServiceProvider Services => services ?? throw new InvalidOperationException("The fixture is not initialized.");
 
+    /// <summary>Reloj de la aplicación (se registra como su <see cref="TimeProvider"/>); vuelve a su inicio en <see cref="ResetAsync"/>.</summary>
+    public TestClock Clock { get; } = new();
+
     /// <summary>Configuración mínima que necesitan los <c>Add&lt;Módulo&gt;Persistence</c>.</summary>
     public static IConfiguration CreateConfiguration(string? connectionString) =>
         new ConfigurationBuilder()
@@ -85,10 +88,11 @@ public abstract class DatabaseFixture : IAsyncLifetime
             .SqlQueryRaw<string>("SELECT DISTINCT TABLE_SCHEMA AS [Value] FROM INFORMATION_SCHEMA.TABLES")
             .ToListAsync());
 
-    /// <summary>Vacía las tablas indicadas (las secuencias no se reinician).</summary>
+    /// <summary>Vacía las tablas indicadas (las secuencias no se reinician) y vuelve el reloj a su inicio.</summary>
     public Task ResetAsync() =>
         RunContext(async context =>
         {
+            Clock.Reset();
             foreach (var table in tablesInDeleteOrder)
             {
 #pragma warning disable EF1002 // Nombres de tabla fijos de cada fixture, no datos de usuario
@@ -102,6 +106,8 @@ public abstract class DatabaseFixture : IAsyncLifetime
     {
         ServiceCollection collection = new();
         collection.AddLogging();
+        // Antes que los módulos: su AddSharedInfrastructure solo registra el reloj del sistema si no hay otro
+        collection.AddSingleton<TimeProvider>(Clock.Time);
         AddServices(collection, CreateConfiguration(ConnectionString));
         contextTypes = [.. collection.Select(d => d.ServiceType).Where(t => typeof(DbContext).IsAssignableFrom(t)).Distinct()];
         if (contextTypes.Length == 0)

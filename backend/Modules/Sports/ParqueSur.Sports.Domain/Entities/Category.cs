@@ -17,8 +17,8 @@ internal class Category
     public int? MinAge { get; private set; }
     public int? MaxAge { get; private set; }
     public bool IsActive { get; private set; } = true;
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 
     private Category() { }
     internal static Category Create(Guid sportId, string name, CategoryGender gender, int? minAge, int? maxAge)
@@ -40,7 +40,6 @@ internal class Category
             throw new CategoryNameMaxLengthException(name);
 
         Name = name;
-        Touch();
     }
 
     /// <summary>Género y rango de edad se validan juntos: una categoría mixta depende de su edad máxima.</summary>
@@ -58,19 +57,16 @@ internal class Category
         Gender = gender;
         MinAge = minAge;
         MaxAge = maxAge;
-        Touch();
     }
 
     public void Activate()
     {
         IsActive = true;
-        Touch();
     }
 
     public void Deactivate()
     {
         IsActive = false;
-        Touch();
     }
 
     public bool AcceptsAge(int sportAge) =>
@@ -83,10 +79,5 @@ internal class Category
     {
         if (age is < CategoryConstants.AgeMin or > CategoryConstants.AgeMax)
             throw new CategoryAgeOutOfRangeException(age.Value);
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 }

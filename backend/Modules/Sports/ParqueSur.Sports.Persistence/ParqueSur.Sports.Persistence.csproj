@@ -29,4 +29,9 @@
     <InternalsVisibleTo Include="ParqueSur.Sports.Application.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Reloj del club y auditoría (CreatedAt/UpdatedAt) -->
+    <ProjectReference Include="..\..\Shared\ParqueSur.Shared.Infrastructure\ParqueSur.Shared.Infrastructure.csproj" />
+  </ItemGroup>
+
 </Project>

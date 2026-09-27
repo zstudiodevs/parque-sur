@@ -35,14 +35,18 @@ internal class SportEnrollmentEntityTypeConfiguration : IEntityTypeConfiguration
             .HasMaxLength(MembershipConstants.RejectionReasonMaxLength);
         builder.Property(e => e.EndedAt)
             .IsRequired(false);
+        builder.Property(e => e.SuspendedFromStatus)
+            .IsRequired(false)
+            .HasConversion<string>()
+            .HasMaxLength(20);
         builder.Property(e => e.UpdatedAt)
             .IsRequired();
         builder.Ignore(e => e.IsLiving);
 
-        // Respaldo de "una sola inscripción viva por socio y deporte"
+        // Respaldo de "una sola inscripción viva por socio y deporte" (las suspendidas siguen reservando el deporte)
         builder.HasIndex(e => new { e.MemberId, e.SportId })
             .IsUnique()
-            .HasFilter("[Status] IN ('Pending', 'Active')");
+            .HasFilter("[Status] IN ('Pending', 'Active', 'Suspended')");
         builder.HasIndex(e => new { e.SportId, e.CategoryId });
         builder.HasIndex(e => e.Status);
     }

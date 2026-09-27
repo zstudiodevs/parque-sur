@@ -9,6 +9,7 @@ using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Sports.Contracts;
 using ParqueSur.Sports.Contracts.Catalog;
+using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Members.Application.Tests;
@@ -47,7 +48,7 @@ public class EnrollmentsServiceTests : MembersServiceTest
     private EnrollmentCategoryDto ExpectedCategory =>
         new(category.Id, category.SportId, category.Gender, category.MinAge, category.MaxAge, category.IsAvailable);
 
-    private static int SportAgeThisYear(DateOnly birthDate) => SportAge.For(birthDate, DateTime.UtcNow.Year);
+    private static int SportAgeThisYear(DateOnly birthDate) => SportAge.For(birthDate, Today.Year);
 
     // --- Autogestión: inscribir ------------------------------------------------------------------
 
@@ -70,6 +71,20 @@ public class EnrollmentsServiceTests : MembersServiceTest
         await memberships.Received(1).Enroll(
             membership.Id, adult.Id, ExpectedCategory, Gender.Male, SportAgeThisYear(adultUser.BirthDate),
             adultUser.Id, null, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task EnrollMyMember_SportAgeUsesTheClubYear()
+    {
+        // 01/01/2027 a la 01:00 UTC: en Argentina todavía es 31/12/2026
+        var clock = new TestClock();
+        clock.SetUtcNow(new DateTime(2027, 1, 1, 1, 0, 0, DateTimeKind.Utc));
+
+        Success(await EnrollmentsService(clock.Club).EnrollMyMemberAsync(holderUser.Id, minor.Id, new EnrollRequest(category.Id), Ct));
+
+        await memberships.Received(1).Enroll(
+            membership.Id, minor.Id, ExpectedCategory, Gender.Female, SportAge.For(minor.BirthDate, 2026),
+            holderUser.Id, null, Arg.Any<CancellationToken>());
     }
 
     [Fact]

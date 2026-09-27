@@ -1,13 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using ParqueSur.Sports.Contracts.Catalog;
+using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Sports.Persistence;
 
 /// <summary>Consultas de solo lectura del catálogo deportivo para otros módulos.</summary>
-internal class SportsCatalog(SportsDbContext dbContext) : ISportsCatalog
+internal class SportsCatalog(SportsDbContext dbContext, ClubClock clock) : ISportsCatalog
 {
-	private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
-
 	public async Task<IReadOnlyList<CategoryInfoDto>> GetCategories(IEnumerable<Guid> categoryIds, CancellationToken cancellationToken)
 	{
 		var ids = categoryIds.Distinct().ToArray();
@@ -48,7 +47,7 @@ internal class SportsCatalog(SportsDbContext dbContext) : ISportsCatalog
 		if (ids.Length == 0)
 			return [];
 
-		var today = Today;
+		var today = clock.Today;
 		return await dbContext.Sports
 			.AsNoTracking()
 			.Where(s => ids.Contains(s.Id))

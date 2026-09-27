@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ParqueSur.API;
 using ParqueSur.API.Tests;
 using ParqueSur.Members.Persistence;
@@ -48,6 +50,9 @@ public class ApiFixture() : DatabaseFixture(
 
     private WebApplicationFactory<Program>? factory;
 
+    /// <summary>Logs de la API con sus scopes (CorrelationId, ClientIp, UserId).</summary>
+    public LogCapture Logs { get; } = new();
+
     public WebApplicationFactory<Program> Factory => factory ?? throw new InvalidOperationException("The fixture is not initialized.");
 
     protected override void AddServices(IServiceCollection services, IConfiguration configuration)
@@ -66,7 +71,13 @@ public class ApiFixture() : DatabaseFixture(
             .UseEnvironment("Testing")
             .UseSetting("ConnectionStrings:DefaultConnection", ConnectionString)
             .UseSetting("Jwt:Key", JwtKey)
-            .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin));
+            .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
+            // El mismo reloj que la fixture: emisión y validación de tokens, vigencias y panel en una fecha fija
+            .ConfigureTestServices(services =>
+            {
+                services.AddSingleton<TimeProvider>(Clock.Time);
+                services.AddSingleton<ILoggerProvider>(Logs);
+            }));
 
         // Arranca el host: valida las opciones y ejecuta IdentitySeeder (crea los roles)
         factory.CreateClient().Dispose();

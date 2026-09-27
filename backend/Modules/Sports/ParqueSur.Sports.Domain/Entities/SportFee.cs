@@ -10,7 +10,7 @@ internal class SportFee
     public Guid SportId { get; private set; }
     public decimal Amount { get; private set; }
     public DateOnly ValidFrom { get; private set; }
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
 
     private SportFee() { }
     internal static SportFee Create(Guid sportId, decimal amount, DateOnly validFrom)

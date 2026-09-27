@@ -9,6 +9,10 @@ namespace ParqueSur.Members.Domain.Tests;
 internal static class TestData
 {
     public static readonly DateOnly Today = new(2026, 9, 27);
+
+    /// <summary>Instante de las operaciones (lo pasan al dominio los repositorios con el reloj del club).</summary>
+    public static readonly DateTime Now = new(2026, 9, 27, 15, 0, 0, DateTimeKind.Utc);
+
     public static readonly Guid AdminId = Guid.NewGuid();
 
     /// <summary>Nacimiento de alguien que hoy cumple exactamente <paramref name="years"/> años.</summary>
@@ -17,11 +21,11 @@ internal static class TestData
     public static Membership Pending(PlanKind kind = PlanKind.Family, Guid? holderUserId = null)
     {
         var userId = holderUserId ?? Guid.NewGuid();
-        return Membership.Request(Guid.NewGuid(), kind, userId, BornYearsAgo(40), userId, Today);
+        return Membership.Request(Guid.NewGuid(), kind, userId, BornYearsAgo(40), userId, Today, Now);
     }
 
     public static Membership Active(PlanKind kind = PlanKind.Family) =>
-        Membership.CreateApproved(Guid.NewGuid(), kind, Guid.NewGuid(), BornYearsAgo(40), AdminId, Today);
+        Membership.CreateApproved(Guid.NewGuid(), kind, Guid.NewGuid(), BornYearsAgo(40), AdminId, Today, Now);
 
     public static Membership InStatus(MembershipStatus status, PlanKind kind = PlanKind.Family)
     {
@@ -37,15 +41,15 @@ internal static class TestData
                 return suspended;
             case MembershipStatus.Rejected:
                 var rejected = Pending(kind);
-                rejected.Reject(AdminId, "Sin datos");
+                rejected.Reject(AdminId, "Sin datos", Now);
                 return rejected;
             case MembershipStatus.Withdrawn:
                 var withdrawn = Pending(kind);
-                withdrawn.Withdraw();
+                withdrawn.Withdraw(Now);
                 return withdrawn;
             case MembershipStatus.Cancelled:
                 var cancelled = Active(kind);
-                cancelled.Cancel();
+                cancelled.Cancel(Now);
                 return cancelled;
             default:
                 throw new ArgumentOutOfRangeException(nameof(status));
@@ -60,5 +64,5 @@ internal static class TestData
     /// <summary>Inscribe a un miembro como lo haría un Admin (nace activa) o el socio (pendiente).</summary>
     public static SportEnrollment Enroll(
         Membership membership, Member member, EnrollmentCategoryDto? category = null, bool byAdmin = true, Gender gender = Gender.Female, int sportAge = 14) =>
-        membership.Enroll(member, category ?? Category(), gender, sportAge, member.UserId ?? AdminId, byAdmin ? AdminId : null);
+        membership.Enroll(member, category ?? Category(), gender, sportAge, member.UserId ?? AdminId, byAdmin ? AdminId : null, Now);
 }

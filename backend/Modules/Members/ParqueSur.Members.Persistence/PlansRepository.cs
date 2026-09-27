@@ -6,12 +6,14 @@ using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Persistence.Exceptions;
 using ParqueSur.Members.Persistence.Extensions;
 using ParqueSur.Members.Persistence.Mappings;
+using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Members.Persistence;
 
 internal class PlansRepository(
 	ILogger<PlansRepository> logger,
-	MembersDbContext dbContext) : IPlansRepository
+	MembersDbContext dbContext,
+	ClubClock clock) : IPlansRepository
 {
 	public async Task<IReadOnlyList<PlanDto>> GetPlans(bool includeAll, CancellationToken cancellationToken)
 	{
@@ -22,7 +24,7 @@ internal class PlansRepository(
 			.ToListAsync(cancellationToken);
 
 		// Se ordena en memoria: Kind se guarda como string y en SQL quedaría alfabético (Family antes que Individual)
-		var today = MembersClock.Today;
+		var today = clock.Today;
 		return [.. plans
 			.OrderBy(p => p.Kind)
 			.ThenBy(p => p.Name)
@@ -32,7 +34,7 @@ internal class PlansRepository(
 	public async Task<PlanDto> GetPlan(Guid planId, CancellationToken cancellationToken)
 	{
 		var plan = await FindPlan(planId, cancellationToken);
-		return plan.ToDto(MembersClock.Today);
+		return plan.ToDto(clock.Today);
 	}
 
 	public async Task<PlanDto> CreatePlan(CreatePlanRequest request, CancellationToken cancellationToken)
@@ -44,7 +46,7 @@ internal class PlansRepository(
 		await dbContext.SaveChangesChecked(cancellationToken);
 
 		logger.LogPlanSaved(plan.Id);
-		return plan.ToDto(MembersClock.Today);
+		return plan.ToDto(clock.Today);
 	}
 
 	public async Task<PlanDto> UpdatePlan(Guid planId, UpdatePlanRequest request, CancellationToken cancellationToken)
@@ -58,7 +60,7 @@ internal class PlansRepository(
 		await dbContext.SaveChangesChecked(cancellationToken);
 
 		logger.LogPlanSaved(plan.Id);
-		return plan.ToDto(MembersClock.Today);
+		return plan.ToDto(clock.Today);
 	}
 
 	public async Task<PlanDto> SetPlanActive(Guid planId, bool isActive, CancellationToken cancellationToken)
@@ -72,7 +74,7 @@ internal class PlansRepository(
 		await dbContext.SaveChangesChecked(cancellationToken);
 
 		logger.LogPlanSaved(plan.Id);
-		return plan.ToDto(MembersClock.Today);
+		return plan.ToDto(clock.Today);
 	}
 
 	public async Task<IReadOnlyList<PlanFeeDto>> GetFees(Guid planId, CancellationToken cancellationToken)
@@ -96,7 +98,7 @@ internal class PlansRepository(
 	{
 		var plan = await FindPlan(planId, cancellationToken);
 		var fee = plan.FindFee(feeId) ?? throw new FeeNotFoundException(feeId);
-		plan.RemoveFee(fee, MembersClock.Today);
+		plan.RemoveFee(fee, clock.Today);
 
 		await dbContext.SaveChangesChecked(cancellationToken);
 

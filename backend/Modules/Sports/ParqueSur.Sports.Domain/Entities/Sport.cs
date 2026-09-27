@@ -16,8 +16,8 @@ internal class Sport
     public Guid Id { get; private set; } = Guid.NewGuid();
     public string Name { get; private set; } = string.Empty;
     public bool IsActive { get; private set; } = true;
-    public DateTime CreatedAt { get; private set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime UpdatedAt { get; private set; }
 
     public IReadOnlyCollection<Category> Categories => categories;
     public IReadOnlyCollection<SportFee> Fees => fees;
@@ -41,19 +41,16 @@ internal class Sport
             throw new SportNameMaxLengthException(name);
 
         Name = name;
-        Touch();
     }
 
     public void Activate()
     {
         IsActive = true;
-        Touch();
     }
 
     public void Deactivate()
     {
         IsActive = false;
-        Touch();
     }
 
     public Category? FindCategory(Guid categoryId) => categories.SingleOrDefault(c => c.Id == categoryId);
@@ -64,7 +61,6 @@ internal class Sport
 
         var category = Category.Create(Id, name, gender, minAge, maxAge);
         categories.Add(category);
-        Touch();
         return category;
     }
 
@@ -74,7 +70,6 @@ internal class Sport
 
         category.SetName(name);
         category.SetAgeRule(gender, minAge, maxAge);
-        Touch();
     }
 
     public SportFee? FindFee(Guid feeId) => fees.SingleOrDefault(f => f.Id == feeId);
@@ -90,7 +85,6 @@ internal class Sport
 
         var fee = SportFee.Create(Id, amount, validFrom);
         fees.Add(fee);
-        Touch();
         return fee;
     }
 
@@ -100,17 +94,11 @@ internal class Sport
             throw new SportFeeNotRemovableException(fee.ValidFrom);
 
         fees.Remove(fee);
-        Touch();
     }
 
     private void EnsureUniqueCategory(string name, CategoryGender gender, Guid? exceptId)
     {
         if (categories.Any(c => c.Id != exceptId && c.Matches(name ?? string.Empty, gender)))
             throw new CategoryDuplicateException(name ?? string.Empty);
-    }
-
-    private void Touch()
-    {
-        UpdatedAt = DateTime.UtcNow;
     }
 }

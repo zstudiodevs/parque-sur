@@ -54,7 +54,7 @@ public class SportEnrollmentTests
     public void Enroll_PendingMember_Throws()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: false, Now);
 
         Assert.Throws<MemberInvalidStatusException>(() => Enroll(membership, member));
     }
@@ -76,7 +76,7 @@ public class SportEnrollmentTests
     {
         var membership = Active();
         var sportId = Guid.NewGuid();
-        membership.EndEnrollment(Enroll(membership, membership.Holder, Category(sportId)));
+        membership.EndEnrollment(Enroll(membership, membership.Holder, Category(sportId)), Now);
 
         var enrollment = Enroll(membership, membership.Holder, Category(sportId));
 
@@ -99,7 +99,7 @@ public class SportEnrollmentTests
     public void Enroll_SameSportForAnotherMember_Succeeds()
     {
         var membership = Active();
-        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true);
+        var member = membership.AddMemberWithAccount(Guid.NewGuid(), PlanKind.Family, addedByAdmin: true, Now);
         var sportId = Guid.NewGuid();
         Enroll(membership, membership.Holder, Category(sportId));
 
@@ -181,7 +181,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
 
-        membership.ApproveEnrollment(enrollment, AdminId);
+        membership.ApproveEnrollment(enrollment, AdminId, Now);
 
         Assert.Equal(EnrollmentStatus.Active, enrollment.Status);
         Assert.Equal(AdminId, enrollment.ReviewedByUserId);
@@ -194,7 +194,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: true);
 
-        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.ApproveEnrollment(enrollment, AdminId));
+        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.ApproveEnrollment(enrollment, AdminId, Now));
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public class SportEnrollmentTests
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
         membership.Suspend();
 
-        Assert.Throws<MembershipInvalidStatusException>(() => membership.ApproveEnrollment(enrollment, AdminId));
+        Assert.Throws<MembershipInvalidStatusException>(() => membership.ApproveEnrollment(enrollment, AdminId, Now));
     }
 
     [Fact]
@@ -213,7 +213,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
 
-        membership.RejectEnrollment(enrollment, AdminId, "  Cupo completo ");
+        membership.RejectEnrollment(enrollment, AdminId, "  Cupo completo ", Now);
 
         Assert.Equal(EnrollmentStatus.Rejected, enrollment.Status);
         Assert.Equal("Cupo completo", enrollment.RejectionReason);
@@ -230,7 +230,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
 
-        Assert.Throws<RejectionReasonNullOrEmptyException>(() => membership.RejectEnrollment(enrollment, AdminId, reason!));
+        Assert.Throws<RejectionReasonNullOrEmptyException>(() => membership.RejectEnrollment(enrollment, AdminId, reason!, Now));
         Assert.Equal(EnrollmentStatus.Pending, enrollment.Status);
     }
 
@@ -241,7 +241,7 @@ public class SportEnrollmentTests
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
 
         Assert.Throws<RejectionReasonMaxLengthException>(() =>
-            membership.RejectEnrollment(enrollment, AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength + 1)));
+            membership.RejectEnrollment(enrollment, AdminId, new string('a', MembershipConstants.RejectionReasonMaxLength + 1), Now));
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: true);
 
-        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.RejectEnrollment(enrollment, AdminId, "Motivo"));
+        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.RejectEnrollment(enrollment, AdminId, "Motivo", Now));
     }
 
     // --- Baja ------------------------------------------------------------------------------------
@@ -263,7 +263,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: byAdmin);
 
-        membership.EndEnrollment(enrollment);
+        membership.EndEnrollment(enrollment, Now);
 
         Assert.Equal(EnrollmentStatus.Ended, enrollment.Status);
         Assert.NotNull(enrollment.EndedAt);
@@ -274,9 +274,9 @@ public class SportEnrollmentTests
     {
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder);
-        membership.EndEnrollment(enrollment);
+        membership.EndEnrollment(enrollment, Now);
 
-        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.EndEnrollment(enrollment));
+        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.EndEnrollment(enrollment, Now));
     }
 
     [Fact]
@@ -284,9 +284,9 @@ public class SportEnrollmentTests
     {
         var membership = Active();
         var enrollment = Enroll(membership, membership.Holder, byAdmin: false);
-        membership.RejectEnrollment(enrollment, AdminId, "Motivo");
+        membership.RejectEnrollment(enrollment, AdminId, "Motivo", Now);
 
-        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.EndEnrollment(enrollment));
+        Assert.Throws<EnrollmentInvalidStatusException>(() => membership.EndEnrollment(enrollment, Now));
     }
 
     [Fact]
@@ -296,7 +296,7 @@ public class SportEnrollmentTests
         var enrollment = Enroll(membership, membership.Holder);
         membership.Suspend();
 
-        membership.EndEnrollment(enrollment);
+        membership.EndEnrollment(enrollment, Now);
 
         Assert.Equal(EnrollmentStatus.Ended, enrollment.Status);
     }
@@ -306,9 +306,9 @@ public class SportEnrollmentTests
     {
         var membership = Active();
         var rejected = Enroll(membership, membership.Holder, byAdmin: false);
-        membership.RejectEnrollment(rejected, AdminId, "Motivo");
+        membership.RejectEnrollment(rejected, AdminId, "Motivo", Now);
 
-        membership.Cancel();
+        membership.Cancel(Now);
 
         Assert.Equal(EnrollmentStatus.Rejected, rejected.Status);
         Assert.Null(rejected.EndedAt);
@@ -377,7 +377,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var sportId = Guid.NewGuid();
         var enrollment = Enroll(membership, membership.Holder, Category(sportId));
-        membership.EndEnrollment(enrollment);
+        membership.EndEnrollment(enrollment, Now);
 
         Assert.Throws<EnrollmentInvalidStatusException>(() =>
             membership.ChangeEnrollmentCategory(enrollment, Category(sportId), Gender.Female, sportAge: 14));
@@ -389,7 +389,7 @@ public class SportEnrollmentTests
         var membership = Active();
         var sportId = Guid.NewGuid();
         var enrollment = Enroll(membership, membership.Holder, Category(sportId));
-        membership.Cancel();
+        membership.Cancel(Now);
 
         Assert.Throws<MembershipInvalidStatusException>(() =>
             membership.ChangeEnrollmentCategory(enrollment, Category(sportId), Gender.Female, sportAge: 14));

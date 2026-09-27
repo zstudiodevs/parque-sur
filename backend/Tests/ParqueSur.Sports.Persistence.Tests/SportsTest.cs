@@ -11,8 +11,8 @@ public abstract class SportsTest(SportsDatabaseFixture fixture) : IAsyncLifetime
 {
     protected SportsDatabaseFixture Fixture { get; } = fixture;
 
-    /// <summary>Hoy en UTC, como el repositorio.</summary>
-    protected static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Hoy en el club, según el reloj de la fixture (el mismo que usa el repositorio).</summary>
+    protected DateOnly Today => Fixture.Clock.Today;
 
     public virtual async ValueTask InitializeAsync() => await Fixture.ResetAsync();
 

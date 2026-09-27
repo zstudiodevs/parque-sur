@@ -86,6 +86,21 @@ public class MembershipEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task SuspendAndReactivate_EnrollmentsFollowTheMembership()
+    {
+        var club = await CreateClub();
+        var memberId = club.Membership.Members[0].Id;
+        await Read<MembershipDto>(await club.Admin.Client.PostAsJsonAsync(
+            $"/api/Memberships/{club.Membership.Id}/members/{memberId}/enrollments", new EnrollRequest(club.Category.Id), Json, Ct));
+
+        var suspended = await Read<MembershipDto>(await club.Admin.Client.PostAsync($"/api/Memberships/{club.Membership.Id}/suspend", null, Ct));
+        var reactivated = await Read<MembershipDto>(await club.Admin.Client.PostAsync($"/api/Memberships/{club.Membership.Id}/reactivate", null, Ct));
+
+        Assert.Equal((EnrollmentStatus.Suspended, 10000m), (suspended.Members[0].Enrollments.Single().Status, suspended.MonthlyTotal));
+        Assert.Equal((EnrollmentStatus.Active, 11500m), (reactivated.Members[0].Enrollments.Single().Status, reactivated.MonthlyTotal));
+    }
+
+    [Fact]
     public async Task Enroll_CategoryNotAcceptingGender_ReturnsBadRequestWithCode()
     {
         var club = await CreateClub();

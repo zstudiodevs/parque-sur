@@ -57,7 +57,7 @@ public abstract class UsersTest(UsersDatabaseFixture fixture) : IAsyncLifetime
         Identity(async userManager =>
         {
             var user = await userManager.FindByIdAsync(userId.ToString());
-            user!.Delete();
+            user!.Delete(Fixture.Clock.UtcNow);
             return await userManager.UpdateAsync(user);
         });
 

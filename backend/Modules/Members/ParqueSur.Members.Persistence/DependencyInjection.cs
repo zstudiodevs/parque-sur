@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Shared.Infrastructure;
 using ParqueSur.Members.Contracts.Repositories;
 
 namespace ParqueSur.Members.Persistence;
@@ -15,9 +16,11 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' not found.");
 
-        services.AddDbContext<MembersDbContext>(options =>
+        services.AddSharedInfrastructure(configuration);
+        services.AddDbContext<MembersDbContext>((sp, options) =>
             options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema)));
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
+                .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddScoped<IPlansRepository, PlansRepository>();
         services.AddScoped<IMembershipsRepository, MembershipsRepository>();

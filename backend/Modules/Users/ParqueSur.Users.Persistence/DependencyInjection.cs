@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Shared.Infrastructure;
 using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Constants;
@@ -20,9 +21,11 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' not found.");
 
-        services.AddDbContext<UsersDbContext>(options =>
+        services.AddSharedInfrastructure(configuration);
+        services.AddDbContext<UsersDbContext>((sp, options) =>
             options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema)));
+                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
+                .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddIdentityCore<User>(options =>
         {

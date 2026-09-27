@@ -46,3 +46,6 @@ coverage/
 .angular/*
 
 
+
+# Secretos del entorno Docker local
+deploy/.env

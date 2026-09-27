@@ -10,6 +10,7 @@ using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Sports.Contracts;
 using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Users.Contracts.Directory;
@@ -25,7 +26,8 @@ internal class MembershipsService(
     IMembershipsRepository membershipsRepository,
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
-    MembershipEnricher enricher) : IMembershipsService
+    MembershipEnricher enricher,
+    ClubClock clock) : IMembershipsService
 {
     /// <summary>Franjas de edad real del panel (en este orden); los socios sin fecha cuentan como <c>Unknown</c>.</summary>
     private static readonly (string Key, int Min, int? Max)[] AgeRanges =
@@ -157,7 +159,7 @@ internal class MembershipsService(
                     : (m.BirthDate, m.Gender))
                 .ToList();
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = clock.Today;
             var ages = people.Select(p => p.BirthDate is { } birthDate ? Age.On(birthDate, today) : (int?)null).ToList();
 
             List<CountByKeyDto> byGender =
@@ -194,7 +196,7 @@ internal class MembershipsService(
     {
         try
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = clock.Today;
             var data = await membershipsRepository.GetAlertsData(
                 today.AddDays(TurningFifteenNoticeDays).AddYears(-AccountRequiredAge), cancellationToken);
 

@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/Modules/Shared/">
     <Project Path="Modules/Shared/ParqueSur.Shared/ParqueSur.Shared.csproj" Id="9e508830-b86e-4e56-ae58-631a264800ec" />
+    <Project Path="Modules/Shared/ParqueSur.Shared.Infrastructure/ParqueSur.Shared.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/Modules/Sports/">
     <Project Path="Modules/Sports/ParqueSur.Sports.Application/ParqueSur.Sports.Application.csproj" />
@@ -36,4 +37,5 @@
     <Project Path="Tests/ParqueSur.Users.Persistence.Tests/ParqueSur.Users.Persistence.Tests.csproj" />
   </Folder>
   <Project Path="ParqueSur.API/ParqueSur.API.csproj" />
+  <Project Path="ParqueSur.Migrator/ParqueSur.Migrator.csproj" />
 </Solution>
