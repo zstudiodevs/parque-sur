@@ -30,6 +30,21 @@ public interface IMembershipsRepository
 
     Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken);
 
+    /// <summary>Planes de las afiliaciones activas con su cuota vigente, e inscripciones activas por deporte.</summary>
+    Task<RevenueCountsDto> GetRevenueCounts(CancellationToken cancellationToken);
+
+    /// <summary>Afiliaciones y socios activos por plan, y los datos propios de cada socio activo.</summary>
+    Task<CompositionDataDto> GetCompositionData(CancellationToken cancellationToken);
+
+    /// <summary>Altas, bajas y aprobaciones de los últimos <paramref name="months"/> meses (el actual incluido).</summary>
+    Task<TrendsDto> GetTrends(int months, int approvalWindowDays, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Menores sin cuenta activos de afiliaciones activas nacidos hasta <paramref name="bornUpTo"/> (cumplen 15 antes
+    /// del límite, o ya los cumplieron), e inscripciones activas de miembros activos de afiliaciones activas.
+    /// </summary>
+    Task<AlertsDataDto> GetAlertsData(DateOnly bornUpTo, CancellationToken cancellationToken);
+
     /// <param name="approvedByUserId">Si se indica, la afiliación nace aprobada por ese Admin (y admite planes no públicos).</param>
     Task<MembershipDto> CreateMembership(
         Guid planId,
@@ -77,4 +92,7 @@ public interface IMembershipsRepository
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken);
+
+    /// <summary>Inscriptos vivos por categoría de todos los deportes (mismo conteo que <see cref="GetEnrollmentCounts"/>).</summary>
+    Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> GetAllEnrollmentCounts(CancellationToken cancellationToken);
 }

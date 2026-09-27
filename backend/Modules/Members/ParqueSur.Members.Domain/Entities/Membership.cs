@@ -1,3 +1,4 @@
+using ParqueSur.Members.Contracts;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
@@ -23,6 +24,8 @@ internal class Membership
     public DateTime? ReviewedAt { get; private set; }
     public Guid? ReviewedByUserId { get; private set; }
     public string? RejectionReason { get; private set; }
+    /// <summary>Cuándo terminó (rechazada, retirada o cancelada); null mientras está viva.</summary>
+    public DateTime? EndedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
 
     public IReadOnlyCollection<Member> Members => members;
@@ -78,6 +81,7 @@ internal class Membership
             member.Reject();
         Status = MembershipStatus.Rejected;
         RejectionReason = reason;
+        EndedAt = DateTime.UtcNow;
         MarkReviewed(adminUserId);
     }
 
@@ -87,6 +91,7 @@ internal class Membership
         EnsureStatus(MembershipStatus.Pending);
         EndMembers();
         Status = MembershipStatus.Withdrawn;
+        EndedAt = DateTime.UtcNow;
         Touch();
     }
 
@@ -109,6 +114,7 @@ internal class Membership
         EnsureStatus(MembershipStatus.Active, MembershipStatus.Suspended);
         EndMembers();
         Status = MembershipStatus.Cancelled;
+        EndedAt = DateTime.UtcNow;
         Touch();
     }
 

@@ -19,7 +19,9 @@ describe('MinorDialog', () => {
   const selectGender = (label: string) => {
     el.querySelector<HTMLElement>('mat-select .mat-mdc-select-trigger')!.click();
     fixture.detectChanges();
-    [...document.querySelectorAll<HTMLElement>('mat-option')].find((o) => o.textContent?.trim() === label)!.click();
+    [...document.querySelectorAll<HTMLElement>('mat-option')]
+      .find((o) => o.textContent?.trim() === label)!
+      .click();
     fixture.detectChanges();
   };
   const submit = async () => {
@@ -86,7 +88,9 @@ describe('MinorDialog', () => {
 
   it('shows API errors translated', async () => {
     save.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'MinorRequiresFamilyPlan' } })),
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { code: 'MinorRequiresFamilyPlan' } }),
+      ),
     );
     setInput(0, 'Sol');
     setInput(1, 'Pérez');
@@ -94,7 +98,9 @@ describe('MinorDialog', () => {
     selectGender('Femenino');
     await submit();
 
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('solo pueden sumarse a un grupo familiar');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'solo pueden sumarse a un grupo familiar',
+    );
     expect(dialogRef.close).not.toHaveBeenCalled();
   });
 });

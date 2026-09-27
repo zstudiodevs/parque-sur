@@ -1,5 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { email, form, FormField, FormSubmitOptions, required, submit } from '@angular/forms/signals';
+import {
+  email,
+  form,
+  FormField,
+  FormSubmitOptions,
+  required,
+  submit,
+} from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -38,7 +45,8 @@ export interface AccountMemberDialogData {
           </div>
         }
         <p class="group-label">
-          Escribe el email con el que se registró. Si todavía no tiene cuenta, tiene que crearla primero.
+          Escribe el email con el que se registró. Si todavía no tiene cuenta, tiene que crearla
+          primero.
         </p>
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
@@ -55,7 +63,9 @@ export interface AccountMemberDialogData {
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
-        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
+        <button mat-button type="button" mat-dialog-close [disabled]="submitting()">
+          Cancelar
+        </button>
         <button mat-flat-button type="submit" [disabled]="submitting()">
           @if (submitting()) {
             <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />

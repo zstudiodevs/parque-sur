@@ -11,7 +11,8 @@
     }
 
     <p class="group-label">
-      {{ data.member.firstName }} {{ data.member.lastName }} · {{ genderLabel }} · {{ sportAge }} años al 31/12
+      {{ data.member.firstName }} {{ data.member.lastName }} · {{ genderLabel }} ·
+      {{ sportAge }} años al 31/12
     </p>
 
     @if (loading()) {
@@ -49,7 +50,10 @@
             <mat-option [value]="option.category.id" [disabled]="!!option.mismatch">
               <span class="category-option">
                 <span>{{ option.category.name }}</span>
-                <span class="muted">{{ option.mismatch ?? describeAgeRange(option.category.minAge, option.category.maxAge) }}</span>
+                <span class="muted">{{
+                  option.mismatch ??
+                    describeAgeRange(option.category.minAge, option.category.maxAge)
+                }}</span>
               </span>
             </mat-option>
           } @empty {
@@ -67,7 +71,11 @@
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close [disabled]="submitting()">Cancelar</button>
-    <button mat-flat-button type="submit" [disabled]="submitting() || loading() || sportOptions().length === 0">
+    <button
+      mat-flat-button
+      type="submit"
+      [disabled]="submitting() || loading() || sportOptions().length === 0"
+    >
       @if (submitting()) {
         <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
       }

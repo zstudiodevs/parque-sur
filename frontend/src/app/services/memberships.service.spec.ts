@@ -55,6 +55,20 @@ describe('MembershipsService', () => {
   it('gets the club stats', () => {
     service.getStats().subscribe();
     expect(httpMock.expectOne(`${api}/memberships/stats`).request.method).toBe('GET');
+
+    service.getAlerts().subscribe();
+    expect(httpMock.expectOne(`${api}/memberships/stats/alerts`).request.method).toBe('GET');
+
+    service.getComposition().subscribe();
+    expect(httpMock.expectOne(`${api}/memberships/stats/composition`).request.method).toBe('GET');
+
+    service.getTrends().subscribe();
+    expect(httpMock.expectOne(`${api}/memberships/stats/trends?months=6`).request.method).toBe(
+      'GET',
+    );
+
+    service.getRevenue().subscribe();
+    expect(httpMock.expectOne(`${api}/memberships/stats/revenue`).request.method).toBe('GET');
   });
 
   it('searches with only the filters that are set', () => {

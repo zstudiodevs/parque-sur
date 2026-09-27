@@ -55,7 +55,13 @@ const members: Member[] = [
     status: 'Pending',
     birthDate: '2018-05-05',
     enrollments: [
-      enrollment({ id: 'e2', memberId: 'kid', status: 'Rejected', rejectionReason: 'Sin cupo', categoryName: 'Mini' }),
+      enrollment({
+        id: 'e2',
+        memberId: 'kid',
+        status: 'Rejected',
+        rejectionReason: 'Sin cupo',
+        categoryName: 'Mini',
+      }),
     ],
   }),
 ];
@@ -78,16 +84,20 @@ describe('MemberList', () => {
     await fixture.whenStable();
   };
   const text = () => el.textContent?.replace(/\s+/g, ' ') ?? '';
-  const names = () => [...el.querySelectorAll('.name')].map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
+  const names = () =>
+    [...el.querySelectorAll('.name')].map((n) => n.textContent?.replace(/\s+/g, ' ').trim());
   const menuButtons = (label: string) =>
-    [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.getAttribute('aria-label')?.startsWith(label));
+    [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+      b.getAttribute('aria-label')?.startsWith(label),
+    );
   /** Abre el menú y devuelve los textos de sus opciones (solo del último panel abierto). */
   const openMenu = (button: HTMLButtonElement) => {
     button.click();
     fixture.detectChanges();
     return [...lastPanel().querySelectorAll('button')].map((b) => b.textContent?.trim());
   };
-  const lastPanel = () => [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel')].at(-1)!;
+  const lastPanel = () =>
+    [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel')].at(-1)!;
 
   beforeEach(() => TestBed.configureTestingModule({ imports: [MemberList] }).compileComponents());
 
@@ -103,7 +113,9 @@ describe('MemberList', () => {
 
   it('lets the holder enroll active members, remove others and drop sports', async () => {
     await render('holder');
-    expect(openMenu(menuButtons('Acciones de Titular')[0])).toEqual(['sportsInscribir a un deporte']);
+    expect(openMenu(menuButtons('Acciones de Titular')[0])).toEqual([
+      'sportsInscribir a un deporte',
+    ]);
     expect(openMenu(menuButtons('Acciones de Sol')[0])).toEqual(['person_removeQuitar del grupo']);
     expect(menuButtons('Acciones de Hockey de Titular').length).toBe(1);
   });
@@ -111,7 +123,9 @@ describe('MemberList', () => {
   it('lets a member without holder rights manage only their own sports', async () => {
     await render('readonly', 'Active', 'holder');
     const emitted: string[] = [];
-    fixture.componentInstance.endEnrollment.subscribe(({ enrollment }) => emitted.push(enrollment.id));
+    fixture.componentInstance.endEnrollment.subscribe(({ enrollment }) =>
+      emitted.push(enrollment.id),
+    );
 
     const [own] = menuButtons('Acciones de Hockey de Titular');
     expect(openMenu(own)).toEqual(['logoutDar de baja']);
@@ -126,7 +140,11 @@ describe('MemberList', () => {
     fixture.componentInstance.approve.subscribe((m) => emitted.push(m.id));
 
     const kidMenu = menuButtons('Acciones de Sol')[0];
-    expect(openMenu(kidMenu)).toEqual(['check_circleAprobar', 'cancelRechazar', 'person_removeQuitar del grupo']);
+    expect(openMenu(kidMenu)).toEqual([
+      'check_circleAprobar',
+      'cancelRechazar',
+      'person_removeQuitar del grupo',
+    ]);
     lastPanel().querySelector<HTMLButtonElement>('button')!.click();
     expect(emitted).toEqual(['kid']);
 

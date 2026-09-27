@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { formatMoney } from '../../utils/money';
 import { formatStat, StatCard } from './stat-card';
 
 async function render(inputs: Record<string, unknown>) {
@@ -17,9 +18,48 @@ describe('formatStat', () => {
     expect(formatStat(12_900)).toBe('12,9 mil');
     expect(formatStat(1_250_000)).toBe('1,3 M');
   });
+
+  it('formats money in pesos, abbreviating only from the million', () => {
+    expect(formatStat(245_000.4, 'money')).toBe(formatMoney(245_000));
+    expect(formatStat(1_250_000, 'money')).toBe('$ 1,3 M');
+  });
+
+  it('formats hours as a duration', () => {
+    expect(formatStat(0.4, 'hours')).toBe('Menos de 1 h');
+    expect(formatStat(5.4, 'hours')).toBe('5 h');
+    expect(formatStat(60, 'hours')).toBe('2,5 días');
+  });
 });
 
 describe('StatCard', () => {
+  it('shows the variation with an arrow and a tone that depends on which direction is good', async () => {
+    const up = await render({
+      label: 'Altas',
+      value: 5,
+      delta: { value: 3, label: 'vs agosto', goodWhen: 'up' },
+    });
+    expect(up.querySelector('.delta')?.classList).toContain('good');
+    expect(up.querySelector('.delta')?.textContent).toContain('arrow_upward');
+    expect(up.querySelector('.delta')?.textContent).toContain('+3 vs agosto');
+
+    TestBed.resetTestingModule();
+    const worse = await render({
+      label: 'Bajas',
+      value: 5,
+      delta: { value: 2, label: 'vs agosto', goodWhen: 'down' },
+    });
+    expect(worse.querySelector('.delta')?.classList).toContain('bad');
+
+    TestBed.resetTestingModule();
+    const same = await render({
+      label: 'Bajas',
+      value: 0,
+      delta: { value: 0, label: 'vs agosto', goodWhen: 'down' },
+    });
+    expect(same.querySelector('.delta')?.classList).toContain('neutral');
+    expect(same.querySelector('.delta')?.textContent).toContain('Igual vs agosto');
+  });
+
   it('shows the label, the value and the hint', async () => {
     const el = await render({
       label: 'Socios activos',

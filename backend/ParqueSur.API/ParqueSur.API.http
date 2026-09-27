@@ -273,6 +273,26 @@ Authorization: Bearer {{AccessToken}}
 
 ###
 
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/stats/revenue
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/stats/composition
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/stats/alerts
+Authorization: Bearer {{AccessToken}}
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Memberships/stats/trends?months=6
+Authorization: Bearer {{AccessToken}}
+
+###
+
 GET {{ParqueSur.API_HostAddress}}/api/Memberships?status=Pending&search=doe&page=1&pageSize=20
 Authorization: Bearer {{AccessToken}}
 
@@ -393,3 +413,8 @@ DELETE {{ParqueSur.API_HostAddress}}/api/Memberships/{{MembershipId}}/enrollment
 Authorization: Bearer {{AccessToken}}
 
 ###
+
+###
+
+GET {{ParqueSur.API_HostAddress}}/api/Enrollments/stats
+Authorization: Bearer {{AccessToken}}

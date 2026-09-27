@@ -33,6 +33,15 @@
   }
 </section>
 
+@if (showAlerts()) {
+  <section class="section" aria-labelledby="alerts-title" animate.enter="enter-fade-up">
+    <div class="section-header">
+      <h2 id="alerts-title">Avisos</h2>
+    </div>
+    <app-dashboard-alerts [alerts]="alertsValue()" [error]="alertsError()" />
+  </section>
+}
+
 <section class="section reveal" style="--i: 3" aria-labelledby="club-title">
   <div class="section-header">
     <h2 id="club-title">Club</h2>
@@ -58,5 +67,212 @@
       [loading]="stats.isLoading()"
       [error]="statsError()"
     />
+    <app-stat-card
+      label="Menores sin cuenta"
+      icon="child_care"
+      hint="Socios menores de 15 del grupo familiar"
+      [value]="compositionValue()?.minorsWithoutAccount ?? null"
+      [loading]="composition.isLoading()"
+      [error]="compositionError()"
+    />
+  </div>
+
+  <div class="panels">
+    <div class="surface panel">
+      <h3>Socios por plan</h3>
+      <app-bar-list
+        ariaLabel="Socios activos por plan"
+        emptyText="No hay afiliaciones activas."
+        [items]="membersByPlan()"
+        [loading]="composition.isLoading()"
+        [error]="compositionError()"
+      />
+    </div>
+    <div class="surface panel">
+      <h3>Socios por género</h3>
+      <app-bar-list
+        ariaLabel="Socios activos por género"
+        emptyText="No hay socios activos."
+        [items]="membersByGender()"
+        [loading]="composition.isLoading()"
+        [error]="compositionError()"
+      />
+    </div>
+    <div class="surface panel">
+      <h3>Socios por edad</h3>
+      <app-bar-list
+        ariaLabel="Socios activos por franja de edad"
+        emptyText="No hay socios activos."
+        [items]="membersByAge()"
+        [loading]="composition.isLoading()"
+        [error]="compositionError()"
+      />
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" style="--i: 4" aria-labelledby="revenue-title">
+  <div class="section-header">
+    <h2 id="revenue-title">Ingresos estimados</h2>
+  </div>
+  <p class="section-note muted">
+    Lo que suman por mes las afiliaciones activas con las cuotas y aranceles vigentes hoy. No
+    refleja pagos.
+  </p>
+
+  <div class="block">
+    <app-stat-card
+      label="Ingreso mensual estimado"
+      icon="payments"
+      format="money"
+      [value]="revenueValue()?.total ?? null"
+      [hint]="revenueHint()"
+      [loading]="revenue.isLoading()"
+      [error]="revenueError()"
+    />
+
+    <div class="surface panel">
+      <h3>Por plan</h3>
+      <app-bar-list
+        ariaLabel="Ingreso estimado por plan"
+        emptyText="No hay afiliaciones activas."
+        [items]="revenueByPlan()"
+        [loading]="revenue.isLoading()"
+        [error]="revenueError()"
+      />
+    </div>
+
+    <div class="surface panel">
+      <h3>Por deporte</h3>
+      <app-bar-list
+        ariaLabel="Ingreso estimado por deporte"
+        emptyText="No hay inscripciones activas."
+        [items]="revenueBySport()"
+        [loading]="revenue.isLoading()"
+        [error]="revenueError()"
+      />
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" style="--i: 5" aria-labelledby="sports-title">
+  <div class="section-header">
+    <h2 id="sports-title">Deportes</h2>
+  </div>
+
+  <div class="block">
+    <div class="card-stack">
+      <app-stat-card
+        label="Inscriptos activos"
+        icon="sports"
+        link="/admin/enrollments"
+        [queryParams]="{ view: 'all', status: 'Active' }"
+        [value]="activeEnrollments()"
+        [hint]="'En ' + (sportStatsValue()?.length ?? 0) + ' deportes'"
+        [loading]="sportStats.isLoading()"
+        [error]="sportStatsError()"
+      />
+      <app-stat-card
+        label="Categorías sin inscriptos"
+        icon="group_off"
+        [value]="sportStatsValue() ? emptyCategories().length : null"
+        [hint]="emptyCategoriesHint()"
+        [loading]="sportStats.isLoading()"
+        [error]="sportStatsError()"
+      />
+    </div>
+
+    <div class="surface panel">
+      <h3>Inscriptos activos por deporte</h3>
+      <app-bar-list
+        ariaLabel="Inscriptos activos por deporte"
+        emptyText="No hay deportes activos."
+        [items]="enrolledBySport()"
+        [loading]="sportStats.isLoading()"
+        [error]="sportStatsError()"
+      />
+    </div>
+
+    <div class="surface panel">
+      <h3>Categorías sin inscriptos</h3>
+      @if (sportStatsValue()) {
+        @if (emptyCategories().length === 0) {
+          <p class="muted panel-text">Todas las categorías activas tienen inscriptos.</p>
+        } @else {
+          <ul class="plain-list">
+            @for (category of emptyCategories(); track category.id) {
+              <li>
+                <a [routerLink]="['/admin/sports', category.sportId]">
+                  <span class="muted">{{ category.sportName }} ·</span>
+                  {{ category.name }}
+                </a>
+                <span class="muted">{{ category.genderLabel }}</span>
+              </li>
+            }
+          </ul>
+        }
+      } @else if (sportStatsError(); as error) {
+        <p class="panel-text error">{{ error }}</p>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section reveal" style="--i: 6" aria-labelledby="trends-title">
+  <div class="section-header">
+    <h2 id="trends-title">Evolución</h2>
+  </div>
+  <p class="section-note muted">
+    El mes en curso comparado con el anterior, y los últimos seis meses.
+  </p>
+
+  <div class="stats">
+    <app-stat-card
+      label="Altas este mes"
+      icon="person_add"
+      [value]="currentMonth()?.newMembers ?? null"
+      [delta]="newMembersDelta()"
+      [hint]="newMembersHint()"
+      [loading]="trends.isLoading()"
+      [error]="trendsError()"
+    />
+    <app-stat-card
+      label="Bajas este mes"
+      icon="person_remove"
+      [value]="currentMonth()?.leftMembers ?? null"
+      [delta]="leftMembersDelta()"
+      [loading]="trends.isLoading()"
+      [error]="trendsError()"
+    />
+    <app-stat-card
+      label="Tiempo medio de aprobación"
+      icon="schedule"
+      format="hours"
+      [value]="trendsValue()?.averageMembershipApprovalHours ?? null"
+      [hint]="approvalHint()"
+      [loading]="trends.isLoading()"
+      [error]="trendsError()"
+    />
+  </div>
+
+  <div class="panels">
+    <div class="surface panel">
+      <h3>Altas por mes</h3>
+      <app-column-chart
+        ariaLabel="Socios aprobados por mes"
+        [items]="newMembersColumns()"
+        [loading]="trends.isLoading()"
+        [error]="trendsError()"
+      />
+    </div>
+    <div class="surface panel">
+      <h3>Bajas por mes</h3>
+      <app-column-chart
+        ariaLabel="Socios que dejaron el club por mes"
+        [items]="leftMembersColumns()"
+        [loading]="trends.isLoading()"
+        [error]="trendsError()"
+      />
+    </div>
   </div>
 </section>

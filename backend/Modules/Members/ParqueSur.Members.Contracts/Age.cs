@@ -1,7 +1,7 @@
-namespace ParqueSur.Members.Domain.Entities;
+namespace ParqueSur.Members.Contracts;
 
 /// <summary>Edad real (años cumplidos). La edad deportiva de las categorías es otra: ver Sports.Contracts.SportAge.</summary>
-internal static class Age
+public static class Age
 {
     public static int On(DateOnly birthDate, DateOnly date)
     {

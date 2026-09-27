@@ -1,3 +1,4 @@
+using ParqueSur.Members.Contracts;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
@@ -25,6 +26,8 @@ internal class Member
     public DateOnly? BirthDate { get; private set; }
     public Gender? Gender { get; private set; }
     public DateTime JoinedAt { get; private set; } = DateTime.UtcNow;
+    /// <summary>Cuándo pasó a ser socio (se aprobó o nació aprobado); null si nunca lo fue.</summary>
+    public DateTime? ApprovedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; } = DateTime.UtcNow;
     public DateTime? RemovedAt { get; private set; }
 
@@ -42,6 +45,7 @@ internal class Member
         UserId = userId,
         IsHolder = isHolder,
         Status = status,
+        ApprovedAt = status == MemberStatus.Active ? DateTime.UtcNow : null,
     };
 
     internal static Member CreateMinor(
@@ -62,6 +66,7 @@ internal class Member
             BirthDate = birthDate,
             Gender = gender,
             Status = status,
+            ApprovedAt = status == MemberStatus.Active ? DateTime.UtcNow : null,
         };
     }
 
@@ -69,6 +74,7 @@ internal class Member
     {
         EnsureStatus(MemberStatus.Pending);
         Status = MemberStatus.Active;
+        ApprovedAt = DateTime.UtcNow;
         Touch();
     }
 

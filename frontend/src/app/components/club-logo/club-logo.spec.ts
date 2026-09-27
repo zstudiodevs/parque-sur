@@ -18,6 +18,8 @@ describe('ClubLogo', () => {
     fixture.componentRef.setInput('tone', 'black');
     await fixture.whenStable();
 
-    expect((fixture.nativeElement as HTMLElement).querySelector('.mark')?.classList).toContain('black');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.mark')?.classList).toContain(
+      'black',
+    );
   });
 });

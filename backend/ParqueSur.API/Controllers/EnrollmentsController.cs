@@ -109,6 +109,16 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>Inscriptos (activos y pendientes) por deporte y categoría, para el panel de administración.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("Enrollments/stats")]
+    [ProducesResponseType<IReadOnlyList<SportEnrollmentStatsDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Stats(CancellationToken cancellationToken)
+    {
+        var result = await enrollmentsService.GetStatsAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     private async Task<IActionResult> ForCurrentUser(Func<Guid, Task<OperationResult<MembershipDto>>> operation)
     {
         if (!User.TryGetUserId(out var userId))

@@ -17,6 +17,10 @@ public interface IMembershipsService
 
     // Administración: lo que da de alta un Admin nace aprobado.
     Task<OperationResult<MembershipStatsDto>> GetStatsAsync(CancellationToken cancellationToken);
+    Task<OperationResult<RevenueStatsDto>> GetRevenueAsync(CancellationToken cancellationToken);
+    Task<OperationResult<CompositionStatsDto>> GetCompositionAsync(CancellationToken cancellationToken);
+    Task<OperationResult<AlertsDto>> GetAlertsAsync(CancellationToken cancellationToken);
+    Task<OperationResult<TrendsDto>> GetTrendsAsync(int months, CancellationToken cancellationToken);
     Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
         MembershipStatus? status, bool pendingMembers, string? search, int page, int pageSize, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> GetAsync(Guid membershipId, CancellationToken cancellationToken);

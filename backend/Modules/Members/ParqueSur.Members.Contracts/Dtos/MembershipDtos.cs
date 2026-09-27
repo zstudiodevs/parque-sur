@@ -98,3 +98,127 @@ public record MembershipStatsDto(
     int PendingMemberships,
     int PendingMembers,
     int PendingEnrollments);
+
+/// <summary>
+/// Ingreso mensual estimado de las afiliaciones activas con las cuotas vigentes hoy: la suma de sus
+/// <see cref="MembershipDto.MonthlyTotal"/> (cuota social del plan + arancel de cada inscripción activa). No refleja pagos.
+/// </summary>
+public record RevenueStatsDto(
+    decimal PlanFees,
+    decimal SportFees,
+    decimal Total,
+    IReadOnlyList<RevenueLineDto> ByPlan,
+    IReadOnlyList<RevenueLineDto> BySport);
+
+/// <param name="Count">Afiliaciones activas del plan o inscripciones activas del deporte.</param>
+/// <param name="UnitFee">Cuota o arancel vigente; null si no tiene (suma 0).</param>
+public record RevenueLineDto(Guid Id, string Name, int Count, decimal? UnitFee, decimal Subtotal);
+
+/// <summary>
+/// Lo que el repositorio sabe del ingreso: las líneas de los planes (sus cuotas viven en Members) y cuántas
+/// inscripciones activas hay por deporte (los aranceles viven en Sports y los aplica el servicio).
+/// </summary>
+public record RevenueCountsDto(IReadOnlyList<RevenueLineDto> ByPlan, IReadOnlyList<SportCountDto> ActiveEnrollmentsBySport);
+
+public record SportCountDto(Guid SportId, int Count);
+
+/// <summary>
+/// Composición del club para el panel: socios activos (miembros activos de afiliaciones activas) por plan, género y
+/// franja de edad real. Los datos de los socios con cuenta vienen de Users; si falta alguno, cuenta como "Unknown".
+/// </summary>
+/// <param name="ByGender">Claves <c>Female</c>, <c>Male</c> y, si hay, <c>Unknown</c>.</param>
+/// <param name="ByAgeRange">Claves <c>0-10</c>, <c>11-14</c>, <c>15-17</c>, <c>18-29</c>, <c>30-49</c>, <c>50+</c> (siempre, en ese orden) y, si hay, <c>Unknown</c>.</param>
+public record CompositionStatsDto(
+    int ActiveMembers,
+    int MinorsWithoutAccount,
+    IReadOnlyList<PlanCompositionDto> ByPlan,
+    IReadOnlyList<CountByKeyDto> ByGender,
+    IReadOnlyList<CountByKeyDto> ByAgeRange);
+
+/// <summary>Afiliaciones activas de un plan y sus socios activos.</summary>
+public record PlanCompositionDto(Guid PlanId, string Name, PlanKind Kind, int Memberships, int Members);
+
+public record CountByKeyDto(string Key, int Count);
+
+/// <summary>Lo que el repositorio sabe de la composición: planes y los datos propios de cada socio activo.</summary>
+public record CompositionDataDto(IReadOnlyList<PlanCompositionDto> ByPlan, IReadOnlyList<ActiveMemberDataDto> Members);
+
+/// <param name="BirthDate">Solo de los menores sin cuenta (los de los socios con cuenta viven en Users).</param>
+public record ActiveMemberDataDto(Guid? UserId, DateOnly? BirthDate, Gender? Gender);
+
+/// <summary>
+/// Avisos del panel de administración (listas cortas; los totales dicen cuántos hay en realidad).
+/// </summary>
+/// <param name="TurningFifteen">
+/// Menores sin cuenta (miembros activos de afiliaciones activas) que cumplen 15 en los próximos días o que ya los
+/// cumplieron y siguen sin cuenta: tienen que registrarse para vincularla. Por fecha, los más urgentes primero.
+/// </param>
+/// <param name="CategoryYear">Año para el que se calcula la edad deportiva (el siguiente).</param>
+/// <param name="CategoryMismatches">
+/// Inscripciones activas cuya categoría no admite la edad deportiva del socio en <paramref name="CategoryYear"/>.
+/// </param>
+public record AlertsDto(
+    IReadOnlyList<TurningFifteenAlertDto> TurningFifteen,
+    int TurningFifteenTotal,
+    int CategoryYear,
+    IReadOnlyList<CategoryAgeAlertDto> CategoryMismatches,
+    int CategoryMismatchTotal);
+
+public record TurningFifteenAlertDto(
+    Guid MemberId,
+    Guid MembershipId,
+    string FirstName,
+    string LastName,
+    DateOnly TurnsFifteenOn,
+    string? HolderName,
+    string? HolderEmail);
+
+public record CategoryAgeAlertDto(
+    Guid EnrollmentId,
+    Guid MembershipId,
+    Guid MemberId,
+    string FirstName,
+    string LastName,
+    string SportName,
+    string CategoryName,
+    int? MinAge,
+    int? MaxAge,
+    int NextSportAge);
+
+/// <summary>Lo que el repositorio sabe para los avisos (los datos de los socios con cuenta viven en Users).</summary>
+public record AlertsDataDto(IReadOnlyList<MinorAlertDataDto> Minors, IReadOnlyList<EnrollmentAlertDataDto> ActiveEnrollments);
+
+public record MinorAlertDataDto(
+    Guid MemberId, Guid MembershipId, string FirstName, string LastName, DateOnly BirthDate, Guid? HolderUserId);
+
+/// <param name="FirstName">Solo de los menores sin cuenta (igual que los otros datos personales).</param>
+public record EnrollmentAlertDataDto(
+    Guid EnrollmentId,
+    Guid MembershipId,
+    Guid MemberId,
+    Guid? UserId,
+    string? FirstName,
+    string? LastName,
+    DateOnly? BirthDate,
+    Guid CategoryId);
+
+/// <summary>
+/// Evolución del club por mes (UTC), del más antiguo al actual (incluido, aunque esté en curso). Los datos anteriores
+/// a la migración AddLifecycleDates son aproximados.
+/// </summary>
+/// <param name="AverageMembershipApprovalHours">
+/// Tiempo medio entre la solicitud y la aprobación de las afiliaciones pedidas por los socios (no las altas de un
+/// Admin) aprobadas en los últimos <paramref name="ApprovalWindowDays"/> días; null si no hubo.
+/// </param>
+public record TrendsDto(
+    IReadOnlyList<MonthTrendDto> Months,
+    double? AverageMembershipApprovalHours,
+    double? AverageEnrollmentApprovalHours,
+    int ApprovalWindowDays);
+
+/// <param name="Month">yyyy-MM</param>
+/// <param name="NewMembers">Socios aprobados en el mes.</param>
+/// <param name="LeftMembers">Socios (que llegaron a estar aprobados) que dejaron el club en el mes.</param>
+/// <param name="NewMemberships">Afiliaciones aprobadas en el mes.</param>
+/// <param name="NewEnrollments">Inscripciones a deportes aprobadas en el mes.</param>
+public record MonthTrendDto(string Month, int NewMembers, int LeftMembers, int NewMemberships, int NewEnrollments);

@@ -30,6 +30,8 @@ internal class MembershipEntityTypeConfiguration : IEntityTypeConfiguration<Memb
             .HasMaxLength(MembershipConstants.RejectionReasonMaxLength);
         builder.Property(m => m.UpdatedAt)
             .IsRequired();
+        builder.Property(m => m.EndedAt)
+            .IsRequired(false);
         builder.Ignore(m => m.Holder);
         builder.Ignore(m => m.IsLiving);
 

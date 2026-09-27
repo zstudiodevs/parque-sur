@@ -49,3 +49,27 @@ public record EnrollRequest(Guid CategoryId);
 public record ChangeEnrollmentCategoryRequest(Guid CategoryId);
 
 public record RejectEnrollmentRequest(string Reason);
+
+/// <summary>Inscriptos vivos (activos y pendientes) de una categoría, con su deporte.</summary>
+public record SportCategoryEnrollmentCountDto(Guid SportId, Guid CategoryId, int ActiveCount, int PendingCount);
+
+/// <summary>
+/// Inscriptos de un deporte para el panel de administración: los deportes activos (y los inactivos que aún tienen
+/// inscripciones vivas), con sus categorías activas (y las inactivas con inscripciones). Los conteos son los mismos
+/// que <see cref="CategoryEnrollmentCountDto"/>.
+/// </summary>
+public record SportEnrollmentStatsDto(
+    Guid SportId,
+    string SportName,
+    bool IsActive,
+    int ActiveCount,
+    int PendingCount,
+    IReadOnlyList<CategoryEnrollmentStatsDto> Categories);
+
+public record CategoryEnrollmentStatsDto(
+    Guid CategoryId,
+    string Name,
+    CategoryGender Gender,
+    bool IsActive,
+    int ActiveCount,
+    int PendingCount);

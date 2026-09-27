@@ -4,11 +4,15 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environment/environment';
 import {
   AddMinorRequest,
+  Alerts,
   Membership,
+  CompositionStats,
   MembershipSearch,
   MembershipStats,
   MembershipSummary,
   PagedResult,
+  RevenueStats,
+  Trends,
 } from '../types/membership.type';
 
 /**
@@ -56,6 +60,24 @@ export class MembershipsService {
 
   getStats(): Observable<MembershipStats> {
     return this.http.get<MembershipStats>(`${this.baseUrl}/stats`);
+  }
+
+  getAlerts(): Observable<Alerts> {
+    return this.http.get<Alerts>(`${this.baseUrl}/stats/alerts`);
+  }
+
+  getComposition(): Observable<CompositionStats> {
+    return this.http.get<CompositionStats>(`${this.baseUrl}/stats/composition`);
+  }
+
+  /** Evolución de los últimos `months` meses (el actual incluido). */
+  getTrends(months = 6): Observable<Trends> {
+    const params = new HttpParams().set('months', months);
+    return this.http.get<Trends>(`${this.baseUrl}/stats/trends`, { params });
+  }
+
+  getRevenue(): Observable<RevenueStats> {
+    return this.http.get<RevenueStats>(`${this.baseUrl}/stats/revenue`);
   }
 
   search(criteria: MembershipSearch = {}): Observable<PagedResult<MembershipSummary>> {

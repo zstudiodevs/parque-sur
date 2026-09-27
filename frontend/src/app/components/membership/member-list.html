@@ -89,31 +89,51 @@
                   type="button"
                   class="small"
                   [matMenuTriggerFor]="enrollmentMenu"
-                  [attr.aria-label]="'Acciones de ' + enrollment.sportName + ' de ' + member.firstName"
+                  [attr.aria-label]="
+                    'Acciones de ' + enrollment.sportName + ' de ' + member.firstName
+                  "
                 >
                   <mat-icon>more_horiz</mat-icon>
                 </button>
                 <mat-menu #enrollmentMenu="matMenu" xPosition="before">
                   @if (canReviewEnrollment(enrollment)) {
-                    <button mat-menu-item type="button" (click)="approveEnrollment.emit({ member, enrollment })">
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="approveEnrollment.emit({ member, enrollment })"
+                    >
                       <mat-icon>check_circle</mat-icon>
                       <span>Aprobar inscripción</span>
                     </button>
-                    <button mat-menu-item type="button" (click)="rejectEnrollment.emit({ member, enrollment })">
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="rejectEnrollment.emit({ member, enrollment })"
+                    >
                       <mat-icon>cancel</mat-icon>
                       <span>Rechazar inscripción</span>
                     </button>
                   }
                   @if (canChangeCategory(enrollment)) {
-                    <button mat-menu-item type="button" (click)="changeCategory.emit({ member, enrollment })">
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="changeCategory.emit({ member, enrollment })"
+                    >
                       <mat-icon>swap_vert</mat-icon>
                       <span>Cambiar categoría</span>
                     </button>
                   }
                   @if (canEnd(member, enrollment)) {
-                    <button mat-menu-item type="button" (click)="endEnrollment.emit({ member, enrollment })">
+                    <button
+                      mat-menu-item
+                      type="button"
+                      (click)="endEnrollment.emit({ member, enrollment })"
+                    >
                       <mat-icon>{{ enrollment.status === 'Pending' ? 'undo' : 'logout' }}</mat-icon>
-                      <span>{{ enrollment.status === 'Pending' ? 'Retirar solicitud' : 'Dar de baja' }}</span>
+                      <span>{{
+                        enrollment.status === 'Pending' ? 'Retirar solicitud' : 'Dar de baja'
+                      }}</span>
                     </button>
                   }
                 </mat-menu>

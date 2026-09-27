@@ -115,6 +115,46 @@ internal class EnrollmentsService(
         }
     }
 
+    public async Task<OperationResult<IReadOnlyList<SportEnrollmentStatsDto>>> GetStatsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var counts = (await membershipsRepository.GetAllEnrollmentCounts(cancellationToken)).ToDictionary(c => c.CategoryId);
+            var sports = await sportsCatalog.GetAllSports(cancellationToken);
+
+            IReadOnlyList<SportEnrollmentStatsDto> stats = [.. sports
+                .Select(sport =>
+                {
+                    // Las categorías inactivas solo aparecen si todavía tienen inscripciones vivas
+                    var categories = sport.Categories
+                        .Select(c =>
+                        {
+                            var count = counts.GetValueOrDefault(c.Id);
+                            return new CategoryEnrollmentStatsDto(
+                                c.Id, c.Name, c.Gender, sport.IsActive && c.IsActive, count?.ActiveCount ?? 0, count?.PendingCount ?? 0);
+                        })
+                        .Where(c => c.IsActive || c.ActiveCount + c.PendingCount > 0)
+                        .ToList();
+                    return new SportEnrollmentStatsDto(
+                        sport.Id,
+                        sport.Name,
+                        sport.IsActive,
+                        categories.Sum(c => c.ActiveCount),
+                        categories.Sum(c => c.PendingCount),
+                        categories);
+                })
+                .Where(s => s.IsActive || s.ActiveCount + s.PendingCount > 0)
+                .OrderByDescending(s => s.ActiveCount)
+                .ThenBy(s => s.SportName)];
+            return OperationResult<IReadOnlyList<SportEnrollmentStatsDto>>.Success(stats);
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogEnrollmentsOperationFailed(nameof(GetStatsAsync), null, ex);
+            return OperationResult<IReadOnlyList<SportEnrollmentStatsDto>>.Failure(ex);
+        }
+    }
+
     // --- Ayudas ------------------------------------------------------------------------------------
 
     private async Task<MembershipDto> Enroll(

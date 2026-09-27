@@ -23,6 +23,25 @@ internal class SportsCatalog(SportsDbContext dbContext) : ISportsCatalog
 			.ToListAsync(cancellationToken);
 	}
 
+	public async Task<IReadOnlyList<SportCatalogDto>> GetAllSports(CancellationToken cancellationToken)
+	{
+		var sports = await dbContext.Sports
+			.AsNoTracking()
+			.Include(s => s.Categories)
+			.OrderBy(s => s.Name)
+			.ToListAsync(cancellationToken);
+
+		return [.. sports.Select(s => new SportCatalogDto(
+			s.Id,
+			s.Name,
+			s.IsActive,
+			[.. s.Categories
+				.OrderBy(c => c.Gender)
+				.ThenBy(c => c.MinAge ?? int.MaxValue)
+				.ThenBy(c => c.Name)
+				.Select(c => new CategoryCatalogDto(c.Id, c.Name, c.Gender, c.MinAge, c.MaxAge, c.IsActive))]))];
+	}
+
 	public async Task<IReadOnlyList<SportInfoDto>> GetSports(IEnumerable<Guid> sportIds, CancellationToken cancellationToken)
 	{
 		var ids = sportIds.Distinct().ToArray();

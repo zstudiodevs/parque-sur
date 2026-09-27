@@ -79,11 +79,18 @@ export class MinorDialog {
   );
 
   protected readonly error = signal<string | null>(null);
-  protected readonly model = signal<MinorModel>({ firstName: '', lastName: '', birthDate: null, gender: '' });
+  protected readonly model = signal<MinorModel>({
+    firstName: '',
+    lastName: '',
+    birthDate: null,
+    gender: '',
+  });
 
   protected readonly minorForm = form(this.model, (path) => {
     for (const key of ['firstName', 'lastName'] as const) {
-      required(path[key], { message: key === 'firstName' ? 'Introduce el nombre' : 'Introduce los apellidos' });
+      required(path[key], {
+        message: key === 'firstName' ? 'Introduce el nombre' : 'Introduce los apellidos',
+      });
       minLength(path[key], L[key].min, { message: `Mínimo ${L[key].min} caracteres` });
       maxLength(path[key], L[key].max, { message: `Máximo ${L[key].max} caracteres` });
     }
@@ -93,7 +100,10 @@ export class MinorDialog {
     validate(path.birthDate, ({ value }) => {
       const date = value();
       return date && ageFrom(toIsoDate(date)) >= MEMBERSHIP_LIMITS.dependentMaxAge
-        ? { kind: 'dependentMaxAge', message: `Debe ser menor de ${MEMBERSHIP_LIMITS.dependentMaxAge}` }
+        ? {
+            kind: 'dependentMaxAge',
+            message: `Debe ser menor de ${MEMBERSHIP_LIMITS.dependentMaxAge}`,
+          }
         : undefined;
     });
 

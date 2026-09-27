@@ -82,7 +82,9 @@ export class EnrollDialog {
     categoryId: this.data.change?.categoryId ?? '',
   });
 
-  protected readonly selectedSport = computed(() => this.sportOptions().find((s) => s.id === this.model().sportId));
+  protected readonly selectedSport = computed(() =>
+    this.sportOptions().find((s) => s.id === this.model().sportId),
+  );
   /** Categorías del deporte elegido, con el motivo por el que no puede entrar en cada una (o null). */
   protected readonly categoryOptions = computed(() =>
     (this.selectedSport()?.categories ?? []).map((category) => ({
@@ -98,7 +100,9 @@ export class EnrollDialog {
     required(path.categoryId, { message: 'Elige una categoría' });
     validate(path.categoryId, ({ value }) => {
       const option = this.categoryOptions().find((o) => o.category.id === value());
-      return value() && !option ? { kind: 'category', message: 'Elige una categoría del deporte' } : undefined;
+      return value() && !option
+        ? { kind: 'category', message: 'Elige una categoría del deporte' }
+        : undefined;
     });
   });
 

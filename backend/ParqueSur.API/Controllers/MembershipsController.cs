@@ -98,6 +98,46 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>Ingreso mensual estimado con las cuotas vigentes (cuota social + aranceles). No refleja pagos.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("stats/revenue")]
+    [ProducesResponseType<RevenueStatsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Revenue(CancellationToken cancellationToken)
+    {
+        var result = await membershipsService.GetRevenueAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Socios activos por plan, género y franja de edad, y menores sin cuenta.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("stats/composition")]
+    [ProducesResponseType<CompositionStatsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Composition(CancellationToken cancellationToken)
+    {
+        var result = await membershipsService.GetCompositionAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Avisos: menores sin cuenta que cumplen 15 e inscripciones cuya categoría no corresponde el año que viene.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("stats/alerts")]
+    [ProducesResponseType<AlertsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Alerts(CancellationToken cancellationToken)
+    {
+        var result = await membershipsService.GetAlertsAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Altas, bajas y aprobaciones por mes (el actual incluido, hasta 24) y tiempo medio de aprobación.</summary>
+    [Authorize(Roles = Roles.Admin)]
+    [HttpGet("stats/trends")]
+    [ProducesResponseType<TrendsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Trends([FromQuery] int months = 6, CancellationToken cancellationToken = default)
+    {
+        var result = await membershipsService.GetTrendsAsync(months, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     [Authorize(Roles = Roles.Admin)]
     [HttpGet("{membershipId:guid}")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]

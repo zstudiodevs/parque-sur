@@ -1,0 +1,108 @@
+:host {
+  display: block;
+}
+
+.chart {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+// Las cifras de las columnas se comparan entre sí: dígitos tabulares.
+.value {
+  min-height: 1.2em;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.area {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 120px;
+  // Línea base: las columnas en 0 siguen marcando su lugar
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  max-width: 40px;
+  margin-inline: auto;
+  border-radius: 4px 4px 0 0;
+  // Períodos anteriores atenuados; el actual, en el color de acento
+  background: color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  transition: height var(--duration-m) var(--ease-out);
+
+  &.skeleton {
+    background: var(--mat-sys-surface-container-highest);
+  }
+}
+
+.current {
+  .bar:not(.skeleton) {
+    background: var(--mat-sys-primary);
+  }
+
+  .value,
+  .label {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.column:hover .bar:not(.skeleton) {
+  filter: brightness(1.15);
+}
+
+.label {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

@@ -65,6 +65,183 @@ internal class MembershipsRepository(
 			memberCount, membershipCount, suspendedCount, pendingMembershipCount, pendingMemberCount, pendingEnrollmentCount);
 	}
 
+	public async Task<RevenueCountsDto> GetRevenueCounts(CancellationToken cancellationToken)
+	{
+		var activeMemberships = dbContext.Memberships.AsNoTracking().Where(ms => ms.Status == MembershipStatus.Active);
+
+		var membershipsByPlan = await activeMemberships
+			.GroupBy(ms => ms.PlanId)
+			.Select(g => new { PlanId = g.Key, Count = g.Count() })
+			.ToListAsync(cancellationToken);
+		var planIds = membershipsByPlan.Select(x => x.PlanId).ToArray();
+		var plans = await dbContext.Plans
+			.AsNoTracking()
+			.Include(p => p.Fees)
+			.Where(p => planIds.Contains(p.Id))
+			.ToDictionaryAsync(p => p.Id, cancellationToken);
+
+		var today = MembersClock.Today;
+		var byPlan = membershipsByPlan
+			.Where(x => plans.ContainsKey(x.PlanId))
+			.Select(x =>
+			{
+				var plan = plans[x.PlanId];
+				var fee = plan.FeeAt(today)?.Amount;
+				return new RevenueLineDto(plan.Id, plan.Name, x.Count, fee, (fee ?? 0) * x.Count);
+			})
+			.ToList();
+
+		// Mismas inscripciones que suman en MonthlyTotal: las activas de afiliaciones activas
+		var enrollmentsBySport = await activeMemberships
+			.SelectMany(ms => ms.Members)
+			.SelectMany(m => m.Enrollments)
+			.Where(e => e.Status == EnrollmentStatus.Active)
+			.GroupBy(e => e.SportId)
+			.Select(g => new SportCountDto(g.Key, g.Count()))
+			.ToListAsync(cancellationToken);
+
+		return new RevenueCountsDto(byPlan, enrollmentsBySport);
+	}
+
+	public async Task<CompositionDataDto> GetCompositionData(CancellationToken cancellationToken)
+	{
+		var activeMemberships = dbContext.Memberships.AsNoTracking().Where(ms => ms.Status == MembershipStatus.Active);
+		var activeMembers = activeMemberships
+			.SelectMany(ms => ms.Members, (ms, m) => new { ms.PlanId, Member = m })
+			.Where(x => x.Member.Status == MemberStatus.Active);
+
+		var membershipsByPlan = await activeMemberships
+			.GroupBy(ms => ms.PlanId)
+			.Select(g => new { PlanId = g.Key, Count = g.Count() })
+			.ToDictionaryAsync(x => x.PlanId, x => x.Count, cancellationToken);
+		var membersByPlan = await activeMembers
+			.GroupBy(x => x.PlanId)
+			.Select(g => new { PlanId = g.Key, Count = g.Count() })
+			.ToDictionaryAsync(x => x.PlanId, x => x.Count, cancellationToken);
+
+		var planIds = membershipsByPlan.Keys.ToArray();
+		var plans = await dbContext.Plans
+			.AsNoTracking()
+			.Where(p => planIds.Contains(p.Id))
+			.Select(p => new { p.Id, p.Name, p.Kind })
+			.ToListAsync(cancellationToken);
+		var byPlan = plans
+			.Select(p => new PlanCompositionDto(
+				p.Id, p.Name, p.Kind, membershipsByPlan[p.Id], membersByPlan.GetValueOrDefault(p.Id)))
+			.OrderByDescending(p => p.Members)
+			.ThenBy(p => p.Name)
+			.ToList();
+
+		var members = await activeMembers
+			.Select(x => new ActiveMemberDataDto(x.Member.UserId, x.Member.BirthDate, x.Member.Gender))
+			.ToListAsync(cancellationToken);
+
+		return new CompositionDataDto(byPlan, members);
+	}
+
+	public async Task<AlertsDataDto> GetAlertsData(DateOnly bornUpTo, CancellationToken cancellationToken)
+	{
+		var activeMembers = dbContext.Memberships
+			.AsNoTracking()
+			.Where(ms => ms.Status == MembershipStatus.Active)
+			.SelectMany(ms => ms.Members, (ms, m) => new { Membership = ms, Member = m })
+			.Where(x => x.Member.Status == MemberStatus.Active);
+
+		var minors = await activeMembers
+			.Where(x => x.Member.UserId == null && x.Member.BirthDate <= bornUpTo)
+			.Select(x => new MinorAlertDataDto(
+				x.Member.Id,
+				x.Membership.Id,
+				x.Member.FirstName!,
+				x.Member.LastName!,
+				x.Member.BirthDate!.Value,
+				x.Membership.Members.Where(h => h.IsHolder).Select(h => h.UserId).FirstOrDefault()))
+			.ToListAsync(cancellationToken);
+
+		var enrollments = await activeMembers
+			.SelectMany(x => x.Member.Enrollments, (x, e) => new { x.Membership, x.Member, Enrollment = e })
+			.Where(x => x.Enrollment.Status == EnrollmentStatus.Active)
+			.Select(x => new EnrollmentAlertDataDto(
+				x.Enrollment.Id,
+				x.Membership.Id,
+				x.Member.Id,
+				x.Member.UserId,
+				x.Member.FirstName,
+				x.Member.LastName,
+				x.Member.BirthDate,
+				x.Enrollment.CategoryId))
+			.ToListAsync(cancellationToken);
+
+		return new AlertsDataDto(minors, enrollments);
+	}
+
+	public async Task<TrendsDto> GetTrends(int months, int approvalWindowDays, CancellationToken cancellationToken)
+	{
+		var now = DateTime.UtcNow;
+		var firstMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(1 - months);
+
+		var memberApprovals = await dbContext.Members
+			.AsNoTracking()
+			.Where(m => m.ApprovedAt >= firstMonth)
+			.Select(m => m.ApprovedAt!.Value)
+			.ToListAsync(cancellationToken);
+		// Solo cuentan como bajas los que llegaron a ser socios (los de una solicitud rechazada o retirada, no)
+		var memberExits = await dbContext.Members
+			.AsNoTracking()
+			.Where(m => m.ApprovedAt != null && m.RemovedAt >= firstMonth)
+			.Select(m => m.RemovedAt!.Value)
+			.ToListAsync(cancellationToken);
+		var membershipApprovals = await dbContext.Memberships
+			.AsNoTracking()
+			.Where(ms => ms.ReviewedAt >= firstMonth && ms.Status != MembershipStatus.Rejected)
+			.Select(ms => ms.ReviewedAt!.Value)
+			.ToListAsync(cancellationToken);
+		var enrollmentApprovals = await dbContext.Enrollments
+			.AsNoTracking()
+			.Where(e => e.ReviewedAt >= firstMonth && e.Status != EnrollmentStatus.Rejected)
+			.Select(e => e.ReviewedAt!.Value)
+			.ToListAsync(cancellationToken);
+
+		static string MonthKey(DateTime date) => date.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+		int CountIn(IEnumerable<DateTime> dates, string month) => dates.Count(d => MonthKey(d) == month);
+
+		var trend = Enumerable.Range(0, months)
+			.Select(i => MonthKey(firstMonth.AddMonths(i)))
+			.Select(month => new MonthTrendDto(
+				month,
+				CountIn(memberApprovals, month),
+				CountIn(memberExits, month),
+				CountIn(membershipApprovals, month),
+				CountIn(enrollmentApprovals, month)))
+			.ToList();
+
+		// Tiempo de respuesta a lo que piden los socios: las altas de un Admin (pedidas y aprobadas por él) no cuentan
+		var windowStart = now.AddDays(-approvalWindowDays);
+		var membershipWaits = await dbContext.Memberships
+			.AsNoTracking()
+			.Where(ms => ms.ReviewedAt >= windowStart
+				&& ms.Status != MembershipStatus.Rejected
+				&& ms.ReviewedByUserId != ms.RequestedByUserId)
+			.Select(ms => new { ms.RequestedAt, ReviewedAt = ms.ReviewedAt!.Value })
+			.ToListAsync(cancellationToken);
+		var enrollmentWaits = await dbContext.Enrollments
+			.AsNoTracking()
+			.Where(e => e.ReviewedAt >= windowStart
+				&& e.Status != EnrollmentStatus.Rejected
+				&& e.ReviewedByUserId != e.RequestedByUserId)
+			.Select(e => new { e.RequestedAt, ReviewedAt = e.ReviewedAt!.Value })
+			.ToListAsync(cancellationToken);
+
+		double? AverageHours(IEnumerable<TimeSpan> waits) =>
+			waits.Any() ? Math.Round(waits.Average(w => w.TotalHours), 1) : null;
+
+		return new TrendsDto(
+			trend,
+			AverageHours(membershipWaits.Select(w => w.ReviewedAt - w.RequestedAt)),
+			AverageHours(enrollmentWaits.Select(w => w.ReviewedAt - w.RequestedAt)),
+			approvalWindowDays);
+	}
+
 	public async Task<PagedResult<MembershipSummaryDto>> SearchMemberships(
 		MembershipStatus? status,
 		bool pendingMembers,
@@ -301,15 +478,30 @@ internal class MembershipsRepository(
 	}
 
 	public async Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken) =>
-		await dbContext.Enrollments
+		[.. (await CountLivingEnrollments(sportId, cancellationToken))
+			.Select(c => new CategoryEnrollmentCountDto(c.CategoryId, c.ActiveCount, c.PendingCount))];
+
+	public Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> GetAllEnrollmentCounts(CancellationToken cancellationToken) =>
+		CountLivingEnrollments(null, cancellationToken);
+
+	/// <summary>Inscripciones vivas (activas y pendientes) por categoría, de un deporte o de todos.</summary>
+	private async Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> CountLivingEnrollments(Guid? sportId, CancellationToken cancellationToken)
+	{
+		var query = dbContext.Enrollments
 			.AsNoTracking()
-			.Where(e => e.SportId == sportId && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Pending))
-			.GroupBy(e => e.CategoryId)
-			.Select(g => new CategoryEnrollmentCountDto(
-				g.Key,
+			.Where(e => e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Pending);
+		if (sportId is not null)
+			query = query.Where(e => e.SportId == sportId);
+
+		return await query
+			.GroupBy(e => new { e.SportId, e.CategoryId })
+			.Select(g => new SportCategoryEnrollmentCountDto(
+				g.Key.SportId,
+				g.Key.CategoryId,
 				g.Count(e => e.Status == EnrollmentStatus.Active),
 				g.Count(e => e.Status == EnrollmentStatus.Pending)))
 			.ToListAsync(cancellationToken);
+	}
 
 	private async Task<MembershipDto> ChangeEnrollment(
 		Guid membershipId, Guid enrollmentId, Action<Membership, Member, SportEnrollment> change, CancellationToken cancellationToken)

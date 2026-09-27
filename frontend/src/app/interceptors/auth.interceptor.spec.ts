@@ -21,7 +21,10 @@ describe('authInterceptor', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
@@ -77,7 +80,9 @@ describe('authInterceptor', () => {
     http.get(`${api}/a`).subscribe({ error: (e) => (error = e) });
 
     httpMock.expectOne(`${api}/a`).flush(null, { status: 401, statusText: 'Unauthorized' });
-    httpMock.expectOne(`${api}/auth/refresh`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock
+      .expectOne(`${api}/auth/refresh`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(error).toBeTruthy();
     expect(store.isAuthenticated()).toBe(false);
@@ -88,7 +93,9 @@ describe('authInterceptor', () => {
     let error: unknown;
     http.post(`${api}/auth/login`, {}).subscribe({ error: (e) => (error = e) });
 
-    httpMock.expectOne(`${api}/auth/login`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    httpMock
+      .expectOne(`${api}/auth/login`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(error).toBeTruthy();
     httpMock.expectNone(`${api}/auth/refresh`);

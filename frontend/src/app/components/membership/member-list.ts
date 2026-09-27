@@ -55,7 +55,10 @@ export class MemberList {
   /** Los vivos primero (el titular encabeza); después, los que ya no están. */
   protected readonly sorted = computed(() => {
     const members = this.members();
-    return [...members.filter((m) => isLivingMember(m.status)), ...members.filter((m) => !isLivingMember(m.status))];
+    return [
+      ...members.filter((m) => isLivingMember(m.status)),
+      ...members.filter((m) => !isLivingMember(m.status)),
+    ];
   });
 
   /** Deportes a mostrar: los vivos y los rechazados (las bajas son historial); nada de quien ya no está en el grupo. */
@@ -75,28 +78,50 @@ export class MemberList {
 
   /** Los miembros agregados a una afiliación ya activa se aprueban de a uno (los de una pendiente, con ella). */
   protected canReview(member: Member): boolean {
-    return this.mode() === 'admin' && member.status === 'Pending' && this.membershipStatus() === 'Active';
+    return (
+      this.mode() === 'admin' && member.status === 'Pending' && this.membershipStatus() === 'Active'
+    );
   }
 
   /** Inscribir: miembros activos de una afiliación activa, si el usuario gestiona sus deportes. */
   protected canEnroll(member: Member): boolean {
-    return this.managesSports(member) && member.status === 'Active' && this.membershipStatus() === 'Active';
+    return (
+      this.managesSports(member) &&
+      member.status === 'Active' &&
+      this.membershipStatus() === 'Active'
+    );
   }
 
   protected canEnd(member: Member, enrollment: Enrollment): boolean {
-    return this.managesSports(member) && isLivingEnrollment(enrollment.status) && this.membershipAllowsChanges();
+    return (
+      this.managesSports(member) &&
+      isLivingEnrollment(enrollment.status) &&
+      this.membershipAllowsChanges()
+    );
   }
 
   protected canReviewEnrollment(enrollment: Enrollment): boolean {
-    return this.mode() === 'admin' && enrollment.status === 'Pending' && this.membershipStatus() === 'Active';
+    return (
+      this.mode() === 'admin' &&
+      enrollment.status === 'Pending' &&
+      this.membershipStatus() === 'Active'
+    );
   }
 
   protected canChangeCategory(enrollment: Enrollment): boolean {
-    return this.mode() === 'admin' && isLivingEnrollment(enrollment.status) && this.membershipAllowsChanges();
+    return (
+      this.mode() === 'admin' &&
+      isLivingEnrollment(enrollment.status) &&
+      this.membershipAllowsChanges()
+    );
   }
 
   protected hasEnrollmentActions(member: Member, enrollment: Enrollment): boolean {
-    return this.canEnd(member, enrollment) || this.canReviewEnrollment(enrollment) || this.canChangeCategory(enrollment);
+    return (
+      this.canEnd(member, enrollment) ||
+      this.canReviewEnrollment(enrollment) ||
+      this.canChangeCategory(enrollment)
+    );
   }
 
   protected hasMemberActions(member: Member): boolean {

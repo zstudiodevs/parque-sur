@@ -84,6 +84,32 @@ a.card.attention:hover {
   color: var(--mat-sys-on-surface);
 }
 
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+
+  &.good {
+    color: var(--mat-sys-primary);
+  }
+
+  &.bad {
+    color: var(--mat-sys-error);
+  }
+
+  &.neutral {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
 .hint {
   color: var(--mat-sys-on-surface-variant);
   font-size: 0.8125rem;

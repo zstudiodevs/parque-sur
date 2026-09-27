@@ -126,6 +126,114 @@ export interface CategoryEnrollmentCount {
   pendingCount: number;
 }
 
+/**
+ * Inscriptos de un deporte para el panel (`GET /api/Enrollments/stats`): los deportes activos (y los inactivos con
+ * inscripciones vivas), con sus categorías activas (y las inactivas con inscripciones). Más inscriptos primero.
+ */
+export interface SportEnrollmentStats {
+  sportId: string;
+  sportName: string;
+  isActive: boolean;
+  activeCount: number;
+  pendingCount: number;
+  categories: CategoryEnrollmentStats[];
+}
+
+export interface CategoryEnrollmentStats {
+  categoryId: string;
+  name: string;
+  gender: CategoryGender;
+  /** La categoría y su deporte están activos. */
+  isActive: boolean;
+  activeCount: number;
+  pendingCount: number;
+}
+
+/**
+ * Composición del club (`GET /api/Memberships/stats/composition`): socios activos por plan, género y franja de edad
+ * real. `byGender`: claves `Female`, `Male` y, si hay, `Unknown`. `byAgeRange`: `0-10`, `11-14`, `15-17`,
+ * `18-29`, `30-49`, `50+` (siempre, en ese orden) y, si hay, `Unknown`.
+ */
+export interface CompositionStats {
+  activeMembers: number;
+  minorsWithoutAccount: number;
+  /** Más socios primero. */
+  byPlan: PlanComposition[];
+  byGender: CountByKey[];
+  byAgeRange: CountByKey[];
+}
+
+export interface PlanComposition {
+  planId: string;
+  name: string;
+  kind: PlanKind;
+  memberships: number;
+  members: number;
+}
+
+export interface CountByKey {
+  key: string;
+  count: number;
+}
+
+/**
+ * Avisos del panel (`GET /api/Memberships/stats/alerts`). Las listas vienen recortadas: los totales dicen cuántos hay.
+ */
+export interface Alerts {
+  /** Menores sin cuenta que cumplen 15 en los próximos 90 días o ya los cumplieron; los más urgentes primero. */
+  turningFifteen: TurningFifteenAlert[];
+  turningFifteenTotal: number;
+  /** Año para el que se calcula la edad deportiva (el siguiente). */
+  categoryYear: number;
+  categoryMismatches: CategoryAgeAlert[];
+  categoryMismatchTotal: number;
+}
+
+export interface TurningFifteenAlert {
+  memberId: string;
+  membershipId: string;
+  firstName: string;
+  lastName: string;
+  /** yyyy-MM-dd */
+  turnsFifteenOn: string;
+  holderName: string | null;
+  holderEmail: string | null;
+}
+
+export interface CategoryAgeAlert {
+  enrollmentId: string;
+  membershipId: string;
+  memberId: string;
+  firstName: string;
+  lastName: string;
+  sportName: string;
+  categoryName: string;
+  minAge: number | null;
+  maxAge: number | null;
+  nextSportAge: number;
+}
+
+/**
+ * Evolución por mes (`GET /api/Memberships/stats/trends`), del más antiguo al actual (en curso). Los datos anteriores
+ * a que existieran las fechas de alta y baja son aproximados.
+ */
+export interface Trends {
+  months: MonthTrend[];
+  /** Solicitud → aprobación de lo pedido por los socios en los últimos `approvalWindowDays` días; null si no hubo. */
+  averageMembershipApprovalHours: number | null;
+  averageEnrollmentApprovalHours: number | null;
+  approvalWindowDays: number;
+}
+
+export interface MonthTrend {
+  /** yyyy-MM */
+  month: string;
+  newMembers: number;
+  leftMembers: number;
+  newMemberships: number;
+  newEnrollments: number;
+}
+
 /** Cifras del club para el panel de administración (`GET /api/Memberships/stats`). */
 export interface MembershipStats {
   /** Miembros activos de afiliaciones activas (no cuenta las suspendidas). */
@@ -136,6 +244,29 @@ export interface MembershipStats {
   /** Miembros pendientes de afiliaciones activas (los de una pendiente se aprueban con ella). */
   pendingMembers: number;
   pendingEnrollments: number;
+}
+
+/**
+ * Ingreso mensual estimado (`GET /api/Memberships/stats/revenue`): suma de las cuotas de las afiliaciones activas
+ * con las cuotas y aranceles vigentes hoy. No refleja pagos.
+ */
+export interface RevenueStats {
+  planFees: number;
+  sportFees: number;
+  total: number;
+  /** Ordenadas por subtotal (mayor primero). */
+  byPlan: RevenueLine[];
+  bySport: RevenueLine[];
+}
+
+export interface RevenueLine {
+  /** Id del plan o del deporte. */
+  id: string;
+  name: string;
+  /** Afiliaciones activas del plan o inscripciones activas del deporte. */
+  count: number;
+  unitFee: number | null;
+  subtotal: number;
 }
 
 /** Fila del listado de administración. */

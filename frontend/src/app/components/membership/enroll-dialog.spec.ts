@@ -16,8 +16,22 @@ const sports: Sport[] = [
     isActive: true,
     currentFee: { id: 'f', amount: 15000, validFrom: '2026-01-01' },
     categories: [
-      { id: 'fem', name: '1ra Femenina', gender: 'Female', minAge: 16, maxAge: null, isActive: true },
-      { id: 'masc', name: '1ra Masculina', gender: 'Male', minAge: 16, maxAge: null, isActive: true },
+      {
+        id: 'fem',
+        name: '1ra Femenina',
+        gender: 'Female',
+        minAge: 16,
+        maxAge: null,
+        isActive: true,
+      },
+      {
+        id: 'masc',
+        name: '1ra Masculina',
+        gender: 'Male',
+        minAge: 16,
+        maxAge: null,
+        isActive: true,
+      },
       { id: 'mini', name: 'Mini', gender: 'Mixed', minAge: 5, maxAge: 10, isActive: true },
     ],
   },
@@ -63,13 +77,17 @@ describe('EnrollDialog', () => {
   };
   /** Abre el select y devuelve sus opciones (solo las del último panel abierto). */
   const open = (label: string) => {
-    el.querySelector<HTMLElement>(`mat-select[aria-label="${label}"] .mat-mdc-select-trigger`)!.click();
+    el.querySelector<HTMLElement>(
+      `mat-select[aria-label="${label}"] .mat-mdc-select-trigger`,
+    )!.click();
     fixture.detectChanges();
     const panel = [...document.querySelectorAll<HTMLElement>('.mat-mdc-select-panel')].at(-1)!;
     return [...panel.querySelectorAll<HTMLElement>('mat-option')];
   };
   const pick = (label: string, option: string) => {
-    open(label).find((o) => o.textContent?.includes(option))!.click();
+    open(label)
+      .find((o) => o.textContent?.includes(option))!
+      .click();
     fixture.detectChanges();
   };
   const submit = async () => {
@@ -117,11 +135,15 @@ describe('EnrollDialog', () => {
   it('keeps the sport fixed when changing category and shows API errors translated', async () => {
     await create({ change: { sportId: 'hockey', categoryId: 'fem' } });
     save.mockReturnValue(
-      throwError(() => new HttpErrorResponse({ status: 400, error: { code: 'CategoryAgeMismatch' } })),
+      throwError(
+        () => new HttpErrorResponse({ status: 400, error: { code: 'CategoryAgeMismatch' } }),
+      ),
     );
 
     expect(el.querySelector('h2')?.textContent).toContain('Cambiar categoría');
-    expect(el.querySelector('mat-select[aria-label="Deporte"]')?.getAttribute('aria-disabled')).toBe('true');
+    expect(
+      el.querySelector('mat-select[aria-label="Deporte"]')?.getAttribute('aria-disabled'),
+    ).toBe('true');
     await submit();
 
     expect(save).toHaveBeenCalledWith('fem');

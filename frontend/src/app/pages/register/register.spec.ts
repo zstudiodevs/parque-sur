@@ -29,7 +29,9 @@ describe('Register', () => {
     setInput('input[autocomplete=new-password]', 'Password123!', 1);
   };
   const selectGender = (label: string) => {
-    el.querySelector<HTMLElement>('mat-select[aria-label="Género"] .mat-mdc-select-trigger')!.click();
+    el.querySelector<HTMLElement>(
+      'mat-select[aria-label="Género"] .mat-mdc-select-trigger',
+    )!.click();
     fixture.detectChanges();
     const option = [...document.querySelectorAll<HTMLElement>('mat-option')].find(
       (o) => o.textContent?.trim() === label,
@@ -53,10 +55,7 @@ describe('Register', () => {
     authService = { register: vi.fn(), login: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [Register],
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: authService },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -106,7 +105,10 @@ describe('Register', () => {
       address: 'Calle Mayor 12',
       city: 'Pamplona',
     });
-    expect(authService.login).toHaveBeenCalledWith({ email: 'lucia@example.com', password: 'Password123!' });
+    expect(authService.login).toHaveBeenCalledWith({
+      email: 'lucia@example.com',
+      password: 'Password123!',
+    });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
   });
 
@@ -116,7 +118,9 @@ describe('Register', () => {
         () =>
           new HttpErrorResponse({
             status: 400,
-            error: { detail: "User creation failed: Username 'lucia@example.com' is already taken." },
+            error: {
+              detail: "User creation failed: Username 'lucia@example.com' is already taken.",
+            },
           }),
       ),
     );
@@ -141,7 +145,9 @@ describe('Register', () => {
     expect(stepLabel()).toBe('Paso 1 de 2');
 
     await submit();
-    expect(el.querySelector<HTMLInputElement>('input[autocomplete=given-name]')!.value).toBe('Lucía');
+    expect(el.querySelector<HTMLInputElement>('input[autocomplete=given-name]')!.value).toBe(
+      'Lucía',
+    );
   });
 
   it('validates the Argentine phone parts (no 0, no 15, 10 digits)', async () => {

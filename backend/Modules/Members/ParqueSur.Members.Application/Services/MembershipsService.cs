@@ -1,13 +1,17 @@
 using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Application.Exceptions;
 using ParqueSur.Members.Application.Extensions;
+using ParqueSur.Members.Contracts;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Sports.Contracts;
+using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Members.Application.Services;
@@ -20,8 +24,28 @@ internal class MembershipsService(
     ILogger<MembershipsService> logger,
     IMembershipsRepository membershipsRepository,
     IUserDirectory userDirectory,
+    ISportsCatalog sportsCatalog,
     MembershipEnricher enricher) : IMembershipsService
 {
+    /// <summary>Franjas de edad real del panel (en este orden); los socios sin fecha cuentan como <c>Unknown</c>.</summary>
+    private static readonly (string Key, int Min, int? Max)[] AgeRanges =
+        [("0-10", 0, 10), ("11-14", 11, 14), ("15-17", 15, 17), ("18-29", 18, 29), ("30-49", 30, 49), ("50+", 50, null)];
+
+    private const string UnknownKey = "Unknown";
+
+    /// <summary>Con cuántos días de anticipación se avisa que un menor sin cuenta cumple 15.</summary>
+    private const int TurningFifteenNoticeDays = 90;
+
+    /// <summary>Edad a la que un menor necesita su propia cuenta (MembershipConstants.DependentMaxAge del dominio).</summary>
+    private const int AccountRequiredAge = 15;
+
+    /// <summary>Meses que se pueden pedir en la evolución, y días que abarca el tiempo medio de aprobación.</summary>
+    private const int MaxTrendMonths = 24;
+    private const int ApprovalWindowDays = 90;
+
+    /// <summary>Máximo de elementos por lista de avisos (el total va aparte).</summary>
+    private const int AlertListLimit = 20;
+
     /// <summary>Máximo de usuarios que se buscan por nombre/email en el listado de administración.</summary>
     private const int SearchUserLimit = 200;
 
@@ -82,6 +106,180 @@ internal class MembershipsService(
         {
             logger.LogMembershipsOperationFailed(nameof(GetStatsAsync), null, ex);
             return OperationResult<MembershipStatsDto>.Failure(ex);
+        }
+    }
+
+    public async Task<OperationResult<RevenueStatsDto>> GetRevenueAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var counts = await membershipsRepository.GetRevenueCounts(cancellationToken);
+            var sports = (await sportsCatalog.GetSports(counts.ActiveEnrollmentsBySport.Select(s => s.SportId), cancellationToken))
+                .ToDictionary(s => s.Id);
+
+            // Misma regla que MembershipEnricher.Enrich: cada inscripción activa suma el arancel vigente de su deporte
+            var bySport = counts.ActiveEnrollmentsBySport
+                .Select(s =>
+                {
+                    var sport = sports.GetValueOrDefault(s.SportId);
+                    var fee = sport?.CurrentFee;
+                    return new RevenueLineDto(s.SportId, sport?.Name ?? string.Empty, s.Count, fee, (fee ?? 0) * s.Count);
+                })
+                .OrderByDescending(l => l.Subtotal)
+                .ThenBy(l => l.Name)
+                .ToList();
+            var byPlan = counts.ByPlan.OrderByDescending(l => l.Subtotal).ThenBy(l => l.Name).ToList();
+
+            var planFees = byPlan.Sum(l => l.Subtotal);
+            var sportFees = bySport.Sum(l => l.Subtotal);
+            return OperationResult<RevenueStatsDto>.Success(
+                new RevenueStatsDto(planFees, sportFees, planFees + sportFees, byPlan, bySport));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(GetRevenueAsync), null, ex);
+            return OperationResult<RevenueStatsDto>.Failure(ex);
+        }
+    }
+
+    public async Task<OperationResult<CompositionStatsDto>> GetCompositionAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var data = await membershipsRepository.GetCompositionData(cancellationToken);
+            var users = await enricher.UsersById(
+                data.Members.Where(m => m.UserId is not null).Select(m => m.UserId!.Value), cancellationToken);
+
+            // Los menores sin cuenta tienen sus datos en Members; los demás, en Users (null si el usuario ya no existe)
+            var people = data.Members
+                .Select(m => m.UserId is { } id
+                    ? users.TryGetValue(id, out var user) ? (BirthDate: (DateOnly?)user.BirthDate, Gender: (Gender?)user.Gender) : (null, null)
+                    : (m.BirthDate, m.Gender))
+                .ToList();
+
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var ages = people.Select(p => p.BirthDate is { } birthDate ? Age.On(birthDate, today) : (int?)null).ToList();
+
+            List<CountByKeyDto> byGender =
+            [
+                new(nameof(Gender.Female), people.Count(p => p.Gender == Gender.Female)),
+                new(nameof(Gender.Male), people.Count(p => p.Gender == Gender.Male)),
+            ];
+            var unknownGender = people.Count(p => p.Gender is null);
+            if (unknownGender > 0)
+                byGender.Add(new(UnknownKey, unknownGender));
+
+            var byAge = AgeRanges
+                .Select(r => new CountByKeyDto(r.Key, ages.Count(a => a >= r.Min && (r.Max is null || a <= r.Max))))
+                .ToList();
+            var unknownAge = ages.Count(a => a is null);
+            if (unknownAge > 0)
+                byAge.Add(new(UnknownKey, unknownAge));
+
+            return OperationResult<CompositionStatsDto>.Success(new CompositionStatsDto(
+                data.Members.Count,
+                data.Members.Count(m => m.UserId is null),
+                data.ByPlan,
+                byGender,
+                byAge));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(GetCompositionAsync), null, ex);
+            return OperationResult<CompositionStatsDto>.Failure(ex);
+        }
+    }
+
+    public async Task<OperationResult<AlertsDto>> GetAlertsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var data = await membershipsRepository.GetAlertsData(
+                today.AddDays(TurningFifteenNoticeDays).AddYears(-AccountRequiredAge), cancellationToken);
+
+            var userIds = data.Minors.Where(m => m.HolderUserId is not null).Select(m => m.HolderUserId!.Value)
+                .Concat(data.ActiveEnrollments.Where(e => e.UserId is not null).Select(e => e.UserId!.Value));
+            var users = await enricher.UsersById(userIds, cancellationToken);
+
+            var turningFifteen = data.Minors
+                .Select(m =>
+                {
+                    var holder = m.HolderUserId is { } id ? users.GetValueOrDefault(id) : null;
+                    return new TurningFifteenAlertDto(
+                        m.MemberId,
+                        m.MembershipId,
+                        m.FirstName,
+                        m.LastName,
+                        m.BirthDate.AddYears(AccountRequiredAge),
+                        holder is null ? null : $"{holder.FirstName} {holder.LastName}",
+                        holder?.Email);
+                })
+                .OrderBy(a => a.TurnsFifteenOn)
+                .ToList();
+
+            // Edad deportiva del año que viene contra los límites de la categoría actual
+            var year = today.Year + 1;
+            var categories = (await sportsCatalog.GetCategories(data.ActiveEnrollments.Select(e => e.CategoryId), cancellationToken))
+                .ToDictionary(c => c.Id);
+            var mismatches = data.ActiveEnrollments
+                .Select(e =>
+                {
+                    var user = e.UserId is { } id ? users.GetValueOrDefault(id) : null;
+                    var birthDate = user?.BirthDate ?? e.BirthDate;
+                    var category = categories.GetValueOrDefault(e.CategoryId);
+                    if (birthDate is null || category is null)
+                        return null;
+
+                    var sportAge = SportAge.For(birthDate.Value, year);
+                    var fits = (category.MinAge is null || sportAge >= category.MinAge)
+                        && (category.MaxAge is null || sportAge <= category.MaxAge);
+                    return fits
+                        ? null
+                        : new CategoryAgeAlertDto(
+                            e.EnrollmentId,
+                            e.MembershipId,
+                            e.MemberId,
+                            user?.FirstName ?? e.FirstName ?? string.Empty,
+                            user?.LastName ?? e.LastName ?? string.Empty,
+                            category.SportName,
+                            category.Name,
+                            category.MinAge,
+                            category.MaxAge,
+                            sportAge);
+                })
+                .OfType<CategoryAgeAlertDto>()
+                .OrderBy(a => a.SportName)
+                .ThenBy(a => a.CategoryName)
+                .ThenBy(a => a.LastName)
+                .ThenBy(a => a.FirstName)
+                .ToList();
+
+            return OperationResult<AlertsDto>.Success(new AlertsDto(
+                [.. turningFifteen.Take(AlertListLimit)],
+                turningFifteen.Count,
+                year,
+                [.. mismatches.Take(AlertListLimit)],
+                mismatches.Count));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(GetAlertsAsync), null, ex);
+            return OperationResult<AlertsDto>.Failure(ex);
+        }
+    }
+
+    public async Task<OperationResult<TrendsDto>> GetTrendsAsync(int months, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return OperationResult<TrendsDto>.Success(await membershipsRepository.GetTrends(
+                Math.Clamp(months, 1, MaxTrendMonths), ApprovalWindowDays, cancellationToken));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(GetTrendsAsync), null, ex);
+            return OperationResult<TrendsDto>.Failure(ex);
         }
     }
 

@@ -58,7 +58,10 @@ describe('AuthStore', () => {
 
   it('reads roles from the access token', () => {
     const store = createStore();
-    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: ['Admin', 'Staff'] }), refreshToken: 'r' });
+    store.setTokens({
+      accessToken: fakeJwt({ sub: '1', role: ['Admin', 'Staff'] }),
+      refreshToken: 'r',
+    });
     expect(store.roles()).toEqual(['Admin', 'Staff']);
 
     store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Admin' }), refreshToken: 'r' });

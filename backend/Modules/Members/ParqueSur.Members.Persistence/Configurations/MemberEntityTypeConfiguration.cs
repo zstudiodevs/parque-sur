@@ -41,6 +41,8 @@ internal class MemberEntityTypeConfiguration : IEntityTypeConfiguration<Member>
             .IsRequired();
         builder.Property(m => m.RemovedAt)
             .IsRequired(false);
+        builder.Property(m => m.ApprovedAt)
+            .IsRequired(false);
         builder.Ignore(m => m.HasAccount);
         builder.Ignore(m => m.IsLiving);
 

@@ -16,8 +16,12 @@ describe('membership utils', () => {
   });
 
   it('knows which statuses are still living', () => {
-    expect(['Pending', 'Active', 'Suspended'].every((s) => isLivingMembership(s as never))).toBe(true);
-    expect(['Rejected', 'Withdrawn', 'Cancelled'].some((s) => isLivingMembership(s as never))).toBe(false);
+    expect(['Pending', 'Active', 'Suspended'].every((s) => isLivingMembership(s as never))).toBe(
+      true,
+    );
+    expect(['Rejected', 'Withdrawn', 'Cancelled'].some((s) => isLivingMembership(s as never))).toBe(
+      false,
+    );
     expect(isLivingMember('Pending')).toBe(true);
     expect(isLivingMember('Ended')).toBe(false);
   });
@@ -42,7 +46,9 @@ describe('membership utils', () => {
     expect(categoryMismatch(category({ gender: 'Female' }), boy9)).toBe('Solo femenina');
     expect(categoryMismatch(category({ minAge: 10 }), boy9)).toBe('No corresponde a su edad (9)');
     expect(categoryMismatch(category({ isActive: false }), boy9)).toBe('No disponible');
-    expect(categoryMismatch(category({ minAge: null, maxAge: null, gender: 'Male' }), boy9)).toBeNull();
+    expect(
+      categoryMismatch(category({ minAge: null, maxAge: null, gender: 'Male' }), boy9),
+    ).toBeNull();
   });
 
   it('formats member numbers', () => {

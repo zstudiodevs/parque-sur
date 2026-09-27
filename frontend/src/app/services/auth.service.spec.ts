@@ -34,7 +34,10 @@ describe('AuthService', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(AuthService);
     store = TestBed.inject(AuthStore);
@@ -73,7 +76,9 @@ describe('AuthService', () => {
     store.setUser(user);
     service.changePassword({ currentPassword: 'old', newPassword: 'NewPassword123!' }).subscribe();
 
-    httpMock.expectOne(`${api}/change-password`).flush(null, { status: 204, statusText: 'No Content' });
+    httpMock
+      .expectOne(`${api}/change-password`)
+      .flush(null, { status: 204, statusText: 'No Content' });
     const login = httpMock.expectOne(`${api}/login`);
     expect(login.request.body).toEqual({ email: user.email, password: 'NewPassword123!' });
     login.flush({ ...tokens, accessToken: 'new-access' });

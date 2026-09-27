@@ -9,8 +9,24 @@ import { User } from '../../types/user.type';
 import { MyMembership } from './my-membership';
 
 const plans: Plan[] = [
-  { id: 'ind', name: 'Individual', kind: 'Individual', description: null, isPublic: true, isActive: true, currentFee: { id: 'f1', amount: 20000, validFrom: '2026-01-01' } },
-  { id: 'fam', name: 'Grupo familiar', kind: 'Family', description: 'Titular y familia', isPublic: true, isActive: true, currentFee: null },
+  {
+    id: 'ind',
+    name: 'Individual',
+    kind: 'Individual',
+    description: null,
+    isPublic: true,
+    isActive: true,
+    currentFee: { id: 'f1', amount: 20000, validFrom: '2026-01-01' },
+  },
+  {
+    id: 'fam',
+    name: 'Grupo familiar',
+    kind: 'Family',
+    description: 'Titular y familia',
+    isPublic: true,
+    isActive: true,
+    currentFee: null,
+  },
 ];
 
 const user = (birthDate: string): User => ({
@@ -55,7 +71,8 @@ const membership = (overrides: Partial<Membership>): Membership => ({
   ...overrides,
 });
 
-const notFound = () => throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'NoMembership' } }));
+const notFound = () =>
+  throwError(() => new HttpErrorResponse({ status: 404, error: { code: 'NoMembership' } }));
 
 describe('MyMembership', () => {
   let fixture: ComponentFixture<MyMembership>;
@@ -115,7 +132,14 @@ describe('MyMembership', () => {
         membership({
           status: 'Active',
           members: [
-            member({ id: 'h', userId: 'other', firstName: 'Luis', isHolder: true, status: 'Active', memberNumber: 7 }),
+            member({
+              id: 'h',
+              userId: 'other',
+              firstName: 'Luis',
+              isHolder: true,
+              status: 'Active',
+              memberNumber: 7,
+            }),
             member({ id: 'me', isHolder: false, status: 'Active', memberNumber: 8 }),
           ],
         }),
@@ -125,7 +149,9 @@ describe('MyMembership', () => {
     expect(text()).toContain('El grupo lo gestiona Luis Pérez');
     expect(text()).not.toContain('Retirar solicitud');
     // Solo su propia fila tiene acciones (inscribirse), y el botón de la sección la inscribe a ella directamente
-    const actions = [...el.querySelectorAll('button[aria-label^="Acciones"]')].map((b) => b.getAttribute('aria-label'));
+    const actions = [...el.querySelectorAll('button[aria-label^="Acciones"]')].map((b) =>
+      b.getAttribute('aria-label'),
+    );
     expect(actions).toEqual(['Acciones de Ana']);
     expect(text()).toContain('Inscribir a un deporte');
     expect(text()).not.toContain('Sumar');
@@ -137,7 +163,15 @@ describe('MyMembership', () => {
         membership({
           status: 'Active',
           monthlyTotal: 50000,
-          sportFees: [{ enrollmentId: 'e1', memberId: 'm', sportId: 's1', sportName: 'Hockey', amount: 15000 }],
+          sportFees: [
+            {
+              enrollmentId: 'e1',
+              memberId: 'm',
+              sportId: 's1',
+              sportName: 'Hockey',
+              amount: 15000,
+            },
+          ],
         }),
       ),
     );

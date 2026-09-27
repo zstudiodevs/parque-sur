@@ -8,6 +8,7 @@ import {
   EnrollmentSummary,
   Membership,
   PagedResult,
+  SportEnrollmentStats,
 } from '../types/membership.type';
 
 /**
@@ -26,7 +27,9 @@ export class EnrollmentsService {
 
   /** El titular inscribe a cualquier miembro de su grupo; cada socio con cuenta, a sí mismo. */
   enrollMine(memberId: string, categoryId: string): Observable<Membership> {
-    return this.http.post<Membership>(`${this.membershipsUrl}/me/members/${memberId}/enrollments`, { categoryId });
+    return this.http.post<Membership>(`${this.membershipsUrl}/me/members/${memberId}/enrollments`, {
+      categoryId,
+    });
   }
 
   /** Baja del deporte o retiro de la solicitud pendiente. */
@@ -44,15 +47,26 @@ export class EnrollmentsService {
   }
 
   approve(membershipId: string, enrollmentId: string): Observable<Membership> {
-    return this.http.post<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/approve`, null);
+    return this.http.post<Membership>(
+      `${this.enrollmentUrl(membershipId, enrollmentId)}/approve`,
+      null,
+    );
   }
 
   reject(membershipId: string, enrollmentId: string, reason: string): Observable<Membership> {
-    return this.http.post<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/reject`, { reason });
+    return this.http.post<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/reject`, {
+      reason,
+    });
   }
 
-  changeCategory(membershipId: string, enrollmentId: string, categoryId: string): Observable<Membership> {
-    return this.http.put<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/category`, { categoryId });
+  changeCategory(
+    membershipId: string,
+    enrollmentId: string,
+    categoryId: string,
+  ): Observable<Membership> {
+    return this.http.put<Membership>(`${this.enrollmentUrl(membershipId, enrollmentId)}/category`, {
+      categoryId,
+    });
   }
 
   end(membershipId: string, enrollmentId: string): Observable<Membership> {
@@ -72,6 +86,11 @@ export class EnrollmentsService {
   counts(sportId: string): Observable<CategoryEnrollmentCount[]> {
     const params = new HttpParams().set('sportId', sportId);
     return this.http.get<CategoryEnrollmentCount[]>(`${this.enrollmentsUrl}/counts`, { params });
+  }
+
+  /** Inscriptos por deporte y categoría para el panel de administración. */
+  getStats(): Observable<SportEnrollmentStats[]> {
+    return this.http.get<SportEnrollmentStats[]>(`${this.enrollmentsUrl}/stats`);
   }
 
   private enrollmentUrl(membershipId: string, enrollmentId: string): string {

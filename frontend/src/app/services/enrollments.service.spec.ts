@@ -27,12 +27,16 @@ describe('EnrollmentsService', () => {
     expect(enroll.request.body).toEqual({ categoryId: 'c1' });
 
     service.endMine('e1').subscribe();
-    expect(httpMock.expectOne(`${api}/memberships/me/enrollments/e1`).request.method).toBe('DELETE');
+    expect(httpMock.expectOne(`${api}/memberships/me/enrollments/e1`).request.method).toBe(
+      'DELETE',
+    );
   });
 
   it('manages enrollments of any membership as admin', () => {
     service.enroll('ms1', 'm1', 'c1').subscribe();
-    expect(httpMock.expectOne(`${api}/memberships/ms1/members/m1/enrollments`).request.body).toEqual({
+    expect(
+      httpMock.expectOne(`${api}/memberships/ms1/members/m1/enrollments`).request.body,
+    ).toEqual({
       categoryId: 'c1',
     });
 
@@ -40,9 +44,11 @@ describe('EnrollmentsService', () => {
     httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/approve`);
 
     service.reject('ms1', 'e1', 'Sin cupo').subscribe();
-    expect(httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/reject`).request.body).toEqual({
-      reason: 'Sin cupo',
-    });
+    expect(httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/reject`).request.body).toEqual(
+      {
+        reason: 'Sin cupo',
+      },
+    );
 
     service.changeCategory('ms1', 'e1', 'c2').subscribe();
     const change = httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/category`);
@@ -50,7 +56,9 @@ describe('EnrollmentsService', () => {
     expect(change.request.body).toEqual({ categoryId: 'c2' });
 
     service.end('ms1', 'e1').subscribe();
-    expect(httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1`).request.method).toBe('DELETE');
+    expect(httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1`).request.method).toBe(
+      'DELETE',
+    );
   });
 
   it('searches and counts with only the filters that are set', () => {
@@ -62,5 +70,8 @@ describe('EnrollmentsService', () => {
 
     service.counts('s1').subscribe();
     httpMock.expectOne(`${api}/enrollments/counts?sportId=s1`);
+
+    service.getStats().subscribe();
+    expect(httpMock.expectOne(`${api}/enrollments/stats`).request.method).toBe('GET');
   });
 });

@@ -13,7 +13,17 @@ public interface ISportsCatalog
 
     /// <summary>Nombre y arancel vigente hoy de cada deporte pedido (los que no existen no aparecen).</summary>
     Task<IReadOnlyList<SportInfoDto>> GetSports(IEnumerable<Guid> sportIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Todos los deportes (por nombre) con todas sus categorías (por género, edad mínima y nombre), incluidos los
+    /// inactivos: cada uno indica si está activo.
+    /// </summary>
+    Task<IReadOnlyList<SportCatalogDto>> GetAllSports(CancellationToken cancellationToken);
 }
+
+public record SportCatalogDto(Guid Id, string Name, bool IsActive, IReadOnlyList<CategoryCatalogDto> Categories);
+
+public record CategoryCatalogDto(Guid Id, string Name, CategoryGender Gender, int? MinAge, int? MaxAge, bool IsActive);
 
 /// <param name="IsAvailable">La categoría y su deporte están activos: se puede inscribir en ella.</param>
 public record CategoryInfoDto(

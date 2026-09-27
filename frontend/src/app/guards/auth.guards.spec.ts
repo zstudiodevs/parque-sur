@@ -3,8 +3,7 @@ import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@a
 import { AuthStore } from '../stores/auth.store';
 import { adminGuard, authGuard, guestGuard } from './auth.guards';
 
-const fakeJwt = (payload: object) =>
-  `h.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.s`;
+const fakeJwt = (payload: object) => `h.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.s`;
 
 describe('auth guards', () => {
   let store: AuthStore;
