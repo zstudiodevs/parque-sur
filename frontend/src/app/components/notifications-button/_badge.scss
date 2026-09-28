@@ -1,0 +1,18 @@
+// Contador de no leídas sobre un icono (campana de la barra superior y destino del sidenav)
+@mixin count {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  // Aro del color del fondo para despegarlo del icono
+  box-shadow: 0 0 0 2px var(--mat-sys-surface);
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}

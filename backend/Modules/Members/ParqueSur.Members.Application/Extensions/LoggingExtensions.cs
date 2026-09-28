@@ -27,4 +27,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Coaches operation {Operation} failed for {Target}")]
     internal static partial void LogCoachesOperationFailed(this ILogger logger, string operation, Guid? target, Exception exception);
+
+    [LoggerMessage(
+        EventId = 6005,
+        Level = LogLevel.Error,
+        Message = "Notifications for operation {Operation} could not be built or published")]
+    internal static partial void LogNotificationsFailed(this ILogger logger, string operation, Exception exception);
 }

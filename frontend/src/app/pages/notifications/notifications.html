@@ -1,0 +1,96 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Mi cuenta</p>
+    <h1 class="reveal" style="--i: 1">Notificaciones</h1>
+  </div>
+  @if (store.unreadCount() > 0) {
+    <div class="header-actions reveal" style="--i: 2">
+      <button mat-stroked-button type="button" [disabled]="markingAll()" (click)="markAllRead()">
+        <mat-icon>done_all</mat-icon>
+        Marcar todas como leídas
+      </button>
+    </div>
+  }
+</header>
+
+<div class="toolbar reveal" style="--i: 3">
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    aria-label="Vista"
+    [value]="view()"
+    (change)="setView($event.value)"
+  >
+    <mat-button-toggle value="all">Todas</mat-button-toggle>
+    <mat-button-toggle value="unread">
+      No leídas
+      @if (store.unreadCount(); as count) {
+        <span class="count">{{ count }}</span>
+      }
+    </mat-button-toggle>
+  </mat-button-toggle-group>
+</div>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!result()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (result()!.items.length === 0) {
+  <div class="state surface">
+    <mat-icon>{{ view() === 'unread' ? 'mark_email_read' : 'notifications_none' }}</mat-icon>
+    <p>
+      @if (view() === 'unread') {
+        No tienes notificaciones sin leer.
+      } @else {
+        Todavía no tienes notificaciones. Aquí verás las novedades de tu afiliación, tus
+        inscripciones y el club.
+      }
+    </p>
+  </div>
+} @else {
+  <ul
+    class="rows surface"
+    [class.refreshing]="notifications.isLoading()"
+    aria-label="Notificaciones"
+  >
+    @for (n of result()!.items; track n.id) {
+      <li [class.unread]="!n.readAt">
+        <button type="button" (click)="open(n)">
+          <span class="icon" [class.negative]="isNegative(n.type)" aria-hidden="true">
+            <mat-icon>{{ icon(n.type) }}</mat-icon>
+          </span>
+          <span class="text">
+            <span class="title">
+              @if (!n.readAt) {
+                <span class="visually-hidden">Sin leer:&nbsp;</span>
+              }
+              {{ n.title }}
+            </span>
+            <span class="body">{{ n.body }}</span>
+            <time class="muted" [attr.datetime]="n.createdAt" [title]="fullDate(n.createdAt)">
+              {{ relativeTime(n.createdAt) }}
+            </time>
+          </span>
+          @if (!n.readAt) {
+            <span class="dot" aria-hidden="true"></span>
+          }
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (result()!.total > pageSize) {
+    <mat-paginator
+      [length]="result()!.total"
+      [pageIndex]="result()!.page - 1"
+      [pageSize]="pageSize"
+      [hidePageSize]="true"
+      (page)="changePage($event)"
+      aria-label="Páginas"
+    />
+  }
+}

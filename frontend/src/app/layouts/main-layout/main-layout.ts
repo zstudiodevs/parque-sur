@@ -7,16 +7,19 @@ import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ClubLogo } from '../../components/club-logo/club-logo';
+import { NotificationsButton } from '../../components/notifications-button/notifications-button';
 import { AuthService } from '../../services/auth.service';
 import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
+import { NotificationsStore } from '../../stores/notifications.store';
 import { BottomBar } from './bottom-bar';
 import { initialsOf } from './nav-items';
 import { SideNav } from './side-nav';
 
 /**
  * Layout de las pantallas con sesión. Navegación según el ancho (destinos en `nav-items.ts`):
- * - móvil (< 600px): barra superior (marca y menú de usuario) y barra de navegación inferior (`<app-bottom-bar>`);
+ * - móvil (< 600px): barra superior (marca, notificaciones y menú de usuario) y barra de navegación inferior
+ *   (`<app-bottom-bar>`);
  * - tablet (600–1023px): sidenav compacto (`<app-side-nav>` como rail de icono y etiqueta corta);
  * - desktop (≥ 1024px): sidenav expandido con secciones y el usuario abajo.
  * Todas se pintan siempre y cada una se muestra en su ancho con CSS.
@@ -30,6 +33,7 @@ import { SideNav } from './side-nav';
     MatDividerModule,
     MatIconModule,
     MatMenuModule,
+    NotificationsButton,
     RouterLink,
     RouterOutlet,
     SideNav,
@@ -54,6 +58,11 @@ export class MainLayout {
       ),
   });
   protected readonly isCoach = computed(() => this.coach.hasValue() && this.coach.value());
+
+  constructor() {
+    // Contador de no leídas y avisos en tiempo real mientras dure la sesión (el store se desconecta al cerrarla)
+    void inject(NotificationsStore).connect();
+  }
 
   protected logout(): void {
     this.authService.logout().subscribe(() => this.router.navigateByUrl('/login'));

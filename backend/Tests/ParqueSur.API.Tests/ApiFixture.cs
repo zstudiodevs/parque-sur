@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using ParqueSur.API;
 using ParqueSur.API.Tests;
 using ParqueSur.Members.Persistence;
+using ParqueSur.Notifications.Persistence;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Testing;
 using ParqueSur.Users.Persistence;
@@ -20,12 +21,13 @@ using Xunit.v3;
 namespace ParqueSur.API.Tests;
 
 /// <summary>
-/// La API real (<see cref="Program"/>) sobre una base de test con los tres módulos migrados (<c>ParqueSur_Tests_Api</c>).
+/// La API real (<see cref="Program"/>) sobre una base de test con todos los módulos migrados (<c>ParqueSur_Tests_Api</c>).
 /// Corre en el entorno <c>Testing</c>: no carga user-secrets ni <c>appsettings.Development.json</c>, así que la base de
 /// desarrollo no se toca; la connection string, la clave JWT y los orígenes de CORS los pone la fixture.
 /// </summary>
 public class ApiFixture() : DatabaseFixture(
     "Api",
+    "[Notifications].[Notifications]",
     "[Members].[CoachAssignments]",
     "[Members].[Enrollments]",
     "[Members].[Members]",
@@ -60,6 +62,7 @@ public class ApiFixture() : DatabaseFixture(
         services.AddUsersPersistence(configuration);
         services.AddSportsPersistence(configuration);
         services.AddMembersPersistence(configuration);
+        services.AddNotificationsPersistence(configuration);
     }
 
     public override async ValueTask InitializeAsync()

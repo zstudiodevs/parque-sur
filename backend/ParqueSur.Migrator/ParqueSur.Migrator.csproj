@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Modules\Users\ParqueSur.Users.Persistence\ParqueSur.Users.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Sports\ParqueSur.Sports.Persistence\ParqueSur.Sports.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Members\ParqueSur.Members.Persistence\ParqueSur.Members.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\ParqueSur.Notifications.Persistence\ParqueSur.Notifications.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

@@ -17,6 +17,8 @@
     <ProjectReference Include="..\..\Users\ParqueSur.Users.Contracts\ParqueSur.Users.Contracts.csproj" />
     <!-- ISportsCatalog y SportAge: categorías y aranceles para las inscripciones -->
     <ProjectReference Include="..\..\Sports\ParqueSur.Sports.Contracts\ParqueSur.Sports.Contracts.csproj" />
+    <!-- INotificationPublisher: avisos a los socios -->
+    <ProjectReference Include="..\..\Notifications\ParqueSur.Notifications.Contracts\ParqueSur.Notifications.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

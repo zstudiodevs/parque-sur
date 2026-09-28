@@ -21,6 +21,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
       },
       {
+        path: 'notifications',
+        title: 'Notificaciones · Parque Sur',
+        loadComponent: () =>
+          import('./pages/notifications/notifications').then((m) => m.Notifications),
+      },
+      {
         path: 'coach',
         title: 'Mis categorías · Parque Sur',
         loadComponent: () => import('./pages/coach/coach-dashboard').then((m) => m.CoachDashboard),

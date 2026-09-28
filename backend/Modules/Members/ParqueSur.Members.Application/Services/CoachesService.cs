@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Application.Exceptions;
 using ParqueSur.Members.Application.Extensions;
+using ParqueSur.Members.Application.Notifications;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
@@ -19,6 +20,7 @@ internal class CoachesService(
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
     MembershipEnricher enricher,
+    MembersNotifier notifier,
     ClubClock clock) : ICoachesService
 {
     public async Task<OperationResult<CoachDashboardDto>> GetMyDashboardAsync(Guid userId, CancellationToken cancellationToken)
@@ -120,7 +122,9 @@ internal class CoachesService(
             var from = request.From ?? clock.Today;
             var assignment = await coachesRepository.Assign(
                 user.Id, category.SportId, category.Id, request.Role, from, cancellationToken);
-            return OperationResult<CoachAssignmentDto>.Success((await Enrich([assignment], cancellationToken)).Single());
+            var result = (await Enrich([assignment], cancellationToken)).Single();
+            await notifier.NotifyAsync(nameof(AssignAsync), () => MembersNotifications.CoachAssigned(result), actorUserId: null);
+            return OperationResult<CoachAssignmentDto>.Success(result);
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)
         {
@@ -133,7 +137,10 @@ internal class CoachesService(
     {
         try
         {
-            await coachesRepository.End(assignmentId, cancellationToken);
+            var assignment = await coachesRepository.End(assignmentId, cancellationToken);
+            // Los nombres de la categoría y el deporte se completan desde Sports antes de armar el texto
+            await notifier.NotifyAsync(nameof(EndAsync), async () =>
+                MembersNotifications.CoachEnded((await Enrich([assignment], CancellationToken.None)).Single()), actorUserId: null);
             return OperationResult<bool>.Success(true);
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)

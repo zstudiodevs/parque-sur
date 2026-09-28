@@ -1,0 +1,44 @@
+@use 'badge';
+
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--mat-sys-on-surface-variant);
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--duration-s) var(--ease-out);
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+
+    mat-icon {
+      font-variation-settings: 'FILL' 1;
+    }
+  }
+}
+
+.badge {
+  @include badge.count;
+  position: absolute;
+  top: 2px;
+  right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bell {
+    transition: none;
+  }
+}

@@ -70,10 +70,14 @@ internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbCon
 			assignment.Id, memberId, userId, sportId, categoryId, assignment.Role, assignment.From, assignment.To);
 	}
 
-	public async Task End(Guid assignmentId, CancellationToken cancellationToken)
+	public async Task<CoachAssignmentDataDto> End(Guid assignmentId, CancellationToken cancellationToken)
 	{
 		var assignment = await dbContext.CoachAssignments.SingleOrDefaultAsync(c => c.Id == assignmentId, cancellationToken)
 			?? throw new CoachAssignmentNotFoundException(assignmentId);
+		var userId = await dbContext.Members
+			.Where(m => m.Id == assignment.MemberId)
+			.Select(m => m.UserId!.Value)
+			.SingleAsync(cancellationToken);
 
 		// Lo que no llegó a empezar (o empieza hoy) no deja historial: se borra
 		var today = clock.Today;
@@ -84,6 +88,8 @@ internal class CoachesRepository(ILogger<CoachesRepository> logger, MembersDbCon
 
 		await dbContext.SaveChangesChecked(cancellationToken);
 		logger.LogCoachAssignmentEnded(assignmentId);
+		return new CoachAssignmentDataDto(
+			assignment.Id, assignment.MemberId, userId, assignment.SportId, assignment.CategoryId, assignment.Role, assignment.From, assignment.To);
 	}
 
 	private IQueryable<CoachAssignmentDataDto> ToData(IQueryable<CoachAssignment> assignments) =>

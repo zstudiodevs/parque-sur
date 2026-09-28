@@ -1,10 +1,14 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ParqueSur.API.Observability;
+using ParqueSur.API.Realtime;
 using ParqueSur.Members.Application;
+using ParqueSur.Notifications.Application;
+using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Sports.Application;
 using ParqueSur.Users.Application;
 using ParqueSur.Users.Application.Authentication;
@@ -15,6 +19,7 @@ namespace ParqueSur.API
     public class Program
     {
         private const string FrontendCorsPolicy = "Frontend";
+        private const string HubsPath = "/api/hubs";
 
         public static void Main(string[] args)
         {
@@ -43,6 +48,18 @@ namespace ParqueSur.API
                         RoleClaimType = Roles.ClaimType,
                         ClockSkew = TimeSpan.FromSeconds(30),
                     };
+                    // WebSockets y Server-Sent Events no permiten el header Authorization: el cliente de SignalR manda
+                    // el token en el query string (solo se acepta en las rutas de los hubs)
+                    options.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var accessToken = context.Request.Query["access_token"];
+                            if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments(HubsPath))
+                                context.Token = accessToken;
+                            return Task.CompletedTask;
+                        },
+                    };
                 });
             // El vencimiento del token se valida con el mismo reloj con que se emite (TimeProvider: inyectable en los tests)
             builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -58,8 +75,16 @@ namespace ParqueSur.API
                 });
             builder.Services.AddAuthorization();
 
+            // Notificaciones en tiempo real: el usuario de cada conexión es el claim "sub"
+            builder.Services.AddSignalR()
+                .AddJsonProtocol(options => options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+            builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
+            builder.Services.AddSingleton<INotificationPusher, SignalRNotificationPusher>();
+
             builder.Services.AddUsersApplication(builder.Configuration);
             builder.Services.AddSportsApplication(builder.Configuration);
+            // Antes que Members, que publica notificaciones
+            builder.Services.AddNotificationsApplication(builder.Configuration);
             builder.Services.AddMembersApplication(builder.Configuration);
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -91,6 +116,8 @@ namespace ParqueSur.API
 
             app.MapHealthChecks(ObservabilityExtensions.HealthPath);
             app.MapControllers();
+            // Con el access token vencido se corta la conexión: el cliente reconecta con uno nuevo
+            app.MapHub<NotificationsHub>(NotificationsHub.Path, options => options.CloseOnAuthenticationExpiration = true);
 
             app.Run();
         }

@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using ParqueSur.Members.Application.Notifications;
 using ParqueSur.Members.Application.Services;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
+using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Shared.Time;
@@ -33,6 +35,7 @@ public abstract class MembersServiceTest
     private protected readonly IPlansRepository plans = Substitute.For<IPlansRepository>();
     private protected readonly IUserDirectory directory = Substitute.For<IUserDirectory>();
     private protected readonly ISportsCatalog catalog = Substitute.For<ISportsCatalog>();
+    private protected readonly INotificationPublisher notifications = Substitute.For<INotificationPublisher>();
 
     private readonly List<UserSummaryDto> users = [];
     private readonly List<CategoryInfoDto> categories = [];
@@ -62,14 +65,27 @@ public abstract class MembersServiceTest
 
     private protected MembershipEnricher Enricher() => new(directory, catalog);
 
+    private protected MembersNotifier Notifier() => new(NullLogger<MembersNotifier>.Instance, notifications);
+
     private protected MembershipsService MembershipsService() =>
-        new(NullLogger<MembershipsService>.Instance, memberships, directory, catalog, Enricher(), Clock);
+        new(NullLogger<MembershipsService>.Instance, memberships, directory, catalog, Enricher(), Notifier(), Clock);
 
     private protected EnrollmentsService EnrollmentsService(ClubClock? clock = null) =>
-        new(NullLogger<EnrollmentsService>.Instance, memberships, catalog, Enricher(), clock ?? Clock);
+        new(NullLogger<EnrollmentsService>.Instance, memberships, catalog, Enricher(), Notifier(), clock ?? Clock);
 
     private protected CoachesService CoachesService() =>
-        new(NullLogger<CoachesService>.Instance, coaches, memberships, directory, catalog, Enricher(), Clock);
+        new(NullLogger<CoachesService>.Instance, coaches, memberships, directory, catalog, Enricher(), Notifier(), Clock);
+
+    // --- Notificaciones --------------------------------------------------------------------------
+
+    /// <summary>Todo lo que se publicó (en todas las llamadas al publicador), en orden.</summary>
+    private protected IReadOnlyList<NewNotification> Published() =>
+        [.. notifications.ReceivedCalls()
+            .Where(c => c.GetMethodInfo().Name == nameof(INotificationPublisher.PublishAsync))
+            .SelectMany(c => (IReadOnlyCollection<NewNotification>)c.GetArguments()[0]!)];
+
+    /// <summary>La única notificación publicada para el usuario.</summary>
+    private protected NewNotification PublishedTo(Guid userId) => Assert.Single(Published(), n => n.UserId == userId);
 
     private protected PlansService PlansService() => new(NullLogger<PlansService>.Instance, plans);
 

@@ -1,0 +1,36 @@
+/** Qué pasó. El texto (`title`, `body`) ya viene armado en español desde la API. */
+export type NotificationType =
+  | 'MembershipCreated'
+  | 'MembershipApproved'
+  | 'MembershipRejected'
+  | 'MembershipSuspended'
+  | 'MembershipReactivated'
+  | 'MembershipCancelled'
+  | 'MemberAdded'
+  | 'MemberApproved'
+  | 'MemberRejected'
+  | 'MemberRemoved'
+  | 'EnrollmentCreated'
+  | 'EnrollmentApproved'
+  | 'EnrollmentRejected'
+  | 'EnrollmentEnded'
+  | 'EnrollmentCategoryChanged'
+  | 'CoachAssigned'
+  | 'CoachEnded';
+
+/** Notificación del usuario (`AppNotification` para no chocar con la `Notification` del navegador). */
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  /** Ruta interna de la app a la que lleva (p. ej. `/membership`), o null. */
+  link: string | null;
+  /** Instante ISO en UTC (con `Z`). */
+  createdAt: string;
+  readAt: string | null;
+}
+
+export interface UnreadCount {
+  count: number;
+}

@@ -5,13 +5,21 @@
     <span class="brand-name"><span>Club</span>Parque Sur</span>
   </a>
 
-  <button class="avatar" type="button" [matMenuTriggerFor]="userMenu" aria-label="Menú de usuario">
-    @if (initials()) {
-      {{ initials() }}
-    } @else {
-      <mat-icon>person</mat-icon>
-    }
-  </button>
+  <div class="topbar-actions">
+    <app-notifications-button />
+    <button
+      class="avatar"
+      type="button"
+      [matMenuTriggerFor]="userMenu"
+      aria-label="Menú de usuario"
+    >
+      @if (initials()) {
+        {{ initials() }}
+      } @else {
+        <mat-icon>person</mat-icon>
+      }
+    </button>
+  </div>
 </header>
 
 <!-- Tablet y desktop -->

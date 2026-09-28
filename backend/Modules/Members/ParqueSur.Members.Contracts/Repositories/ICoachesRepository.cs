@@ -16,6 +16,9 @@ public interface ICoachesRepository
     Task<CoachAssignmentDataDto> Assign(
         Guid userId, Guid sportId, Guid categoryId, CoachRole role, DateOnly from, CancellationToken cancellationToken);
 
-    /// <summary>Termina la asignación (ayer fue su último día); si todavía no había empezado, la borra.</summary>
-    Task End(Guid assignmentId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Termina la asignación (ayer fue su último día); si todavía no había empezado, la borra. Devuelve cómo quedó
+    /// (o cómo era, si se borró).
+    /// </summary>
+    Task<CoachAssignmentDataDto> End(Guid assignmentId, CancellationToken cancellationToken);
 }

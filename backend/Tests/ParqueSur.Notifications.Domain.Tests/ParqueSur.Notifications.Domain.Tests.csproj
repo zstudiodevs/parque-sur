@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Notifications\ParqueSur.Notifications.Domain\ParqueSur.Notifications.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

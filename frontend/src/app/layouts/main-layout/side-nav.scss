@@ -1,4 +1,5 @@
 // Oculto en móvil. Tablet: rail compacto. Desktop (≥ 1024px): expandido.
+@use '../../components/notifications-button/badge';
 
 :host {
   display: none;
@@ -81,6 +82,18 @@ nav {
 
 .label-full {
   display: none;
+}
+
+// Contador de no leídas sobre la campana
+.notifications .indicator {
+  position: relative;
+}
+
+.badge {
+  @include badge.count;
+  position: absolute;
+  top: -4px;
+  right: 6px;
 }
 
 .user {
@@ -220,6 +233,12 @@ nav {
 
   .label-full {
     display: inline;
+  }
+
+  // En la fila, el contador va junto al icono
+  .badge {
+    top: -6px;
+    right: -10px;
   }
 
   .label-short {

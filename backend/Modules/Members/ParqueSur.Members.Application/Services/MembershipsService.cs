@@ -1,11 +1,13 @@
 using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Application.Exceptions;
 using ParqueSur.Members.Application.Extensions;
+using ParqueSur.Members.Application.Notifications;
 using ParqueSur.Members.Contracts;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Pagination;
@@ -27,6 +29,7 @@ internal class MembershipsService(
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
     MembershipEnricher enricher,
+    MembersNotifier notifier,
     ClubClock clock) : IMembershipsService
 {
     /// <summary>Franjas de edad real del panel (en este orden); los socios sin fecha cuentan como <c>Unknown</c>.</summary>
@@ -74,13 +77,18 @@ internal class MembershipsService(
             return await membershipsRepository.Withdraw(membership.Id, cancellationToken);
         }, cancellationToken);
 
-    public Task<OperationResult<MembershipDto>> AddMyMemberWithAccountAsync(Guid userId, AddMemberWithAccountRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(AddMyMemberWithAccountAsync), userId, async () =>
+    public Task<OperationResult<MembershipDto>> AddMyMemberWithAccountAsync(Guid userId, AddMemberWithAccountRequest request, CancellationToken cancellationToken)
+    {
+        Guid addedUserId = default;
+        return Run(nameof(AddMyMemberWithAccountAsync), userId, async () =>
         {
             var membership = await RequireHeldMembership(userId, cancellationToken);
             var user = await RequireUserByEmail(request.Email, cancellationToken);
+            addedUserId = user.Id;
             return await membershipsRepository.AddMemberWithAccount(membership.Id, user.Id, addedByAdmin: false, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.MemberAdded(after, LivingMemberOfUser(after, addedUserId)), actorUserId: userId);
+    }
 
     public Task<OperationResult<MembershipDto>> AddMyMinorAsync(Guid userId, AddMinorRequest request, CancellationToken cancellationToken) =>
         Run(nameof(AddMyMinorAsync), userId, async () =>
@@ -94,7 +102,8 @@ internal class MembershipsService(
         {
             var membership = await RequireHeldMembership(userId, cancellationToken);
             return await membershipsRepository.RemoveMember(membership.Id, memberId, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.MemberRemoved(after, MemberById(after, memberId)), actorUserId: userId);
 
     // --- Administración ----------------------------------------------------------------------------
 
@@ -319,47 +328,66 @@ internal class MembershipsService(
             var user = await RequireUserByEmail(request.Email, cancellationToken);
             return await membershipsRepository.CreateMembership(
                 request.PlanId, user.Id, user.BirthDate, requestedByUserId: adminUserId, approvedByUserId: adminUserId, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        MembersNotifications.MembershipCreated, actorUserId: adminUserId);
 
-    public Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(ApproveAsync), membershipId, async () =>
+    public Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken)
+    {
+        MembershipDto? before = null;
+        return Run(nameof(ApproveAsync), membershipId, async () =>
         {
             // La edad del titular (vive en Users) decide si el grupo puede pasar a un plan familiar
-            var membership = await membershipsRepository.GetMembership(membershipId, cancellationToken);
-            var holder = await RequireUser(HolderUserId(membership), cancellationToken);
+            before = await membershipsRepository.GetMembership(membershipId, cancellationToken);
+            var holder = await RequireUser(HolderUserId(before), cancellationToken);
             return await membershipsRepository.Approve(membershipId, adminUserId, request.PlanId, holder.BirthDate, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.MembershipApproved(before!, after), actorUserId: adminUserId);
+    }
 
     public Task<OperationResult<MembershipDto>> RejectAsync(Guid membershipId, Guid adminUserId, RejectMembershipRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(RejectAsync), membershipId, () => membershipsRepository.Reject(membershipId, adminUserId, request.Reason, cancellationToken), cancellationToken);
+        Run(nameof(RejectAsync), membershipId, () => membershipsRepository.Reject(membershipId, adminUserId, request.Reason, cancellationToken), cancellationToken,
+            MembersNotifications.MembershipRejected, actorUserId: adminUserId);
 
     public Task<OperationResult<MembershipDto>> SuspendAsync(Guid membershipId, CancellationToken cancellationToken) =>
-        Run(nameof(SuspendAsync), membershipId, () => membershipsRepository.Suspend(membershipId, cancellationToken), cancellationToken);
+        Run(nameof(SuspendAsync), membershipId, () => membershipsRepository.Suspend(membershipId, cancellationToken), cancellationToken,
+            MembersNotifications.MembershipSuspended);
 
     public Task<OperationResult<MembershipDto>> ReactivateAsync(Guid membershipId, CancellationToken cancellationToken) =>
-        Run(nameof(ReactivateAsync), membershipId, () => membershipsRepository.Reactivate(membershipId, cancellationToken), cancellationToken);
+        Run(nameof(ReactivateAsync), membershipId, () => membershipsRepository.Reactivate(membershipId, cancellationToken), cancellationToken,
+            MembersNotifications.MembershipReactivated);
 
     public Task<OperationResult<MembershipDto>> CancelAsync(Guid membershipId, CancellationToken cancellationToken) =>
-        Run(nameof(CancelAsync), membershipId, () => membershipsRepository.Cancel(membershipId, cancellationToken), cancellationToken);
+        Run(nameof(CancelAsync), membershipId, () => membershipsRepository.Cancel(membershipId, cancellationToken), cancellationToken,
+            MembersNotifications.MembershipCancelled);
 
-    public Task<OperationResult<MembershipDto>> AddMemberWithAccountAsync(Guid membershipId, AddMemberWithAccountRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(AddMemberWithAccountAsync), membershipId, async () =>
+    public Task<OperationResult<MembershipDto>> AddMemberWithAccountAsync(Guid membershipId, AddMemberWithAccountRequest request, CancellationToken cancellationToken)
+    {
+        Guid addedUserId = default;
+        return Run(nameof(AddMemberWithAccountAsync), membershipId, async () =>
         {
             var user = await RequireUserByEmail(request.Email, cancellationToken);
+            addedUserId = user.Id;
             return await membershipsRepository.AddMemberWithAccount(membershipId, user.Id, addedByAdmin: true, cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.MemberAdded(after, LivingMemberOfUser(after, addedUserId)));
+    }
 
     public Task<OperationResult<MembershipDto>> AddMinorAsync(Guid membershipId, AddMinorRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(AddMinorAsync), membershipId, () => membershipsRepository.AddMinor(membershipId, request, addedByAdmin: true, cancellationToken), cancellationToken);
+        Run(nameof(AddMinorAsync), membershipId, () => membershipsRepository.AddMinor(membershipId, request, addedByAdmin: true, cancellationToken), cancellationToken,
+            // El menor recién agregado es el último sin cuenta que se sumó
+            after => MembersNotifications.MemberAdded(after, after.Members.Where(m => m.UserId is null).MaxBy(m => m.JoinedAt)!));
 
     public Task<OperationResult<MembershipDto>> ApproveMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
-        Run(nameof(ApproveMemberAsync), membershipId, () => membershipsRepository.ApproveMember(membershipId, memberId, cancellationToken), cancellationToken);
+        Run(nameof(ApproveMemberAsync), membershipId, () => membershipsRepository.ApproveMember(membershipId, memberId, cancellationToken), cancellationToken,
+            after => MembersNotifications.MemberApproved(after, MemberById(after, memberId)));
 
     public Task<OperationResult<MembershipDto>> RejectMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
-        Run(nameof(RejectMemberAsync), membershipId, () => membershipsRepository.RejectMember(membershipId, memberId, cancellationToken), cancellationToken);
+        Run(nameof(RejectMemberAsync), membershipId, () => membershipsRepository.RejectMember(membershipId, memberId, cancellationToken), cancellationToken,
+            after => MembersNotifications.MemberRejected(after, MemberById(after, memberId)));
 
     public Task<OperationResult<MembershipDto>> RemoveMemberAsync(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
-        Run(nameof(RemoveMemberAsync), membershipId, () => membershipsRepository.RemoveMember(membershipId, memberId, cancellationToken), cancellationToken);
+        Run(nameof(RemoveMemberAsync), membershipId, () => membershipsRepository.RemoveMember(membershipId, memberId, cancellationToken), cancellationToken,
+            after => MembersNotifications.MemberRemoved(after, MemberById(after, memberId)));
 
     // --- Ayudas ------------------------------------------------------------------------------------
 
@@ -382,17 +410,32 @@ internal class MembershipsService(
     private static Guid HolderUserId(MembershipDto membership) =>
         membership.Members.Single(m => m.IsHolder).UserId!.Value;
 
+    private static MemberDto MemberById(MembershipDto membership, Guid memberId) =>
+        membership.Members.Single(m => m.Id == memberId);
+
+    /// <summary>El miembro vivo del usuario (el que se acaba de sumar; antes pudo estar y haber sido dado de baja).</summary>
+    private static MemberDto LivingMemberOfUser(MembershipDto membership, Guid userId) =>
+        membership.Members.Single(m => m.UserId == userId && m.Status is MemberStatus.Pending or MemberStatus.Active);
+
     /// <summary>
     /// Ejecuta la operación, completa la respuesta con datos de Users y Sports y traduce las excepciones a un
-    /// resultado fallido.
+    /// resultado fallido. Si la operación salió bien, publica las notificaciones que arma <paramref name="notify"/>
+    /// (salvo a <paramref name="actorUserId"/>).
     /// </summary>
     private async Task<OperationResult<MembershipDto>> Run(
-        string operation, Guid? target, Func<Task<MembershipDto>> action, CancellationToken cancellationToken)
+        string operation,
+        Guid? target,
+        Func<Task<MembershipDto>> action,
+        CancellationToken cancellationToken,
+        Func<MembershipDto, IEnumerable<NewNotification>>? notify = null,
+        Guid? actorUserId = null)
     {
         try
         {
-            var membership = await action();
-            return OperationResult<MembershipDto>.Success(await enricher.Enrich(membership, cancellationToken));
+            var membership = await enricher.Enrich(await action(), cancellationToken);
+            if (notify is not null)
+                await notifier.NotifyAsync(operation, () => notify(membership), actorUserId);
+            return OperationResult<MembershipDto>.Success(membership);
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)
         {

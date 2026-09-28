@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <!-- Enums públicos del módulo (NotificationType) -->
+    <ProjectReference Include="..\ParqueSur.Notifications.Contracts\ParqueSur.Notifications.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Notifications.Persistence" />
+    <InternalsVisibleTo Include="ParqueSur.Notifications.Domain.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Notifications.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Notifications.Application.Tests" />
+  </ItemGroup>
+
+</Project>

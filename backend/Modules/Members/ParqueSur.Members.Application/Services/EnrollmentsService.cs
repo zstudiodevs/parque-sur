@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Application.Exceptions;
 using ParqueSur.Members.Application.Extensions;
+using ParqueSur.Members.Application.Notifications;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
@@ -23,6 +25,7 @@ internal class EnrollmentsService(
     IMembershipsRepository membershipsRepository,
     ISportsCatalog sportsCatalog,
     MembershipEnricher enricher,
+    MembersNotifier notifier,
     ClubClock clock) : IEnrollmentsService
 {
     // --- Autogestión -------------------------------------------------------------------------------
@@ -52,28 +55,35 @@ internal class EnrollmentsService(
     // --- Administración ----------------------------------------------------------------------------
 
     public Task<OperationResult<MembershipDto>> EnrollAsync(
-        Guid membershipId, Guid memberId, Guid adminUserId, EnrollRequest request, CancellationToken cancellationToken) =>
-        Run(nameof(EnrollAsync), membershipId, async () =>
+        Guid membershipId, Guid memberId, Guid adminUserId, EnrollRequest request, CancellationToken cancellationToken)
+    {
+        MembershipDto? before = null;
+        return Run(nameof(EnrollAsync), membershipId, async () =>
         {
-            var membership = await GetEnriched(membershipId, cancellationToken);
-            var member = membership.Members.SingleOrDefault(m => m.Id == memberId)
+            before = await GetEnriched(membershipId, cancellationToken);
+            var member = before.Members.SingleOrDefault(m => m.Id == memberId)
                 ?? throw new MemberNotInMembershipException(memberId);
 
-            return await Enroll(membership, member, request.CategoryId, requestedByUserId: adminUserId, approvedByUserId: adminUserId, cancellationToken);
-        }, cancellationToken);
+            return await Enroll(before, member, request.CategoryId, requestedByUserId: adminUserId, approvedByUserId: adminUserId, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.EnrollmentCreated(after, NewEnrollmentId(before!, after, memberId)), actorUserId: adminUserId);
+    }
 
     public Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
         Run(nameof(ApproveAsync), membershipId,
-            () => membershipsRepository.ApproveEnrollment(membershipId, enrollmentId, adminUserId, cancellationToken), cancellationToken);
+            () => membershipsRepository.ApproveEnrollment(membershipId, enrollmentId, adminUserId, cancellationToken), cancellationToken,
+            after => MembersNotifications.EnrollmentApproved(after, enrollmentId), actorUserId: adminUserId);
 
     public Task<OperationResult<MembershipDto>> RejectAsync(
         Guid membershipId, Guid enrollmentId, Guid adminUserId, RejectEnrollmentRequest request, CancellationToken cancellationToken) =>
         Run(nameof(RejectAsync), membershipId,
-            () => membershipsRepository.RejectEnrollment(membershipId, enrollmentId, adminUserId, request.Reason, cancellationToken), cancellationToken);
+            () => membershipsRepository.RejectEnrollment(membershipId, enrollmentId, adminUserId, request.Reason, cancellationToken), cancellationToken,
+            after => MembersNotifications.EnrollmentRejected(after, enrollmentId), actorUserId: adminUserId);
 
     public Task<OperationResult<MembershipDto>> EndAsync(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
         Run(nameof(EndAsync), membershipId,
-            () => membershipsRepository.EndEnrollment(membershipId, enrollmentId, cancellationToken), cancellationToken);
+            () => membershipsRepository.EndEnrollment(membershipId, enrollmentId, cancellationToken), cancellationToken,
+            after => MembersNotifications.EnrollmentEnded(after, enrollmentId));
 
     public Task<OperationResult<MembershipDto>> ChangeCategoryAsync(
         Guid membershipId, Guid enrollmentId, ChangeEnrollmentCategoryRequest request, CancellationToken cancellationToken) =>
@@ -86,7 +96,8 @@ internal class EnrollmentsService(
 
             return await membershipsRepository.ChangeEnrollmentCategory(
                 membershipId, enrollmentId, category, member.Gender, SportAgeOf(member), cancellationToken);
-        }, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.EnrollmentCategoryChanged(after, enrollmentId));
 
     public async Task<OperationResult<PagedResult<EnrollmentSummaryDto>>> SearchAsync(
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken)
@@ -198,14 +209,31 @@ internal class EnrollmentsService(
     private int SportAgeOf(MemberDto member) =>
         SportAge.For(member.BirthDate, clock.Today.Year);
 
-    /// <summary>Ejecuta la operación, completa la respuesta y traduce las excepciones a un resultado fallido.</summary>
+    /// <summary>La inscripción del miembro que no estaba antes de la operación (la que se acaba de crear).</summary>
+    private static Guid NewEnrollmentId(MembershipDto before, MembershipDto after, Guid memberId)
+    {
+        var existing = before.Members.Single(m => m.Id == memberId).Enrollments.Select(e => e.Id).ToHashSet();
+        return after.Members.Single(m => m.Id == memberId).Enrollments.Single(e => !existing.Contains(e.Id)).Id;
+    }
+
+    /// <summary>
+    /// Ejecuta la operación, completa la respuesta y traduce las excepciones a un resultado fallido. Si la operación
+    /// salió bien, publica las notificaciones que arma <paramref name="notify"/> (salvo a <paramref name="actorUserId"/>).
+    /// </summary>
     private async Task<OperationResult<MembershipDto>> Run(
-        string operation, Guid? target, Func<Task<MembershipDto>> action, CancellationToken cancellationToken)
+        string operation,
+        Guid? target,
+        Func<Task<MembershipDto>> action,
+        CancellationToken cancellationToken,
+        Func<MembershipDto, IEnumerable<NewNotification>>? notify = null,
+        Guid? actorUserId = null)
     {
         try
         {
-            var membership = await action();
-            return OperationResult<MembershipDto>.Success(await enricher.Enrich(membership, cancellationToken));
+            var membership = await enricher.Enrich(await action(), cancellationToken);
+            if (notify is not null)
+                await notifier.NotifyAsync(operation, () => notify(membership), actorUserId);
+            return OperationResult<MembershipDto>.Success(membership);
         }
         catch (Exception ex) when (ex is DomainException or PersistenceException)
         {

@@ -4,12 +4,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuPanel } from '@angular/material/menu';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ClubLogo } from '../../components/club-logo/club-logo';
+import {
+  formatBadge,
+  notificationsLabel,
+} from '../../components/notifications-button/notifications-button';
 import { AuthStore } from '../../stores/auth.store';
+import { NotificationsStore } from '../../stores/notifications.store';
 import { ACCOUNT_NAV, ADMIN_NAV, COACH_NAV, initialsOf } from './nav-items';
 
 /**
  * Navegación lateral de tablet y desktop: compacta (rail de icono y etiqueta corta) en tablet y expandida (con los
- * títulos de sección y los datos del usuario) desde 1024px. Abajo, el acceso al menú de usuario del layout.
+ * títulos de sección y los datos del usuario) desde 1024px. Abajo, las notificaciones (con el contador de no leídas)
+ * y el acceso al menú de usuario del layout.
  */
 @Component({
   selector: 'app-side-nav',
@@ -54,6 +60,25 @@ import { ACCOUNT_NAV, ADMIN_NAV, COACH_NAV, initialsOf } from './nav-items';
           }
         </div>
       </div>
+
+      <a
+        class="nav-link notifications"
+        routerLink="/notifications"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="notificationsLabel()"
+      >
+        <span class="indicator" aria-hidden="true"
+          ><mat-icon>notifications</mat-icon>
+          @if (badge(); as badge) {
+            <span class="badge">{{ badge }}</span>
+          }
+        </span>
+        <span class="nav-label" aria-hidden="true">
+          <span class="label-full">Notificaciones</span>
+          <span class="label-short">Avisos</span>
+        </span>
+      </a>
 
       <button
         class="user"
@@ -106,8 +131,13 @@ export class SideNav {
   readonly isCoach = input(false);
 
   protected readonly store = inject(AuthStore);
+  private readonly notifications = inject(NotificationsStore);
   protected readonly accountNav = ACCOUNT_NAV;
   protected readonly adminNav = ADMIN_NAV;
   protected readonly coachNav = COACH_NAV;
   protected readonly initials = computed(() => initialsOf(this.store.user()));
+  protected readonly badge = computed(() => formatBadge(this.notifications.unreadCount()));
+  protected readonly notificationsLabel = computed(() =>
+    notificationsLabel(this.notifications.unreadCount()),
+  );
 }

@@ -1,0 +1,220 @@
+using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Members.Contracts.Enums;
+using ParqueSur.Notifications.Contracts.Enums;
+using ParqueSur.Notifications.Contracts.Publishing;
+
+namespace ParqueSur.Members.Application.Notifications;
+
+/// <summary>
+/// Textos (en español, como los ve el socio) de las notificaciones de Members. Reciben la afiliación ya completada con
+/// los datos de Users y Sports. A los menores sin cuenta los representa su titular.
+/// </summary>
+internal static class MembersNotifications
+{
+    public const string MembershipLink = "/membership";
+    public const string CoachLink = "/coach";
+
+    // --- Afiliaciones ------------------------------------------------------------------------------
+
+    /// <summary>Alta en ventanilla: nace aprobada.</summary>
+    public static IEnumerable<NewNotification> MembershipCreated(MembershipDto membership)
+    {
+        yield return ToHolder(membership, NotificationType.MembershipCreated,
+            "Ya eres socio de Parque Sur",
+            $"Tu afiliación al plan {membership.Plan.Name} está activa.");
+    }
+
+    /// <summary>Al titular y a cada socio con cuenta que se aprobó junto con la afiliación.</summary>
+    public static IEnumerable<NewNotification> MembershipApproved(MembershipDto before, MembershipDto after)
+    {
+        var holder = Holder(after);
+        yield return ToHolder(after, NotificationType.MembershipApproved,
+            "Tu afiliación fue aprobada",
+            $"Ya eres socio de Parque Sur con el plan {after.Plan.Name}.");
+
+        var pendingBefore = before.Members.Where(m => m.Status == MemberStatus.Pending).Select(m => m.Id).ToHashSet();
+        foreach (var member in after.Members.Where(m =>
+                     !m.IsHolder && m.UserId is not null && m.Status == MemberStatus.Active && pendingBefore.Contains(m.Id)))
+        {
+            yield return Create(member.UserId!.Value, NotificationType.MemberApproved,
+                "Ya eres socio de Parque Sur",
+                $"Se aprobó la afiliación de {NameOf(holder)} y ya formas parte del grupo.");
+        }
+    }
+
+    public static IEnumerable<NewNotification> MembershipRejected(MembershipDto membership)
+    {
+        yield return ToHolder(membership, NotificationType.MembershipRejected,
+            "Tu solicitud de afiliación fue rechazada",
+            $"Motivo: {membership.RejectionReason}");
+    }
+
+    public static IEnumerable<NewNotification> MembershipSuspended(MembershipDto membership) =>
+        ToGroup(membership, NotificationType.MembershipSuspended,
+            "Tu afiliación está suspendida",
+            $"La afiliación al plan {membership.Plan.Name} fue suspendida. Consulta con la administración del club.");
+
+    public static IEnumerable<NewNotification> MembershipReactivated(MembershipDto membership) =>
+        ToGroup(membership, NotificationType.MembershipReactivated,
+            "Tu afiliación se reactivó",
+            $"La afiliación al plan {membership.Plan.Name} vuelve a estar activa.");
+
+    public static IEnumerable<NewNotification> MembershipCancelled(MembershipDto membership) =>
+        ToGroup(membership, NotificationType.MembershipCancelled,
+            "Tu afiliación fue dada de baja",
+            $"La afiliación al plan {membership.Plan.Name} se canceló.");
+
+    // --- Miembros ----------------------------------------------------------------------------------
+
+    /// <summary>Al que se sumó (si tiene cuenta) y al titular.</summary>
+    public static IEnumerable<NewNotification> MemberAdded(MembershipDto membership, MemberDto member)
+    {
+        var holder = Holder(membership);
+        if (member.UserId is { } userId)
+        {
+            yield return member.Status == MemberStatus.Pending
+                ? Create(userId, NotificationType.MemberAdded,
+                    $"{NameOf(holder)} te sumó a su grupo",
+                    "Tu incorporación a la afiliación está pendiente de aprobación del club.")
+                : Create(userId, NotificationType.MemberAdded,
+                    $"Te sumaron al grupo de {NameOf(holder)}",
+                    "Ya formas parte de la afiliación.");
+        }
+
+        yield return ToHolder(membership, NotificationType.MemberAdded,
+            $"Se sumó {NameOf(member)} a tu grupo",
+            member.Status == MemberStatus.Pending
+                ? $"{NameOf(member)} quedó pendiente de aprobación del club."
+                : $"{NameOf(member)} ya forma parte de tu afiliación.");
+    }
+
+    public static IEnumerable<NewNotification> MemberApproved(MembershipDto membership, MemberDto member)
+    {
+        var holder = Holder(membership);
+        if (member.UserId is { } userId)
+        {
+            yield return Create(userId, NotificationType.MemberApproved,
+                "Ya formas parte del grupo",
+                $"Se aprobó tu incorporación al grupo de {NameOf(holder)}.");
+        }
+
+        yield return ToHolder(membership, NotificationType.MemberApproved,
+            $"Se aprobó a {NameOf(member)}",
+            $"{NameOf(member)} ya forma parte de tu grupo.");
+    }
+
+    public static IEnumerable<NewNotification> MemberRejected(MembershipDto membership, MemberDto member)
+    {
+        var holder = Holder(membership);
+        if (member.UserId is { } userId)
+        {
+            yield return Create(userId, NotificationType.MemberRejected,
+                "No se aprobó tu incorporación",
+                $"La administración no aprobó tu incorporación al grupo de {NameOf(holder)}.");
+        }
+
+        yield return ToHolder(membership, NotificationType.MemberRejected,
+            $"No se aprobó a {NameOf(member)}",
+            $"La administración no aprobó la incorporación de {NameOf(member)} a tu grupo.");
+    }
+
+    public static IEnumerable<NewNotification> MemberRemoved(MembershipDto membership, MemberDto member)
+    {
+        var holder = Holder(membership);
+        if (member.UserId is { } userId)
+        {
+            yield return Create(userId, NotificationType.MemberRemoved,
+                $"Ya no formas parte del grupo de {NameOf(holder)}",
+                "Se te dio de baja de la afiliación.");
+        }
+
+        yield return ToHolder(membership, NotificationType.MemberRemoved,
+            $"{NameOf(member)} ya no forma parte de tu grupo",
+            $"Se dio de baja a {NameOf(member)} de tu afiliación.");
+    }
+
+    // --- Inscripciones -----------------------------------------------------------------------------
+
+    public static IEnumerable<NewNotification> EnrollmentCreated(MembershipDto membership, Guid enrollmentId) =>
+        ForEnrollment(membership, enrollmentId, NotificationType.EnrollmentCreated, (whose, e) => (
+            $"Nueva inscripción a {e.SportName}",
+            $"{whose} en {e.SportName}, categoría {e.CategoryName}, ya está activa."));
+
+    public static IEnumerable<NewNotification> EnrollmentApproved(MembershipDto membership, Guid enrollmentId) =>
+        ForEnrollment(membership, enrollmentId, NotificationType.EnrollmentApproved, (whose, e) => (
+            $"Inscripción a {e.SportName} aprobada",
+            $"{whose} en {e.SportName}, categoría {e.CategoryName}, fue aprobada."));
+
+    public static IEnumerable<NewNotification> EnrollmentRejected(MembershipDto membership, Guid enrollmentId) =>
+        ForEnrollment(membership, enrollmentId, NotificationType.EnrollmentRejected, (whose, e) => (
+            $"Inscripción a {e.SportName} rechazada",
+            $"{whose} en {e.SportName} fue rechazada. Motivo: {e.RejectionReason}"));
+
+    public static IEnumerable<NewNotification> EnrollmentEnded(MembershipDto membership, Guid enrollmentId) =>
+        ForEnrollment(membership, enrollmentId, NotificationType.EnrollmentEnded, (whose, e) => (
+            $"Baja de {e.SportName}",
+            $"{whose} en {e.SportName} fue dada de baja."));
+
+    public static IEnumerable<NewNotification> EnrollmentCategoryChanged(MembershipDto membership, Guid enrollmentId) =>
+        ForEnrollment(membership, enrollmentId, NotificationType.EnrollmentCategoryChanged, (whose, e) => (
+            $"Cambio de categoría en {e.SportName}",
+            $"{whose} en {e.SportName} pasó a la categoría {e.CategoryName}."));
+
+    // --- Entrenadores ------------------------------------------------------------------------------
+
+    public static IEnumerable<NewNotification> CoachAssigned(CoachAssignmentDto assignment)
+    {
+        yield return Create(assignment.UserId, NotificationType.CoachAssigned,
+            $"Eres {RoleOf(assignment.Role)} de {assignment.CategoryName}",
+            $"Te asignaron como {RoleOf(assignment.Role)} de {assignment.CategoryName} ({assignment.SportName}) " +
+            $"desde el {assignment.From:dd/MM/yyyy}.",
+            CoachLink);
+    }
+
+    public static IEnumerable<NewNotification> CoachEnded(CoachAssignmentDto assignment)
+    {
+        yield return Create(assignment.UserId, NotificationType.CoachEnded,
+            $"Terminó tu asignación en {assignment.CategoryName}",
+            $"Ya no figuras como {RoleOf(assignment.Role)} de {assignment.CategoryName} ({assignment.SportName}).",
+            CoachLink);
+    }
+
+    // --- Ayudas ------------------------------------------------------------------------------------
+
+    /// <summary>Al socio inscripto o, si es un menor sin cuenta, a su titular (el texto dice de quién es).</summary>
+    private static IEnumerable<NewNotification> ForEnrollment(
+        MembershipDto membership,
+        Guid enrollmentId,
+        NotificationType type,
+        Func<string, EnrollmentDto, (string Title, string Body)> text)
+    {
+        var member = membership.Members.Single(m => m.Enrollments.Any(e => e.Id == enrollmentId));
+        var enrollment = member.Enrollments.Single(e => e.Id == enrollmentId);
+        var whose = member.UserId is null ? $"La inscripción de {NameOf(member)}" : "Tu inscripción";
+        var (title, body) = text(whose, enrollment);
+        yield return Create(member.UserId ?? HolderUserId(membership), type, title, body);
+    }
+
+    /// <summary>A los socios con cuenta que siguen en el grupo (o que terminaron con la afiliación).</summary>
+    private static IEnumerable<NewNotification> ToGroup(MembershipDto membership, NotificationType type, string title, string body) =>
+        membership.Members
+            .Where(m => m.UserId is not null && m.Status is not (MemberStatus.Rejected or MemberStatus.Removed))
+            .Select(m => Create(m.UserId!.Value, type, title, body));
+
+    private static NewNotification ToHolder(MembershipDto membership, NotificationType type, string title, string body) =>
+        Create(HolderUserId(membership), type, title, body);
+
+    private static NewNotification Create(Guid userId, NotificationType type, string title, string body, string link = MembershipLink) =>
+        new(userId, type, Trim(title, NotificationLimits.TitleMaxLength), Trim(body, NotificationLimits.BodyMaxLength), link);
+
+    private static MemberDto Holder(MembershipDto membership) => membership.Members.Single(m => m.IsHolder);
+
+    private static Guid HolderUserId(MembershipDto membership) => Holder(membership).UserId!.Value;
+
+    private static string NameOf(MemberDto member) => $"{member.FirstName} {member.LastName}".Trim();
+
+    private static string RoleOf(CoachRole role) => role == CoachRole.HeadCoach ? "entrenador principal" : "ayudante";
+
+    private static string Trim(string text, int maxLength) =>
+        text.Length <= maxLength ? text : string.Concat(text.AsSpan(0, maxLength - 1), "…");
+}

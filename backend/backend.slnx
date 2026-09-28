@@ -6,6 +6,12 @@
     <Project Path="Modules/Members/ParqueSur.Members.Domain/ParqueSur.Members.Domain.csproj" />
     <Project Path="Modules/Members/ParqueSur.Members.Persistence/ParqueSur.Members.Persistence.csproj" />
   </Folder>
+  <Folder Name="/Modules/Notifications/">
+    <Project Path="Modules/Notifications/ParqueSur.Notifications.Application/ParqueSur.Notifications.Application.csproj" />
+    <Project Path="Modules/Notifications/ParqueSur.Notifications.Contracts/ParqueSur.Notifications.Contracts.csproj" />
+    <Project Path="Modules/Notifications/ParqueSur.Notifications.Domain/ParqueSur.Notifications.Domain.csproj" />
+    <Project Path="Modules/Notifications/ParqueSur.Notifications.Persistence/ParqueSur.Notifications.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Modules/Shared/">
     <Project Path="Modules/Shared/ParqueSur.Shared/ParqueSur.Shared.csproj" Id="9e508830-b86e-4e56-ae58-631a264800ec" />
     <Project Path="Modules/Shared/ParqueSur.Shared.Infrastructure/ParqueSur.Shared.Infrastructure.csproj" />
@@ -27,6 +33,9 @@
     <Project Path="Tests/ParqueSur.Members.Application.Tests/ParqueSur.Members.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Domain.Tests/ParqueSur.Members.Domain.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Persistence.Tests/ParqueSur.Members.Persistence.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Notifications.Application.Tests/ParqueSur.Notifications.Application.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Notifications.Domain.Tests/ParqueSur.Notifications.Domain.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Notifications.Persistence.Tests/ParqueSur.Notifications.Persistence.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Shared.Tests/ParqueSur.Shared.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Sports.Application.Tests/ParqueSur.Sports.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Sports.Domain.Tests/ParqueSur.Sports.Domain.Tests.csproj" />

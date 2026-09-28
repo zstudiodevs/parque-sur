@@ -209,6 +209,61 @@ public class CoachesServiceTests : MembersServiceTest
         await coaches.Received(1).End(id, Arg.Any<CancellationToken>());
     }
 
+    // --- Notificaciones --------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Assign_NotifiesCoach()
+    {
+        var user = User("Juana");
+        var category = CategoryInfo(sportName: "Hockey", name: "Sub 14");
+        GivenUsers(user);
+        GivenCategories(category);
+        var from = new DateOnly(2026, 10, 1);
+        coaches.Assign(default, default, default, default, default, Ct)
+            .ReturnsForAnyArgs(new CoachAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), user.Id, category.SportId, category.Id, CoachRole.Assistant, from, null));
+
+        Success(await service.AssignAsync(new AssignCoachRequest(user.Email, category.Id, CoachRole.Assistant, from), Ct));
+
+        var notification = PublishedTo(user.Id);
+        Assert.Equal(
+            ("CoachAssigned", "Eres ayudante de Sub 14", "Te asignaron como ayudante de Sub 14 (Hockey) desde el 01/10/2026.", "/coach"),
+            (notification.Type.ToString(), notification.Title, notification.Body, notification.Link));
+    }
+
+    [Fact]
+    public async Task End_NotifiesCoachWithCategoryName()
+    {
+        var user = User();
+        var category = CategoryInfo(sportName: "Hockey", name: "Primera");
+        GivenCategories(category);
+        var assignment = Assignment(user.Id, category.SportId, category.Id);
+        coaches.End(assignment.Id, Arg.Any<CancellationToken>()).Returns(assignment with { To = Today.AddDays(-1) });
+
+        Success(await service.EndAsync(assignment.Id, Ct));
+
+        var notification = PublishedTo(user.Id);
+        Assert.Equal(
+            ("CoachEnded", "Terminó tu asignación en Primera", "Ya no figuras como entrenador principal de Primera (Hockey)."),
+            (notification.Type.ToString(), notification.Title, notification.Body));
+    }
+
+    [Fact]
+    public async Task Assign_PublisherFails_StillSucceeds()
+    {
+        var user = User();
+        var category = CategoryInfo();
+        GivenUsers(user);
+        GivenCategories(category);
+        coaches.Assign(default, default, default, default, default, Ct)
+            .ReturnsForAnyArgs(new CoachAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), user.Id, category.SportId, category.Id, CoachRole.HeadCoach, Today, null));
+        notifications.PublishAsync(default!, Ct).ThrowsAsyncForAnyArgs(new InvalidOperationException("caído"));
+
+        // El publicador real nunca lanza; aun así, un fallo al publicar no convierte en error la asignación ya guardada
+        var result = await service.AssignAsync(new AssignCoachRequest(user.Email, category.Id, CoachRole.HeadCoach, null), Ct);
+
+        Assert.Equal(user.Id, Success(result).UserId);
+    }
+
     [Fact]
     public async Task End_Unknown_ReturnsNotFound()
     {

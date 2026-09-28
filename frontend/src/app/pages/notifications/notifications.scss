@@ -1,0 +1,140 @@
+.toolbar {
+  margin-bottom: var(--space-4);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: var(--space-1);
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  // Sin esto hereda el line-height del mat-button-toggle (40px) y el número se sale de la píldora.
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  transition: opacity var(--duration-s) var(--ease-out);
+
+  &.refreshing {
+    opacity: 0.6;
+  }
+
+  li + li {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--duration-s) var(--ease-out);
+
+    &:hover {
+      background: var(--mat-sys-surface-container);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  // Las no leídas se destacan con fondo y título en negrita
+  .unread button {
+    background: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
+
+    &:hover {
+      background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+    }
+
+    .title {
+      font-weight: 700;
+    }
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  &.negative {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-weight: 500;
+}
+
+.body {
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+time {
+  margin-top: 2px;
+  font-size: 0.75rem;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  margin-top: var(--space-2);
+  border-radius: 50%;
+  background: var(--mat-sys-primary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+mat-paginator {
+  margin-top: var(--space-3);
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rows,
+  .rows button {
+    transition: none;
+  }
+}
