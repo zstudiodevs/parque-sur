@@ -1,4 +1,5 @@
 import { CategoryGender } from './sport.type';
+import { Gender } from './user.type';
 
 /** Espejo del enum `CoachRole` de Members.Contracts, serializado como string. */
 export type CoachRole = 'HeadCoach' | 'Assistant';
@@ -64,4 +65,52 @@ export interface CoachCategory {
   from: string;
   activeCount: number;
   pendingCount: number;
+}
+
+/**
+ * Plantel de una categoría que entrena el usuario (`GET /api/Coaches/me/categories/{id}/players`): inscripciones
+ * activas y pendientes, activos primero y por apellido.
+ */
+export interface CoachRoster {
+  sportId: string;
+  sportName: string;
+  categoryId: string;
+  categoryName: string;
+  categoryGender: CategoryGender;
+  minAge: number | null;
+  maxAge: number | null;
+  role: CoachRole;
+  /** Año con el que se calcula la edad deportiva. */
+  sportAgeYear: number;
+  activeCount: number;
+  pendingCount: number;
+  players: RosterPlayer[];
+}
+
+export interface RosterPlayer {
+  memberId: string;
+  enrollmentId: string;
+  memberNumber: number | null;
+  firstName: string;
+  lastName: string;
+  /** yyyy-MM-dd; null si la cuenta del jugador ya no existe. */
+  birthDate: string | null;
+  /** Edad al 31/12 del año actual. */
+  sportAge: number | null;
+  gender: Gender | null;
+  status: 'Active' | 'Pending';
+  /** Socio con cuenta; si no, un menor de 15 cargado por su titular. */
+  hasAccount: boolean;
+  email: string | null;
+  /** E.164 */
+  phoneNumber: string | null;
+  /** Titular de la afiliación, si el jugador es menor de 18. */
+  guardian: RosterContact | null;
+}
+
+export interface RosterContact {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string | null;
 }

@@ -1,0 +1,136 @@
+<a class="back reveal" style="--i: 0" routerLink="/coach">
+  <mat-icon>arrow_back</mat-icon>
+  Mis categorías
+</a>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!data()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let roster = data()!;
+  <header class="page-header">
+    <div>
+      <p class="eyebrow reveal" style="--i: 1">{{ roster.sportName }}</p>
+      <h1 class="reveal" style="--i: 2">{{ title() }}</h1>
+      <p class="muted reveal" style="--i: 3">{{ subtitle() }}</p>
+    </div>
+  </header>
+
+  <div class="summary reveal" style="--i: 4">
+    <span>
+      <strong>{{ roster.activeCount }}</strong>
+      {{ roster.activeCount === 1 ? 'jugador activo' : 'jugadores activos' }}
+    </span>
+    @if (roster.pendingCount > 0) {
+      <span class="badge pending">
+        {{ roster.pendingCount }} {{ roster.pendingCount === 1 ? 'pendiente' : 'pendientes' }} de
+        aprobar
+      </span>
+    }
+    <span class="muted">Edad deportiva al 31/12/{{ roster.sportAgeYear }}</span>
+  </div>
+
+  @if (roster.players.length === 0) {
+    <div class="state surface">
+      <mat-icon>group_off</mat-icon>
+      <p>Todavía no hay socios inscriptos en esta categoría.</p>
+    </div>
+  } @else {
+    @if (roster.players.length > 8) {
+      <mat-form-field
+        appearance="outline"
+        subscriptSizing="dynamic"
+        class="search reveal"
+        style="--i: 5"
+      >
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Buscar por nombre o número de socio</mat-label>
+        <input
+          matInput
+          type="search"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </mat-form-field>
+    }
+
+    @if (players().length === 0) {
+      <div class="state surface">
+        <mat-icon>search_off</mat-icon>
+        <p>Ningún jugador coincide con la búsqueda.</p>
+      </div>
+    } @else {
+      <ul class="players surface" aria-label="Jugadores">
+        @for (p of players(); track p.enrollmentId) {
+          <li>
+            <div class="player">
+              <span class="name">
+                {{ p.lastName || 'Usuario eliminado' }}{{ p.firstName ? ', ' + p.firstName : '' }}
+              </span>
+              @if (p.status === 'Pending') {
+                <span class="badge pending">Pendiente de aprobar</span>
+              }
+              <span class="muted facts">
+                @if (p.sportAge !== null) {
+                  <span>{{ p.sportAge }} años</span>
+                }
+                @if (p.memberNumber) {
+                  <span>Socio N.º {{ p.memberNumber }}</span>
+                }
+                @if (!p.hasAccount) {
+                  <span>Sin cuenta</span>
+                }
+              </span>
+            </div>
+
+            <div class="contacts">
+              @if (p.phoneNumber || p.email) {
+                <div class="contact">
+                  @if (p.phoneNumber; as phone) {
+                    <a [href]="telLink(phone)">{{ formatPhone(phone) }}</a>
+                    <a
+                      class="whatsapp"
+                      [href]="whatsApp(phone)"
+                      target="_blank"
+                      rel="noopener"
+                      [attr.aria-label]="'Escribir por WhatsApp a ' + p.firstName"
+                    >
+                      <mat-icon>chat</mat-icon>
+                    </a>
+                  }
+                  @if (p.email; as email) {
+                    <a class="email" [href]="mailLink(email)">{{ email }}</a>
+                  }
+                </div>
+              }
+              @if (p.guardian; as g) {
+                <div class="contact guardian">
+                  <span class="muted">Titular: {{ g.firstName }} {{ g.lastName }}</span>
+                  @if (g.phoneNumber; as phone) {
+                    <a [href]="telLink(phone)">{{ formatPhone(phone) }}</a>
+                    <a
+                      class="whatsapp"
+                      [href]="whatsApp(phone)"
+                      target="_blank"
+                      rel="noopener"
+                      [attr.aria-label]="'Escribir por WhatsApp a ' + g.firstName"
+                    >
+                      <mat-icon>chat</mat-icon>
+                    </a>
+                  }
+                  <a class="email" [href]="mailLink(g.email)">{{ g.email }}</a>
+                </div>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

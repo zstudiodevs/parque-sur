@@ -70,6 +70,7 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CoachNotActiveMember:
     'Esa persona no es socia activa del club. Todo el personal tiene que ser socio para entrenar.',
   CoachAlreadyAssigned: 'Esa persona ya entrena esa categoría.',
+  NotCoachOfCategory: 'Solo quien entrena esta categoría puede ver su plantel.',
   CoachAssignmentNotFound: 'La asignación no existe.',
   CoachAssignmentNotEndable: 'Esa asignación ya terminó.',
   CoachCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',

@@ -141,3 +141,30 @@ function guessAreaLength(countryCode: string, national: string): number {
       return 3;
   }
 }
+
+/**
+ * Número E.164 para mostrar: "+5491123456789" → "+54 9 11 2345-6789". Con un prefijo desconocido lo devuelve tal cual.
+ */
+export function formatPhoneNumber(e164: string): string {
+  const all = digits(e164);
+  const parts = splitPhoneNumber(e164);
+  const country = findPhoneCountry(parts.country);
+  if (!country || !all.startsWith(country.dialCode)) return e164;
+
+  const national = all.slice(country.dialCode.length);
+  const mobile =
+    country.mobilePrefix && national.startsWith(country.mobilePrefix)
+      ? ` ${country.mobilePrefix}`
+      : '';
+  const area = parts.area ? ` ${parts.area}` : '';
+  const number =
+    parts.number.length > 4
+      ? `${parts.number.slice(0, -4)}-${parts.number.slice(-4)}`
+      : parts.number;
+  return `+${country.dialCode}${mobile}${area} ${number}`;
+}
+
+/** Enlace para escribirle por WhatsApp (wa.me usa el número internacional sin '+'). */
+export function whatsAppUrl(e164: string): string {
+  return `https://wa.me/${digits(e164)}`;
+}

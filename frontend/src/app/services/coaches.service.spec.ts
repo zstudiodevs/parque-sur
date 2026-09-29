@@ -25,6 +25,11 @@ describe('CoachesService', () => {
     expect(httpMock.expectOne(`${api}/me`).request.method).toBe('GET');
   });
 
+  it("gets the roster of one of the coach's categories", () => {
+    service.getMyRoster('c1').subscribe();
+    expect(httpMock.expectOne(`${api}/me/categories/c1/players`).request.method).toBe('GET');
+  });
+
   it('searches assignments with only the filters that are set', () => {
     service.search().subscribe();
     httpMock.expectOne(`${api}?includeEnded=false`);

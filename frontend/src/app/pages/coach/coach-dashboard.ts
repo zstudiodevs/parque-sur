@@ -72,6 +72,7 @@ function toBars(sport: CoachSport): BarItem[] {
       value: category.activeCount,
       valueLabel: `${category.activeCount} ${category.activeCount === 1 ? 'inscripto' : 'inscriptos'}`,
       detail: details.join(' · '),
+      link: ['/coach/categories', category.categoryId],
     };
   });
 }

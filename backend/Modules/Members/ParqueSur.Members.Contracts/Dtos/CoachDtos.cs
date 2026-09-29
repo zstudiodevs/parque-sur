@@ -63,3 +63,65 @@ public record CoachAssignmentDataDto(
     CoachRole Role,
     DateOnly From,
     DateOnly? To);
+
+/// <summary>
+/// Plantel de una categoría que entrena el usuario de la sesión: los socios con inscripción activa o pendiente, con sus
+/// datos de contacto (y los del titular si el jugador es menor de edad).
+/// </summary>
+/// <param name="SportAgeYear">Año con el que se calcula la edad deportiva (el actual).</param>
+public record CoachRosterDto(
+    Guid SportId,
+    string SportName,
+    Guid CategoryId,
+    string CategoryName,
+    CategoryGender CategoryGender,
+    int? MinAge,
+    int? MaxAge,
+    CoachRole Role,
+    int SportAgeYear,
+    int ActiveCount,
+    int PendingCount,
+    IReadOnlyList<RosterPlayerDto> Players);
+
+/// <param name="HasAccount">Socio con cuenta (si no, es un menor de 15 cargado por su titular).</param>
+/// <param name="Email">Del propio jugador, si tiene cuenta.</param>
+/// <param name="BirthDate">Null si la cuenta del jugador ya no existe.</param>
+/// <param name="SportAge">Edad al 31/12 del año actual (la que usan las categorías).</param>
+/// <param name="Guardian">Titular de la afiliación, si el jugador es menor de 18 y no es el titular.</param>
+public record RosterPlayerDto(
+    Guid MemberId,
+    Guid EnrollmentId,
+    long? MemberNumber,
+    string FirstName,
+    string LastName,
+    DateOnly? BirthDate,
+    int? SportAge,
+    Gender? Gender,
+    EnrollmentStatus Status,
+    bool HasAccount,
+    string? Email,
+    string? PhoneNumber,
+    RosterContactDto? Guardian);
+
+public record RosterContactDto(
+    string FirstName,
+    string LastName,
+    string Email,
+    string? PhoneNumber);
+
+/// <summary>
+/// Lo que el repositorio sabe de cada inscripción viva de una categoría: los datos del jugador con cuenta y del titular
+/// (viven en Users) los completa el servicio.
+/// </summary>
+public record CategoryRosterEntryDto(
+    Guid EnrollmentId,
+    EnrollmentStatus Status,
+    Guid MemberId,
+    Guid? UserId,
+    long? MemberNumber,
+    bool IsHolder,
+    string? FirstName,
+    string? LastName,
+    DateOnly? BirthDate,
+    Gender? Gender,
+    Guid? HolderUserId);

@@ -1,4 +1,10 @@
-import { composePhoneNumber, splitPhoneNumber, validatePhoneParts } from './phone';
+import {
+  composePhoneNumber,
+  formatPhoneNumber,
+  splitPhoneNumber,
+  validatePhoneParts,
+  whatsAppUrl,
+} from './phone';
 
 describe('phone utils', () => {
   describe('composePhoneNumber', () => {
@@ -89,5 +95,23 @@ describe('phone utils', () => {
         number: '4915112345678',
       });
     });
+  });
+});
+
+describe('formatPhoneNumber', () => {
+  it('groups an Argentine mobile number', () => {
+    expect(formatPhoneNumber('+5491123456789')).toBe('+54 9 11 2345-6789');
+    expect(formatPhoneNumber('+5493414567890')).toBe('+54 9 341 456-7890');
+  });
+
+  it('formats other known countries and keeps unknown prefixes', () => {
+    expect(formatPhoneNumber('+59899123456')).toBe('+598 9912-3456');
+    expect(formatPhoneNumber('+4915112345678')).toBe('+4915112345678');
+  });
+});
+
+describe('whatsAppUrl', () => {
+  it('uses the international number without symbols', () => {
+    expect(whatsAppUrl('+5491123456789')).toBe('https://wa.me/5491123456789');
   });
 });

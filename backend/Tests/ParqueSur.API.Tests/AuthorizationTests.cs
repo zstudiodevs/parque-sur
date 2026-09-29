@@ -24,6 +24,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "POST", $"/api/Memberships/me/members/{Id}/enrollments" },
         { "DELETE", $"/api/Memberships/me/enrollments/{Id}" },
         { "GET", "/api/Coaches/me" },
+        { "GET", $"/api/Coaches/me/categories/{Id}/players" },
         { "GET", "/api/Notifications" },
         { "GET", "/api/Notifications/unread-count" },
         { "POST", $"/api/Notifications/{Id}/read" },

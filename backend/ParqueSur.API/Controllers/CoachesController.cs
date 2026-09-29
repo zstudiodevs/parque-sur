@@ -28,6 +28,20 @@ public class CoachesController(ICoachesService coachesService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
+    /// <summary>Plantel de una categoría que entrena el usuario de la sesión (403 si no la entrena hoy).</summary>
+    [HttpGet("me/categories/{categoryId:guid}/players")]
+    [ProducesResponseType<CoachRosterDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMyRoster(Guid categoryId, CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        var result = await coachesService.GetMyRosterAsync(userId, categoryId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
     /// <summary>Asignaciones vigentes y programadas (y, con <c>includeEnded</c>, también las terminadas).</summary>
     [Authorize(Roles = Roles.Admin)]
     [HttpGet]

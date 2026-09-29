@@ -14,7 +14,7 @@ public class UserDirectoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtur
 
         var user = await Directory(d => d.FindByEmail(email, CancellationToken.None));
 
-        Assert.Equal(new UserSummaryDto(id, "Juana", "Pérez", "juana@parquesur.test", new DateOnly(1990, 5, 20), Gender.Female), user);
+        Assert.Equal(new UserSummaryDto(id, "Juana", "Pérez", "juana@parquesur.test", new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789"), user);
     }
 
     [Fact]

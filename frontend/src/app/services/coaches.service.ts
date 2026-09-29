@@ -2,7 +2,12 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environment/environment';
-import { AssignCoachRequest, CoachAssignment, CoachDashboard } from '../types/coach.type';
+import {
+  AssignCoachRequest,
+  CoachAssignment,
+  CoachDashboard,
+  CoachRoster,
+} from '../types/coach.type';
 
 /**
  * Comunicación con /api/Coaches. `getMine` es el panel del entrenador de la sesión (vacío si no entrena ninguna
@@ -19,6 +24,11 @@ export class CoachesService {
 
   getMine(): Observable<CoachDashboard> {
     return this.http.get<CoachDashboard>(`${this.baseUrl}/me`);
+  }
+
+  /** Plantel de una categoría que entrena el usuario (403 `NotCoachOfCategory` si no la entrena hoy). */
+  getMyRoster(categoryId: string): Observable<CoachRoster> {
+    return this.http.get<CoachRoster>(`${this.baseUrl}/me/categories/${categoryId}/players`);
   }
 
   /** Vigentes y programadas; con `includeEnded`, también las terminadas. */

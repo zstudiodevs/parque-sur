@@ -32,6 +32,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/coach/coach-dashboard').then((m) => m.CoachDashboard),
       },
       {
+        path: 'coach/categories/:categoryId',
+        title: 'Plantel · Parque Sur',
+        loadComponent: () =>
+          import('./pages/coach/category-roster/category-roster').then((m) => m.CategoryRoster),
+      },
+      {
         path: 'membership',
         title: 'Mi afiliación · Parque Sur',
         loadComponent: () =>

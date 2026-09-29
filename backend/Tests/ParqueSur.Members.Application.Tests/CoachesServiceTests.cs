@@ -78,6 +78,95 @@ public class CoachesServiceTests : MembersServiceTest
             sports[1].Categories);
     }
 
+    // --- Plantel ----------------------------------------------------------------------------------
+
+    private static CategoryRosterEntryDto AccountEntry(
+        Guid userId, Guid holderUserId, EnrollmentStatus status = EnrollmentStatus.Active, bool isHolder = false) =>
+        new(Guid.NewGuid(), status, Guid.NewGuid(), userId, 100, isHolder, null, null, null, null, holderUserId);
+
+    private static CategoryRosterEntryDto MinorEntry(
+        string firstName, DateOnly birthDate, Guid holderUserId, EnrollmentStatus status = EnrollmentStatus.Active) =>
+        new(Guid.NewGuid(), status, Guid.NewGuid(), null, 101, false, firstName, "Pérez", birthDate, Gender.Female, holderUserId);
+
+    [Fact]
+    public async Task GetMyRoster_NotCoachOfCategory_ReturnsForbidden()
+    {
+        var userId = Guid.NewGuid();
+        var categoryId = Guid.NewGuid();
+        // Entrena otra categoría
+        coaches.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>()).Returns([Assignment(userId, Guid.NewGuid(), Guid.NewGuid())]);
+
+        AssertFailure(await service.GetMyRosterAsync(userId, categoryId, Ct), OperationErrorType.Forbidden, "NotCoachOfCategory");
+        await memberships.DidNotReceiveWithAnyArgs().GetCategoryRoster(default, Ct);
+    }
+
+    [Fact]
+    public async Task GetMyRoster_CategoryNoLongerInSports_ReturnsNotFound()
+    {
+        var userId = Guid.NewGuid();
+        var categoryId = Guid.NewGuid();
+        coaches.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>()).Returns([Assignment(userId, Guid.NewGuid(), categoryId)]);
+
+        AssertFailure(await service.GetMyRosterAsync(userId, categoryId, Ct), OperationErrorType.NotFound, "EnrollmentCategoryNotFound");
+    }
+
+    [Fact]
+    public async Task GetMyRoster_CompletesPlayersWithContactsAndGuardians()
+    {
+        var coachId = Guid.NewGuid();
+        var category = CategoryInfo(sportName: "Hockey", name: "Sub 16", minAge: 15, maxAge: 16);
+        GivenCategories(category);
+        coaches.GetCurrentAssignmentsOfUser(coachId, Arg.Any<CancellationToken>())
+            .Returns([Assignment(coachId, category.SportId, category.Id, CoachRole.Assistant)]);
+        var holder = User("Marta", "Gómez", birthDate: new DateOnly(1980, 3, 1)) with { PhoneNumber = "+5491122223333" };
+        var teen = User("Tomás", "Gómez", birthDate: new DateOnly(2010, 6, 1), gender: Gender.Male) with { PhoneNumber = "+5491144445555" };
+        var adult = User("Ana", "Álvarez", birthDate: new DateOnly(2000, 1, 1));
+        GivenUsers(holder, teen, adult);
+        var teenEntry = AccountEntry(teen.Id, holder.Id);
+        var minorEntry = MinorEntry("Lucía", new DateOnly(2014, 4, 10), holder.Id, EnrollmentStatus.Pending);
+        var adultEntry = AccountEntry(adult.Id, adult.Id, isHolder: true);
+        memberships.GetCategoryRoster(category.Id, Arg.Any<CancellationToken>()).Returns([minorEntry, teenEntry, adultEntry]);
+
+        var roster = Success(await service.GetMyRosterAsync(coachId, category.Id, Ct));
+
+        Assert.Equal(
+            (category.SportId, "Hockey", "Sub 16", CoachRole.Assistant, 2026, 2, 1),
+            (roster.SportId, roster.SportName, roster.CategoryName, roster.Role, roster.SportAgeYear, roster.ActiveCount, roster.PendingCount));
+        // Activos primero (por apellido), después los pendientes
+        Assert.Equal(["Álvarez", "Gómez", "Pérez"], roster.Players.Select(p => p.LastName));
+
+        var ana = roster.Players[0];
+        Assert.Equal((adult.Email, (int?)26, (RosterContactDto?)null), (ana.Email, ana.SportAge, ana.Guardian));
+
+        // Menor con cuenta: su contacto y el del titular
+        var tomas = roster.Players[1];
+        Assert.Equal(
+            (teenEntry.EnrollmentId, true, teen.Email, "+5491144445555", (int?)16, (Gender?)Gender.Male),
+            (tomas.EnrollmentId, tomas.HasAccount, tomas.Email, tomas.PhoneNumber, tomas.SportAge, tomas.Gender));
+        Assert.Equal(new RosterContactDto("Marta", "Gómez", holder.Email, "+5491122223333"), tomas.Guardian);
+
+        // Menor sin cuenta: sus datos vienen de Members y el contacto es el del titular
+        var lucia = roster.Players[2];
+        Assert.Equal(
+            ("Lucía", false, (string?)null, EnrollmentStatus.Pending, (int?)12),
+            (lucia.FirstName, lucia.HasAccount, lucia.Email, lucia.Status, lucia.SportAge));
+        Assert.Equal("Marta", lucia.Guardian?.FirstName);
+    }
+
+    [Fact]
+    public async Task GetMyRoster_MissingAccount_KeepsThePlayerWithoutData()
+    {
+        var coachId = Guid.NewGuid();
+        var category = CategoryInfo();
+        GivenCategories(category);
+        coaches.GetCurrentAssignmentsOfUser(coachId, Arg.Any<CancellationToken>()).Returns([Assignment(coachId, category.SportId, category.Id)]);
+        memberships.GetCategoryRoster(category.Id, Arg.Any<CancellationToken>()).Returns([AccountEntry(Guid.NewGuid(), Guid.NewGuid())]);
+
+        var player = Assert.Single(Success(await service.GetMyRosterAsync(coachId, category.Id, Ct)).Players);
+
+        Assert.Equal(("", (DateOnly?)null, (int?)null, (RosterContactDto?)null), (player.FirstName, player.BirthDate, player.SportAge, player.Guardian));
+    }
+
     // --- Listado (Admin) -------------------------------------------------------------------------
 
     [Fact]

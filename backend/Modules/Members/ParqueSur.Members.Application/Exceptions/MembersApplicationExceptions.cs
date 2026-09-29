@@ -23,6 +23,13 @@ internal class NoMembershipException(Guid userId)
     public Guid Value { get; } = userId;
 }
 
+/// <summary>El usuario no entrena hoy esa categoría: no puede ver su plantel.</summary>
+internal class NotCoachOfCategoryException(Guid categoryId)
+    : ForbiddenException($"The user is not a current coach of category '{categoryId}'.")
+{
+    public Guid Value { get; } = categoryId;
+}
+
 /// <summary>La categoría no existe en Sports.</summary>
 internal class EnrollmentCategoryNotFoundException(Guid categoryId)
     : NotFoundException($"Category '{categoryId}' was not found.")

@@ -2,12 +2,15 @@ using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Application.Exceptions;
 using ParqueSur.Members.Application.Extensions;
 using ParqueSur.Members.Application.Notifications;
+using ParqueSur.Members.Contracts;
 using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Repositories;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Shared.Time;
+using ParqueSur.Sports.Contracts;
 using ParqueSur.Sports.Contracts.Catalog;
 using ParqueSur.Users.Contracts.Directory;
 
@@ -23,6 +26,9 @@ internal class CoachesService(
     MembersNotifier notifier,
     ClubClock clock) : ICoachesService
 {
+    /// <summary>Hasta esta edad (real) el plantel muestra también el contacto del titular.</summary>
+    private const int AdultAge = 18;
+
     public async Task<OperationResult<CoachDashboardDto>> GetMyDashboardAsync(Guid userId, CancellationToken cancellationToken)
     {
         try
@@ -84,6 +90,76 @@ internal class CoachesService(
         {
             logger.LogCoachesOperationFailed(nameof(GetMyDashboardAsync), userId, ex);
             return OperationResult<CoachDashboardDto>.Failure(ex);
+        }
+    }
+
+    public async Task<OperationResult<CoachRosterDto>> GetMyRosterAsync(Guid userId, Guid categoryId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Solo quien entrena hoy la categoría (y sigue siendo socio activo) ve su plantel
+            var assignment = (await coachesRepository.GetCurrentAssignmentsOfUser(userId, cancellationToken))
+                .Where(a => a.CategoryId == categoryId)
+                .OrderBy(a => a.Role)
+                .FirstOrDefault()
+                ?? throw new NotCoachOfCategoryException(categoryId);
+            var category = (await sportsCatalog.GetCategories([categoryId], cancellationToken)).SingleOrDefault()
+                ?? throw new EnrollmentCategoryNotFoundException(categoryId);
+
+            var entries = await membershipsRepository.GetCategoryRoster(categoryId, cancellationToken);
+            var users = await enricher.UsersById(
+                entries.SelectMany(e => new[] { e.UserId, e.HolderUserId }).OfType<Guid>(), cancellationToken);
+            var today = clock.Today;
+
+            var players = entries
+                .Select(e =>
+                {
+                    var user = e.UserId is { } id ? users.GetValueOrDefault(id) : null;
+                    var birthDate = user?.BirthDate ?? e.BirthDate;
+                    // Los menores de edad (con o sin cuenta) llevan el contacto del titular de su afiliación
+                    var holder = !e.IsHolder && e.HolderUserId is { } holderId ? users.GetValueOrDefault(holderId) : null;
+                    var isMinor = birthDate is { } born && Age.On(born, today) < AdultAge;
+                    return new RosterPlayerDto(
+                        e.MemberId,
+                        e.EnrollmentId,
+                        e.MemberNumber,
+                        user?.FirstName ?? e.FirstName ?? string.Empty,
+                        user?.LastName ?? e.LastName ?? string.Empty,
+                        birthDate,
+                        birthDate is { } date ? SportAge.For(date, today.Year) : null,
+                        user?.Gender ?? e.Gender,
+                        e.Status,
+                        e.UserId is not null,
+                        user?.Email,
+                        user?.PhoneNumber,
+                        isMinor && holder is not null
+                            ? new RosterContactDto(holder.FirstName, holder.LastName, holder.Email, holder.PhoneNumber)
+                            : null);
+                })
+                // Primero los activos; los pendientes esperan la aprobación de la administración
+                .OrderBy(p => p.Status == EnrollmentStatus.Active ? 0 : 1)
+                .ThenBy(p => p.LastName)
+                .ThenBy(p => p.FirstName)
+                .ToList();
+
+            return OperationResult<CoachRosterDto>.Success(new CoachRosterDto(
+                category.SportId,
+                category.SportName,
+                category.Id,
+                category.Name,
+                category.Gender,
+                category.MinAge,
+                category.MaxAge,
+                assignment.Role,
+                today.Year,
+                players.Count(p => p.Status == EnrollmentStatus.Active),
+                players.Count(p => p.Status == EnrollmentStatus.Pending),
+                players));
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogCoachesOperationFailed(nameof(GetMyRosterAsync), categoryId, ex);
+            return OperationResult<CoachRosterDto>.Failure(ex);
         }
     }
 

@@ -495,6 +495,28 @@ internal class MembershipsRepository(
 	public Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> GetAllEnrollmentCounts(CancellationToken cancellationToken) =>
 		CountLivingEnrollments(null, cancellationToken);
 
+	public async Task<IReadOnlyList<CategoryRosterEntryDto>> GetCategoryRoster(Guid categoryId, CancellationToken cancellationToken) =>
+		await (
+			from e in dbContext.Enrollments.AsNoTracking()
+			join m in dbContext.Members on e.MemberId equals m.Id
+			where e.CategoryId == categoryId && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Pending)
+			select new CategoryRosterEntryDto(
+				e.Id,
+				e.Status,
+				m.Id,
+				m.UserId,
+				m.MemberNumber,
+				m.IsHolder,
+				m.FirstName,
+				m.LastName,
+				m.BirthDate,
+				m.Gender,
+				dbContext.Members
+					.Where(h => h.MembershipId == m.MembershipId && h.IsHolder)
+					.Select(h => h.UserId)
+					.FirstOrDefault()))
+			.ToListAsync(cancellationToken);
+
 	/// <summary>Inscripciones vivas (activas y pendientes) por categoría, de un deporte o de todos.</summary>
 	private async Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> CountLivingEnrollments(Guid? sportId, CancellationToken cancellationToken)
 	{

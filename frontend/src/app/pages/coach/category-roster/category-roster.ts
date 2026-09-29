@@ -1,0 +1,87 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
+import { CoachesService } from '../../../services/coaches.service';
+import { COACH_ROLE_LABELS, RosterPlayer } from '../../../types/coach.type';
+import { CATEGORY_GENDER_OPTIONS } from '../../../types/sport.type';
+import { toApiErrorMessage } from '../../../utils/api-errors';
+import { formatPhoneNumber, whatsAppUrl } from '../../../utils/phone';
+import { describeAgeRange } from '../../../utils/sports';
+
+/** Texto sin tildes ni mayúsculas, para buscar "lucia" y encontrar "Lucía". */
+export function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
+
+/** Si el jugador coincide con la búsqueda (nombre, apellido o número de socio). */
+export function matchesPlayer(player: RosterPlayer, query: string): boolean {
+  const terms = normalize(query).split(/\s+/).filter(Boolean);
+  const haystack = normalize(`${player.firstName} ${player.lastName} ${player.memberNumber ?? ''}`);
+  return terms.every((term) => haystack.includes(term));
+}
+
+/**
+ * Plantel de una categoría que entrena el usuario: los jugadores activos y los pendientes de aprobación, con su
+ * contacto (y el del titular si son menores) para llamarlos o escribirles por WhatsApp.
+ */
+@Component({
+  selector: 'app-category-roster',
+  imports: [
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    RouterLink,
+  ],
+  templateUrl: './category-roster.html',
+  styleUrls: ['../../page.scss', './category-roster.scss'],
+})
+export class CategoryRoster {
+  private readonly coachesService = inject(CoachesService);
+
+  /** De la ruta (`/coach/categories/:categoryId`). */
+  readonly categoryId = input.required<string>();
+
+  protected readonly search = signal('');
+
+  protected readonly roster = rxResource({
+    params: () => this.categoryId(),
+    stream: ({ params }) => this.coachesService.getMyRoster(params),
+  });
+
+  protected readonly data = computed(() => (this.roster.hasValue() ? this.roster.value() : null));
+  protected readonly errorMessage = computed(() =>
+    this.roster.error() ? toApiErrorMessage(this.roster.error()) : null,
+  );
+
+  /** "Sub 14 · Femenino", "13 a 14 años · Principal". */
+  protected readonly title = computed(() => {
+    const data = this.data();
+    if (!data) return '';
+    const gender = CATEGORY_GENDER_OPTIONS.find((o) => o.value === data.categoryGender)?.label;
+    return gender ? `${data.categoryName} · ${gender}` : data.categoryName;
+  });
+  protected readonly subtitle = computed(() => {
+    const data = this.data();
+    if (!data) return '';
+    return `${describeAgeRange(data.minAge, data.maxAge)} · ${COACH_ROLE_LABELS[data.role]}`;
+  });
+
+  protected readonly players = computed(() => {
+    const query = this.search().trim();
+    const players = this.data()?.players ?? [];
+    return query ? players.filter((p) => matchesPlayer(p, query)) : players;
+  });
+
+  protected readonly formatPhone = formatPhoneNumber;
+  protected readonly whatsApp = whatsAppUrl;
+  protected readonly telLink = (phone: string) => `tel:${phone}`;
+  protected readonly mailLink = (email: string) => `mailto:${email}`;
+}

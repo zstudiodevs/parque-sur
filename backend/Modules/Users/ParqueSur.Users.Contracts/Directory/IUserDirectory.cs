@@ -16,10 +16,12 @@ public interface IUserDirectory
     Task<IReadOnlyList<Guid>> SearchIds(string text, int limit, CancellationToken cancellationToken);
 }
 
+/// <param name="PhoneNumber">Teléfono en formato E.164 (p. ej. para que un entrenador contacte a la familia de un jugador).</param>
 public record UserSummaryDto(
     Guid Id,
     string FirstName,
     string LastName,
     string Email,
     DateOnly BirthDate,
-    Gender Gender);
+    Gender Gender,
+    string? PhoneNumber = null);

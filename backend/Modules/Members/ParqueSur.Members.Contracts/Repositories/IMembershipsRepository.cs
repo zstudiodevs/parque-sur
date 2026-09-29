@@ -95,4 +95,10 @@ public interface IMembershipsRepository
 
     /// <summary>Inscriptos vivos por categoría de todos los deportes (mismo conteo que <see cref="GetEnrollmentCounts"/>).</summary>
     Task<IReadOnlyList<SportCategoryEnrollmentCountDto>> GetAllEnrollmentCounts(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Inscripciones vivas (activas y pendientes, no las suspendidas: mismo criterio que los conteos) de la categoría,
+    /// con el miembro y el titular de su afiliación.
+    /// </summary>
+    Task<IReadOnlyList<CategoryRosterEntryDto>> GetCategoryRoster(Guid categoryId, CancellationToken cancellationToken);
 }
