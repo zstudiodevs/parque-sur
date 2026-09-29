@@ -3,7 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environment/environment';
 import { Fee } from '../types/fee.type';
-import { AddPlanFeeRequest, CreatePlanRequest, Plan, UpdatePlanRequest } from '../types/membership.type';
+import {
+  AddPlanFeeRequest,
+  CreatePlanRequest,
+  Plan,
+  UpdatePlanRequest,
+} from '../types/membership.type';
 
 /** Comunicación con los endpoints /api/Plans. Salvo el listado público, requieren el rol Admin. */
 @Injectable({
@@ -34,7 +39,10 @@ export class PlansService {
   }
 
   setPlanActive(planId: string, isActive: boolean): Observable<Plan> {
-    return this.http.post<Plan>(`${this.baseUrl}/${planId}/${isActive ? 'activate' : 'deactivate'}`, null);
+    return this.http.post<Plan>(
+      `${this.baseUrl}/${planId}/${isActive ? 'activate' : 'deactivate'}`,
+      null,
+    );
   }
 
   /** Historial de cuotas, de la más reciente a la más antigua (incluye las programadas). */

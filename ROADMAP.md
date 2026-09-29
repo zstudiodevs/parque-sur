@@ -23,6 +23,12 @@ Es lo que el club pidió primero, y las notificaciones ya están listas para avi
 
 Conviene hacerlo en dos entregas: primero partidos con citación y cronograma, después los entrenamientos.
 
+- **Primera entrega — hecha (29/09/2026)**: módulo `Schedule` con partidos, citación desde el plantel, "va / no va"
+  (el titular contesta por su grupo), avisos (citación, cambios, suspensión) y "Próximos partidos" en `Home`. Tests del
+  backend (1070) y del frontend (239) en verde.
+- Pendiente de esta entrega: revisarla en el navegador (hace falta un Admin para asignar un entrenador).
+- Segunda entrega: entrenamientos (horarios fijos y suspensiones) y recordatorio del día anterior.
+
 ## 3. Envío de emails y recuperar la contraseña
 
 Lo que falta de la fase 1. Hay que elegir proveedor (SMTP del club, o un servicio como SendGrid o Resend) y conseguir

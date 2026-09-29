@@ -13,7 +13,9 @@ import { AuthStore } from '../stores/auth.store';
 export const REFRESH_TOKEN_HEADER = 'X-Refresh-Token';
 
 /** Endpoints en los que un 401 no debe disparar un refresh. */
-const NO_REFRESH_PATHS = ['/login', '/register', '/refresh'].map((path) => `${AuthService.baseUrl}${path}`);
+const NO_REFRESH_PATHS = ['/login', '/register', '/refresh'].map(
+  (path) => `${AuthService.baseUrl}${path}`,
+);
 
 /**
  * Añade el access token (Authorization) y el refresh token (X-Refresh-Token) a las peticiones a la API.

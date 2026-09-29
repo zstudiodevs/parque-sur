@@ -99,7 +99,10 @@ export function categoryMismatch(
     return category.gender === 'Male' ? 'Solo masculina' : 'Solo femenina';
   }
   const age = sportAgeFrom(member.birthDate);
-  if ((category.minAge !== null && age < category.minAge) || (category.maxAge !== null && age > category.maxAge)) {
+  if (
+    (category.minAge !== null && age < category.minAge) ||
+    (category.maxAge !== null && age > category.maxAge)
+  ) {
     return `No corresponde a su edad (${age})`;
   }
   return null;

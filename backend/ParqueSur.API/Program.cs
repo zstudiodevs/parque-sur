@@ -9,6 +9,7 @@ using ParqueSur.API.Realtime;
 using ParqueSur.Members.Application;
 using ParqueSur.Notifications.Application;
 using ParqueSur.Notifications.Contracts.Publishing;
+using ParqueSur.Schedule.Application;
 using ParqueSur.Sports.Application;
 using ParqueSur.Users.Application;
 using ParqueSur.Users.Application.Authentication;
@@ -86,6 +87,8 @@ namespace ParqueSur.API
             // Antes que Members, que publica notificaciones
             builder.Services.AddNotificationsApplication(builder.Configuration);
             builder.Services.AddMembersApplication(builder.Configuration);
+            // Después de Members: usa IMembersDirectory
+            builder.Services.AddScheduleApplication(builder.Configuration);
             builder.Services.AddControllers()
                 .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

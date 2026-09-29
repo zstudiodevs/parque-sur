@@ -8,6 +8,7 @@ using ParqueSur.API;
 using ParqueSur.API.Tests;
 using ParqueSur.Members.Persistence;
 using ParqueSur.Notifications.Persistence;
+using ParqueSur.Schedule.Persistence;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Testing;
 using ParqueSur.Users.Persistence;
@@ -27,6 +28,8 @@ namespace ParqueSur.API.Tests;
 /// </summary>
 public class ApiFixture() : DatabaseFixture(
     "Api",
+    "[Schedule].[MatchCallups]",
+    "[Schedule].[Matches]",
     "[Notifications].[Notifications]",
     "[Members].[CoachAssignments]",
     "[Members].[Enrollments]",
@@ -63,6 +66,7 @@ public class ApiFixture() : DatabaseFixture(
         services.AddSportsPersistence(configuration);
         services.AddMembersPersistence(configuration);
         services.AddNotificationsPersistence(configuration);
+        services.AddSchedulePersistence(configuration);
     }
 
     public override async ValueTask InitializeAsync()

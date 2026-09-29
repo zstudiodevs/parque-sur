@@ -12,6 +12,12 @@
     <Project Path="Modules/Notifications/ParqueSur.Notifications.Domain/ParqueSur.Notifications.Domain.csproj" />
     <Project Path="Modules/Notifications/ParqueSur.Notifications.Persistence/ParqueSur.Notifications.Persistence.csproj" />
   </Folder>
+  <Folder Name="/Modules/Schedule/">
+    <Project Path="Modules/Schedule/ParqueSur.Schedule.Application/ParqueSur.Schedule.Application.csproj" />
+    <Project Path="Modules/Schedule/ParqueSur.Schedule.Contracts/ParqueSur.Schedule.Contracts.csproj" />
+    <Project Path="Modules/Schedule/ParqueSur.Schedule.Domain/ParqueSur.Schedule.Domain.csproj" />
+    <Project Path="Modules/Schedule/ParqueSur.Schedule.Persistence/ParqueSur.Schedule.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Modules/Shared/">
     <Project Path="Modules/Shared/ParqueSur.Shared/ParqueSur.Shared.csproj" Id="9e508830-b86e-4e56-ae58-631a264800ec" />
     <Project Path="Modules/Shared/ParqueSur.Shared.Infrastructure/ParqueSur.Shared.Infrastructure.csproj" />
@@ -36,6 +42,9 @@
     <Project Path="Tests/ParqueSur.Notifications.Application.Tests/ParqueSur.Notifications.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Notifications.Domain.Tests/ParqueSur.Notifications.Domain.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Notifications.Persistence.Tests/ParqueSur.Notifications.Persistence.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Schedule.Application.Tests/ParqueSur.Schedule.Application.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Schedule.Domain.Tests/ParqueSur.Schedule.Domain.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Schedule.Persistence.Tests/ParqueSur.Schedule.Persistence.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Shared.Tests/ParqueSur.Shared.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Sports.Application.Tests/ParqueSur.Sports.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Sports.Domain.Tests/ParqueSur.Sports.Domain.Tests.csproj" />

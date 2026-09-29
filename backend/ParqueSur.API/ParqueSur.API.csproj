@@ -34,6 +34,7 @@
     <ProjectReference Include="..\Modules\Sports\ParqueSur.Sports.Application\ParqueSur.Sports.Application.csproj" />
     <ProjectReference Include="..\Modules\Members\ParqueSur.Members.Application\ParqueSur.Members.Application.csproj" />
     <ProjectReference Include="..\Modules\Notifications\ParqueSur.Notifications.Application\ParqueSur.Notifications.Application.csproj" />
+    <ProjectReference Include="..\Modules\Schedule\ParqueSur.Schedule.Application\ParqueSur.Schedule.Application.csproj" />
   </ItemGroup>
 
 </Project>

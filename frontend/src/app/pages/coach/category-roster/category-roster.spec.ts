@@ -2,7 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { match } from '../../../components/match/match.testing';
 import { CoachesService } from '../../../services/coaches.service';
+import { MatchesService } from '../../../services/matches.service';
 import { CoachRoster, RosterPlayer } from '../../../types/coach.type';
 import { CategoryRoster, matchesPlayer, normalize } from './category-roster';
 
@@ -55,7 +57,11 @@ describe('CategoryRoster', () => {
     const getMyRoster = vi.fn(() => result);
     TestBed.configureTestingModule({
       imports: [CategoryRoster],
-      providers: [provideRouter([]), { provide: CoachesService, useValue: { getMyRoster } }],
+      providers: [
+        provideRouter([]),
+        { provide: CoachesService, useValue: { getMyRoster } },
+        { provide: MatchesService, useValue: { getByCategory: () => of([match()]) } },
+      ],
     });
     const fixture = TestBed.createComponent(CategoryRoster);
     fixture.componentRef.setInput('categoryId', 'c1');
@@ -102,6 +108,15 @@ describe('CategoryRoster', () => {
     expect(row.textContent).toContain('Titular: Marta Gómez');
     expect(row.querySelector('a[href="https://wa.me/5491122223333"]')).not.toBeNull();
     expect(element.querySelector('.summary')?.textContent).toContain('1 pendiente de aprobar');
+  });
+
+  it('lists the upcoming matches of the category', async () => {
+    const { element } = await render(of(roster([player()])));
+
+    expect(element.querySelector('app-match-card')?.textContent).toContain(
+      'Sub 14 vs Club Atlético',
+    );
+    expect(element.textContent).toContain('Nuevo partido');
   });
 
   it('explains an empty roster', async () => {

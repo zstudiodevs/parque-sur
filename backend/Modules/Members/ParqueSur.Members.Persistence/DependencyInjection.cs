@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ParqueSur.Shared.Infrastructure;
+using ParqueSur.Members.Contracts.Directory;
 using ParqueSur.Members.Contracts.Repositories;
 
 namespace ParqueSur.Members.Persistence;
@@ -25,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IPlansRepository, PlansRepository>();
         services.AddScoped<IMembershipsRepository, MembershipsRepository>();
         services.AddScoped<ICoachesRepository, CoachesRepository>();
+        // Lectura para otros módulos (Schedule)
+        services.AddScoped<IMembersDirectory, MembersDirectory>();
 
         return services;
     }

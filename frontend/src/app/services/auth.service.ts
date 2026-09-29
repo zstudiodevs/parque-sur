@@ -1,9 +1,24 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, finalize, map, Observable, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { environment } from '../../environment/environment';
 import { AuthStore } from '../stores/auth.store';
-import { AuthTokens, ChangePasswordRequest, LoginRequest, RegisterRequest } from '../types/auth.type';
+import {
+  AuthTokens,
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+} from '../types/auth.type';
 import { User } from '../types/user.type';
 
 /** Comunicación con los endpoints /api/Auth. El estado resultante se guarda en AuthStore. */
@@ -31,9 +46,7 @@ export class AuthService {
   }
 
   loadCurrentUser(): Observable<User> {
-    return this.http
-      .get<User>(`${this.baseUrl}/me`)
-      .pipe(tap((user) => this.store.setUser(user)));
+    return this.http.get<User>(`${this.baseUrl}/me`).pipe(tap((user) => this.store.setUser(user)));
   }
 
   /** Renueva el par de tokens. Las llamadas concurrentes comparten la misma petición. */
@@ -82,7 +95,8 @@ export class AuthService {
 
     return this.loadCurrentUser().pipe(
       catchError((error: unknown) => {
-        const rejected = error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500;
+        const rejected =
+          error instanceof HttpErrorResponse && error.status >= 400 && error.status < 500;
         if (rejected) this.store.clear();
         return of(null);
       }),

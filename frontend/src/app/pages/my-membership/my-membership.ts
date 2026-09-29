@@ -74,13 +74,15 @@ export class MyMembership {
   /** La afiliación del usuario; `null` si nunca tuvo (la API responde 404). */
   protected readonly membership = rxResource<Membership | null, unknown>({
     stream: () =>
-      this.membershipsService.getMine().pipe(
-        catchError((error: unknown) =>
-          error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound
-            ? of(null)
-            : throwError(() => error),
+      this.membershipsService
+        .getMine()
+        .pipe(
+          catchError((error: unknown) =>
+            error instanceof HttpErrorResponse && error.status === HttpStatusCode.NotFound
+              ? of(null)
+              : throwError(() => error),
+          ),
         ),
-      ),
   });
   protected readonly plans = rxResource({ stream: () => this.plansService.getPlans() });
 
@@ -124,7 +126,11 @@ export class MyMembership {
   /** El titular puede sumar miembros mientras la afiliación está pendiente o activa. */
   protected readonly canAddMembers = computed(() => {
     const membership = this.current();
-    return this.isHolder() && this.isFamily() && (membership?.status === 'Pending' || membership?.status === 'Active');
+    return (
+      this.isHolder() &&
+      this.isFamily() &&
+      (membership?.status === 'Pending' || membership?.status === 'Active')
+    );
   });
 
   protected readonly userAge = computed(() => {
@@ -185,7 +191,8 @@ export class MyMembership {
   protected remove(member: Member): void {
     const removed$ = confirm(this.dialog, {
       title: `¿Quitar a ${member.firstName} del grupo?`,
-      message: 'Dejará de ser socio con esta afiliación. Para volver a sumarlo, el club tendrá que aprobarlo de nuevo.',
+      message:
+        'Dejará de ser socio con esta afiliación. Para volver a sumarlo, el club tendrá que aprobarlo de nuevo.',
       confirmLabel: 'Quitar',
       danger: true,
     }).pipe(
@@ -200,7 +207,9 @@ export class MyMembership {
       .open<EnrollDialog, EnrollDialogData, Membership>(EnrollDialog, {
         data: {
           member,
-          excludedSportIds: member.enrollments.filter((e) => isLivingEnrollment(e.status)).map((e) => e.sportId),
+          excludedSportIds: member.enrollments
+            .filter((e) => isLivingEnrollment(e.status))
+            .map((e) => e.sportId),
           save: (categoryId) => this.enrollmentsService.enrollMine(member.id, categoryId),
         },
       })
@@ -208,14 +217,18 @@ export class MyMembership {
       .subscribe((updated) => {
         if (!updated) return;
         this.membership.set(updated);
-        this.snackBar.open('Inscripción enviada: el club la revisará.', undefined, { duration: 4000 });
+        this.snackBar.open('Inscripción enviada: el club la revisará.', undefined, {
+          duration: 4000,
+        });
       });
   }
 
   protected endEnrollment({ member, enrollment }: EnrollmentAction): void {
     const pending = enrollment.status === 'Pending';
     const ended$ = confirm(this.dialog, {
-      title: pending ? '¿Retirar la solicitud?' : `¿Dar de baja a ${member.firstName} de ${enrollment.sportName}?`,
+      title: pending
+        ? '¿Retirar la solicitud?'
+        : `¿Dar de baja a ${member.firstName} de ${enrollment.sportName}?`,
       message: pending
         ? `Se retirará la inscripción de ${member.firstName} a ${enrollment.sportName}.`
         : 'Dejará de sumarse a la cuota desde ahora. Para volver tendrá que inscribirse de nuevo.',
@@ -231,7 +244,8 @@ export class MyMembership {
   private afterAdd(membership: Membership | undefined): void {
     if (!membership) return;
     this.membership.set(membership);
-    const pending = membership.status === 'Active' ? ' Queda pendiente hasta que el club lo apruebe.' : '';
+    const pending =
+      membership.status === 'Active' ? ' Queda pendiente hasta que el club lo apruebe.' : '';
     this.snackBar.open(`Miembro sumado.${pending}`, undefined, { duration: 4000 });
   }
 

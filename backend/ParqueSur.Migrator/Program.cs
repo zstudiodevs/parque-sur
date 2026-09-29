@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using ParqueSur.Members.Persistence;
 using ParqueSur.Notifications.Persistence;
+using ParqueSur.Schedule.Persistence;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Users.Persistence;
 
@@ -15,6 +16,7 @@ builder.Services.AddUsersPersistence(builder.Configuration);
 builder.Services.AddSportsPersistence(builder.Configuration);
 builder.Services.AddMembersPersistence(builder.Configuration);
 builder.Services.AddNotificationsPersistence(builder.Configuration);
+builder.Services.AddSchedulePersistence(builder.Configuration);
 var contextTypes = builder.Services
     .Select(d => d.ServiceType)
     .Where(t => typeof(DbContext).IsAssignableFrom(t))

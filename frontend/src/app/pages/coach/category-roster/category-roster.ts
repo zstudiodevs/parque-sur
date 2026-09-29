@@ -1,12 +1,18 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MatchCard } from '../../../components/match/match-card';
+import { MatchDialog, MatchDialogData } from '../../../components/match/match-dialog';
 import { CoachesService } from '../../../services/coaches.service';
+import { MatchesService } from '../../../services/matches.service';
 import { COACH_ROLE_LABELS, RosterPlayer } from '../../../types/coach.type';
+import { Match } from '../../../types/match.type';
 import { CATEGORY_GENDER_OPTIONS } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { formatPhoneNumber, whatsAppUrl } from '../../../utils/phone';
@@ -28,12 +34,15 @@ export function matchesPlayer(player: RosterPlayer, query: string): boolean {
 }
 
 /**
- * Plantel de una categoría que entrena el usuario: los jugadores activos y los pendientes de aprobación, con su
+ * Plantel de una categoría que entrena el usuario: sus próximos partidos (con el alta de uno nuevo y su citación) y
+ * los jugadores activos y los pendientes de aprobación, con su
  * contacto (y el del titular si son menores) para llamarlos o escribirles por WhatsApp.
  */
 @Component({
   selector: 'app-category-roster',
   imports: [
+    MatButtonModule,
+    MatchCard,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -45,6 +54,9 @@ export function matchesPlayer(player: RosterPlayer, query: string): boolean {
 })
 export class CategoryRoster {
   private readonly coachesService = inject(CoachesService);
+  private readonly matchesService = inject(MatchesService);
+  private readonly dialog = inject(MatDialog);
+  private readonly router = inject(Router);
 
   /** De la ruta (`/coach/categories/:categoryId`). */
   readonly categoryId = input.required<string>();
@@ -55,6 +67,41 @@ export class CategoryRoster {
     params: () => this.categoryId(),
     stream: ({ params }) => this.coachesService.getMyRoster(params),
   });
+
+  protected readonly matches = rxResource({
+    params: () => this.categoryId(),
+    stream: ({ params }) => this.matchesService.getByCategory(params),
+  });
+  protected readonly upcoming = computed(() =>
+    this.matches.hasValue() ? this.matches.value() : null,
+  );
+  protected readonly matchesError = computed(() =>
+    this.matches.error() ? toApiErrorMessage(this.matches.error()) : null,
+  );
+
+  /** Alta de un partido con los jugadores activos para citar (todos marcados de entrada); lleva a su detalle. */
+  protected newMatch(): void {
+    const players = (this.data()?.players ?? [])
+      .filter((p) => p.status === 'Active')
+      .map((p) => ({ memberId: p.memberId, name: `${p.lastName}, ${p.firstName}` }));
+    this.dialog
+      .open<MatchDialog, MatchDialogData, Match>(MatchDialog, {
+        width: '520px',
+        data: {
+          players,
+          save: (details, calledMemberIds) =>
+            this.matchesService.create({
+              ...details,
+              categoryId: this.categoryId(),
+              calledMemberIds,
+            }),
+        },
+      })
+      .afterClosed()
+      .subscribe((match) => {
+        if (match) void this.router.navigate(['/matches', match.id]);
+      });
+  }
 
   protected readonly data = computed(() => (this.roster.hasValue() ? this.roster.value() : null));
   protected readonly errorMessage = computed(() =>

@@ -20,4 +20,8 @@ public enum NotificationType
     EnrollmentCategoryChanged = 15,
     CoachAssigned = 16,
     CoachEnded = 17,
+    MatchCallup = 18,
+    MatchCallupRemoved = 19,
+    MatchChanged = 20,
+    MatchCancelled = 21,
 }

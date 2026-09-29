@@ -1,0 +1,83 @@
+h1.cancelled {
+  text-decoration: line-through;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.header-actions {
+  flex-wrap: wrap;
+
+  .danger {
+    color: var(--mat-sys-error);
+  }
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+
+  .notes {
+    margin: var(--space-2) 0 0;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--mat-sys-outline-variant);
+    white-space: pre-line;
+  }
+}
+
+.callups {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+
+  li {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+
+    // Los citados por los que responde el usuario, destacados
+    &.mine {
+      background: color-mix(in srgb, var(--mat-sys-primary) 6%, transparent);
+    }
+  }
+
+  li + li {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  .when {
+    font-size: 0.75rem;
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}

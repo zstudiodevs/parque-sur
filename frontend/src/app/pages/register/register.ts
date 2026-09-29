@@ -155,11 +155,19 @@ export class Register {
     maxLength(path.phoneArea, PHONE_AREA_MAX, { message: `Máx. ${PHONE_AREA_MAX}` });
     maxLength(path.phoneLocal, PHONE_NATIONAL_MAX, { message: 'Muy largo' });
     validate(path.phoneArea, ({ value, valueOf }) => {
-      const message = validatePhoneParts(valueOf(path.phoneCountry), value(), valueOf(path.phoneLocal))?.area;
+      const message = validatePhoneParts(
+        valueOf(path.phoneCountry),
+        value(),
+        valueOf(path.phoneLocal),
+      )?.area;
       return message ? { kind: 'phoneArea', message } : undefined;
     });
     validate(path.phoneLocal, ({ value, valueOf }) => {
-      const message = validatePhoneParts(valueOf(path.phoneCountry), valueOf(path.phoneArea), value())?.number;
+      const message = validatePhoneParts(
+        valueOf(path.phoneCountry),
+        valueOf(path.phoneArea),
+        value(),
+      )?.number;
       return message ? { kind: 'phoneNumber', message } : undefined;
     });
 
@@ -192,7 +200,11 @@ export class Register {
         const authError = toAuthError(error, 'register');
         if (authError.emailTaken) {
           this.goToStep(1, 'email');
-          return { kind: 'emailTaken', message: authError.message, fieldTree: this.registerForm.email };
+          return {
+            kind: 'emailTaken',
+            message: authError.message,
+            fieldTree: this.registerForm.email,
+          };
         }
         this.error.set(authError.message);
         return undefined;
@@ -201,7 +213,9 @@ export class Register {
       // Registro confirmado automáticamente: se inicia sesión con las mismas credenciales.
       // Si ese login fallase, la cuenta ya existe: se envía al usuario a /login para reintentar.
       try {
-        await firstValueFrom(this.authService.login({ email: request.email, password: request.password }));
+        await firstValueFrom(
+          this.authService.login({ email: request.email, password: request.password }),
+        );
       } catch {
         await this.router.navigate(['/login']);
         return undefined;
@@ -245,7 +259,15 @@ export class Register {
   }
 
   private toRequest(model: RegisterModel): RegisterRequest {
-    const { confirmPassword: _, phoneCountry, phoneArea, phoneLocal, birthDate, gender, ...rest } = model;
+    const {
+      confirmPassword: _,
+      phoneCountry,
+      phoneArea,
+      phoneLocal,
+      birthDate,
+      gender,
+      ...rest
+    } = model;
     return {
       ...rest,
       phoneNumber: composePhoneNumber(phoneCountry, phoneArea, phoneLocal),

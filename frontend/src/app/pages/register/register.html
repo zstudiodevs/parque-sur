@@ -1,5 +1,13 @@
 <header class="header">
-  <div class="progress reveal" style="--i: 0" role="progressbar" aria-valuemin="1" aria-valuemax="2" [attr.aria-valuenow]="step()" [attr.aria-label]="'Paso ' + step() + ' de 2'">
+  <div
+    class="progress reveal"
+    style="--i: 0"
+    role="progressbar"
+    aria-valuemin="1"
+    aria-valuemax="2"
+    [attr.aria-valuenow]="step()"
+    [attr.aria-label]="'Paso ' + step() + ' de 2'"
+  >
     <span class="segment filled"></span>
     <span class="segment" [class.filled]="step() === 2"></span>
     <span class="progress-label">Paso {{ step() }} de 2</span>
@@ -209,7 +217,13 @@
         </mat-form-field>
 
         <div class="actions">
-          <button mat-stroked-button type="button" class="back" (click)="back()" [disabled]="submitting()">
+          <button
+            mat-stroked-button
+            type="button"
+            class="back"
+            (click)="back()"
+            [disabled]="submitting()"
+          >
             <mat-icon>arrow_back</mat-icon>
             Atrás
           </button>

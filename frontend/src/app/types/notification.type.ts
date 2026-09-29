@@ -16,7 +16,11 @@ export type NotificationType =
   | 'EnrollmentEnded'
   | 'EnrollmentCategoryChanged'
   | 'CoachAssigned'
-  | 'CoachEnded';
+  | 'CoachEnded'
+  | 'MatchCallup'
+  | 'MatchCallupRemoved'
+  | 'MatchChanged'
+  | 'MatchCancelled';
 
 /** Notificación del usuario (`AppNotification` para no chocar con la `Notification` del navegador). */
 export interface AppNotification {

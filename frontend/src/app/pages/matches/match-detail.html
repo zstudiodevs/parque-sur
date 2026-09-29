@@ -1,0 +1,123 @@
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!match()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let m = match()!;
+  <header class="page-header">
+    <div>
+      <p class="eyebrow reveal" style="--i: 0">{{ m.sportName }} · {{ m.categoryName }}</p>
+      <h1 class="reveal" style="--i: 1" [class.cancelled]="m.status === 'Cancelled'">
+        vs {{ m.opponent }}
+      </h1>
+      @if (m.status === 'Cancelled') {
+        <span class="badge negative reveal" style="--i: 2">Suspendido</span>
+      }
+    </div>
+    @if (m.canManage && open()) {
+      <div class="header-actions reveal" style="--i: 2">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="edit(m)">
+          <mat-icon>edit</mat-icon>
+          Editar
+        </button>
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="editCallups(m)">
+          <mat-icon>group_add</mat-icon>
+          Citación
+        </button>
+        <button mat-button type="button" class="danger" [disabled]="busy()" (click)="cancel(m)">
+          <mat-icon>event_busy</mat-icon>
+          Suspender
+        </button>
+      </div>
+    }
+  </header>
+
+  <section class="facts surface reveal" style="--i: 3" aria-label="Datos del partido">
+    <div>
+      <mat-icon aria-hidden="true">event</mat-icon>
+      <span>{{ when() }}</span>
+    </div>
+    @if (m.meetAt) {
+      <div>
+        <mat-icon aria-hidden="true">schedule</mat-icon>
+        <span>Presentación a las {{ time(m.meetAt) }}</span>
+      </div>
+    }
+    <div>
+      <mat-icon aria-hidden="true">{{ m.isHome ? 'home' : 'directions_bus' }}</mat-icon>
+      <span>{{ m.isHome ? 'De local' : 'De visitante' }}</span>
+    </div>
+    @if (m.location) {
+      <div>
+        <mat-icon aria-hidden="true">place</mat-icon>
+        <span>{{ m.location }}</span>
+      </div>
+    }
+    @if (m.notes) {
+      <p class="notes">{{ m.notes }}</p>
+    }
+  </section>
+
+  <section class="section reveal" style="--i: 4" aria-labelledby="callups-title">
+    <div class="section-header">
+      <h2 id="callups-title">Citados</h2>
+      <span class="muted">
+        {{ m.confirmedCount }} {{ m.confirmedCount === 1 ? 'va' : 'van' }} ·
+        {{ m.declinedCount }} no · {{ m.pendingCount }} sin responder
+      </span>
+    </div>
+
+    @if (m.callups.length === 0) {
+      <div class="state surface">
+        <mat-icon>group_off</mat-icon>
+        <p>Todavía no hay nadie citado.</p>
+      </div>
+    } @else {
+      <ul class="callups surface">
+        @for (c of m.callups; track c.memberId) {
+          <li [class.mine]="c.isMine">
+            <div class="who">
+              <span class="name">{{ c.lastName }}, {{ c.firstName }}</span>
+              <span class="badge" [class]="responses[c.response].tone">{{
+                responses[c.response].label
+              }}</span>
+              @if (c.respondedAt) {
+                <span class="muted when">{{ ago(c.respondedAt) }}</span>
+              }
+            </div>
+            @if (c.note) {
+              <p class="muted note">{{ c.note }}</p>
+            }
+            @if (c.canRespond) {
+              <div class="actions">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="busy() || c.response === 'Confirmed'"
+                  (click)="respond(c.memberId, 'Confirmed')"
+                >
+                  <mat-icon>check</mat-icon>
+                  Va
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="busy() || c.response === 'Declined'"
+                  (click)="respond(c.memberId, 'Declined')"
+                >
+                  <mat-icon>close</mat-icon>
+                  No va
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

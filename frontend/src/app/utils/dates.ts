@@ -22,7 +22,8 @@ export class DayMonthYearDateAdapter extends NativeDateAdapter {
         const [day, month, year] = match.slice(1).map(Number);
         const date = new Date(year, month - 1, day);
         // Descarta desbordes como 31/02/2000
-        const valid = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+        const valid =
+          date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
         return valid ? date : this.invalid();
       }
       if (value.trim() === '') return null;
@@ -82,7 +83,11 @@ export function fromIsoDate(iso: string): Date {
 
 /** Fecha yyyy-MM-dd de la API como dd/mm/aaaa. */
 export function formatIsoDate(iso: string): string {
-  return fromIsoDate(iso).toLocaleDateString(DATE_LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return fromIsoDate(iso).toLocaleDateString(DATE_LOCALE, {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 /** Hoy a las 00:00 (hora local). */

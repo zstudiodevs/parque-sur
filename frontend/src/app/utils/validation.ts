@@ -36,9 +36,22 @@ export const MEMBERSHIP_LIMITS = {
 
 /** Requisitos de contraseña por defecto de ASP.NET Identity, más la longitud mínima del backend. */
 export const PASSWORD_RULES = [
-  { id: 'length', label: `${USER_LIMITS.password.min}+ caracteres`, test: (v: string) => v.length >= USER_LIMITS.password.min },
+  {
+    id: 'length',
+    label: `${USER_LIMITS.password.min}+ caracteres`,
+    test: (v: string) => v.length >= USER_LIMITS.password.min,
+  },
   { id: 'upper', label: 'Una mayúscula', test: (v: string) => /[A-Z]/.test(v) },
   { id: 'lower', label: 'Una minúscula', test: (v: string) => /[a-z]/.test(v) },
   { id: 'digit', label: 'Un número', test: (v: string) => /[0-9]/.test(v) },
   { id: 'symbol', label: 'Un símbolo', test: (v: string) => /[^a-zA-Z0-9]/.test(v) },
 ] as const;
+
+/** Espejo de `MatchConstants` (Schedule.Domain). */
+export const MATCH_LIMITS = {
+  opponentMin: 2,
+  opponentMax: 100,
+  locationMax: 200,
+  notesMax: 1000,
+  callupNoteMax: 200,
+} as const;

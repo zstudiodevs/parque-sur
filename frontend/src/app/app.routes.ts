@@ -21,6 +21,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
       },
       {
+        path: 'matches/:matchId',
+        title: 'Partido · Parque Sur',
+        loadComponent: () => import('./pages/matches/match-detail').then((m) => m.MatchDetail),
+      },
+      {
         path: 'notifications',
         title: 'Notificaciones · Parque Sur',
         loadComponent: () =>

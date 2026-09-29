@@ -41,20 +41,30 @@ export class SportsService {
   }
 
   setSportActive(sportId: string, isActive: boolean): Observable<Sport> {
-    return this.http.post<Sport>(`${this.baseUrl}/${sportId}/${isActive ? 'activate' : 'deactivate'}`, null);
+    return this.http.post<Sport>(
+      `${this.baseUrl}/${sportId}/${isActive ? 'activate' : 'deactivate'}`,
+      null,
+    );
   }
 
   addCategory(sportId: string, request: SaveCategoryRequest): Observable<Category> {
     return this.http.post<Category>(`${this.baseUrl}/${sportId}/categories`, request);
   }
 
-  updateCategory(sportId: string, categoryId: string, request: SaveCategoryRequest): Observable<Category> {
+  updateCategory(
+    sportId: string,
+    categoryId: string,
+    request: SaveCategoryRequest,
+  ): Observable<Category> {
     return this.http.put<Category>(`${this.baseUrl}/${sportId}/categories/${categoryId}`, request);
   }
 
   setCategoryActive(sportId: string, categoryId: string, isActive: boolean): Observable<Category> {
     const action = isActive ? 'activate' : 'deactivate';
-    return this.http.post<Category>(`${this.baseUrl}/${sportId}/categories/${categoryId}/${action}`, null);
+    return this.http.post<Category>(
+      `${this.baseUrl}/${sportId}/categories/${categoryId}/${action}`,
+      null,
+    );
   }
 
   /** Historial de aranceles, del más reciente al más antiguo (incluye los programados). */

@@ -36,6 +36,36 @@
     <span class="muted">Edad deportiva al 31/12/{{ roster.sportAgeYear }}</span>
   </div>
 
+  <section class="section reveal" style="--i: 5" aria-labelledby="matches-title">
+    <div class="section-header">
+      <h2 id="matches-title">Próximos partidos</h2>
+      <button mat-flat-button type="button" (click)="newMatch()">
+        <mat-icon>add</mat-icon>
+        Nuevo partido
+      </button>
+    </div>
+    @if (matchesError(); as message) {
+      <div class="alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    } @else if (upcoming() === null) {
+      <div class="state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="24" />
+      </div>
+    } @else if (upcoming()!.length === 0) {
+      <p class="muted">No hay partidos programados. Crea uno para citar a los jugadores.</p>
+    } @else {
+      <div class="matches">
+        @for (m of upcoming(); track m.id) {
+          <app-match-card [match]="m" />
+        }
+      </div>
+    }
+  </section>
+
+  <h2 class="players-title">Jugadores</h2>
+
   @if (roster.players.length === 0) {
     <div class="state surface">
       <mat-icon>group_off</mat-icon>

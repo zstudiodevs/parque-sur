@@ -1,0 +1,37 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Inicio</p>
+    <h1 class="reveal" style="--i: 1">Hola, {{ store.user()?.firstName ?? '' }}</h1>
+  </div>
+</header>
+
+<section class="section reveal" style="--i: 2" aria-labelledby="agenda-title">
+  <div class="section-header">
+    <h2 id="agenda-title">Próximos partidos</h2>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  } @else if (!matches()) {
+    <div class="state" aria-live="polite">
+      <mat-progress-spinner mode="indeterminate" diameter="32" />
+    </div>
+  } @else if (matches()!.length === 0) {
+    <div class="state surface">
+      <mat-icon>event_available</mat-icon>
+      <p>
+        No tienes partidos por delante. Cuando un entrenador te cite (a ti o a alguien de tu grupo),
+        lo verás aquí para confirmar si vas.
+      </p>
+    </div>
+  } @else {
+    <div class="agenda">
+      @for (m of matches(); track m.id) {
+        <app-match-card [match]="m" [busy]="saving() === m.id" (respond)="respond($event)" />
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <!-- Enums públicos del módulo (MatchStatus, CallupResponse) -->
+    <ProjectReference Include="..\ParqueSur.Schedule.Contracts\ParqueSur.Schedule.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Schedule.Persistence" />
+    <InternalsVisibleTo Include="ParqueSur.Schedule.Domain.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Schedule.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Schedule.Application.Tests" />
+  </ItemGroup>
+
+</Project>

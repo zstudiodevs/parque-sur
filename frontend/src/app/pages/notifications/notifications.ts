@@ -20,6 +20,7 @@ const PAGE_SIZE = 20;
 
 /** Icono de cada tipo de notificación (por tema: afiliación, grupo, deportes, entrenadores). */
 export function notificationIcon(type: NotificationType): string {
+  if (type.startsWith('Match')) return 'event';
   if (type.startsWith('Membership')) return 'badge';
   if (type.startsWith('Member')) return 'group';
   if (type.startsWith('Enrollment')) return 'sports';

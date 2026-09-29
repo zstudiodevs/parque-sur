@@ -204,14 +204,12 @@ describe('NotificationsStore', () => {
     authStore.setTokens({ accessToken: jwt(10_000), refreshToken: 'r' });
     const token = tokenFactories[0]();
     const fresh = jwt(15 * 60_000);
-    httpMock
-      .expectOne(`${environment.apiUrl}/auth/refresh`)
-      .flush({
-        accessToken: fresh,
-        refreshToken: 'r2',
-        accessTokenExpiresAt: '',
-        refreshTokenExpiresAt: '',
-      });
+    httpMock.expectOne(`${environment.apiUrl}/auth/refresh`).flush({
+      accessToken: fresh,
+      refreshToken: 'r2',
+      accessTokenExpiresAt: '',
+      refreshTokenExpiresAt: '',
+    });
 
     expect(await token).toBe(fresh);
   });

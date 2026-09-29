@@ -1,0 +1,20 @@
+.venue {
+  align-self: flex-start;
+  margin-bottom: var(--space-4);
+}
+
+.players {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0;
+  }
+}

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ParqueSur.Schedule.Persistence\ParqueSur.Schedule.Persistence.csproj" />
+    <ProjectReference Include="..\ParqueSur.Schedule.Contracts\ParqueSur.Schedule.Contracts.csproj" />
+    <!-- IMembersDirectory: entrenadores, jugadores de la categoría y grupos familiares -->
+    <ProjectReference Include="..\..\Members\ParqueSur.Members.Contracts\ParqueSur.Members.Contracts.csproj" />
+    <!-- IUserDirectory: nombres de los socios con cuenta -->
+    <ProjectReference Include="..\..\Users\ParqueSur.Users.Contracts\ParqueSur.Users.Contracts.csproj" />
+    <!-- ISportsCatalog: deporte y categoría del partido -->
+    <ProjectReference Include="..\..\Sports\ParqueSur.Sports.Contracts\ParqueSur.Sports.Contracts.csproj" />
+    <!-- INotificationPublisher: avisos de citación, cambios y suspensión -->
+    <ProjectReference Include="..\..\Notifications\ParqueSur.Notifications.Contracts\ParqueSur.Notifications.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Schedule.Application.Tests" />
+  </ItemGroup>
+
+</Project>

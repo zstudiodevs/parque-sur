@@ -3,7 +3,11 @@ import { AddFeeRequest, Fee } from './fee.type';
 /** Espejo del enum `CategoryGender` del backend (ParqueSur.Shared), serializado como string. */
 export type CategoryGender = 'Male' | 'Female' | 'Mixed';
 
-export const CATEGORY_GENDER_OPTIONS: readonly { value: CategoryGender; label: string; plural: string }[] = [
+export const CATEGORY_GENDER_OPTIONS: readonly {
+  value: CategoryGender;
+  label: string;
+  plural: string;
+}[] = [
   { value: 'Female', label: 'Femenina', plural: 'Femeninas' },
   { value: 'Male', label: 'Masculina', plural: 'Masculinas' },
   { value: 'Mixed', label: 'Mixta', plural: 'Mixtas' },

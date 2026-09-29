@@ -75,6 +75,28 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CoachAssignmentNotEndable: 'Esa asignación ya terminó.',
   CoachCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',
   CoachRoleInvalid: 'Elige el rol del entrenador.',
+
+  // Schedule: partidos y citaciones
+  MatchNotFound: 'El partido no existe.',
+  NotMatchManager: 'Solo los entrenadores de la categoría pueden gestionar sus partidos.',
+  MatchAccessDenied:
+    'Este partido no es de una categoría tuya ni tiene citado a nadie de tu grupo.',
+  CannotRespondCallup: 'Solo el jugador o el titular de su grupo pueden contestar la citación.',
+  MatchCategoryNotFound: 'La categoría no existe.',
+  MatchCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',
+  CallupMemberNotPlayer: 'Solo se puede citar a jugadores con inscripción activa en la categoría.',
+  MatchStartsInPast: 'El partido tiene que ser en el futuro.',
+  MatchMeetAfterStart: 'La presentación tiene que ser antes del partido.',
+  MatchCancelled: 'El partido está suspendido.',
+  MatchAlreadyStarted: 'El partido ya empezó: no se puede cambiar.',
+  MemberNotCalled: 'Ese jugador no está citado a este partido.',
+  MatchOpponentNullOrEmpty: 'Escribe el rival.',
+  MatchOpponentMinLength: 'El nombre del rival es demasiado corto.',
+  MatchOpponentMaxLength: 'El nombre del rival es demasiado largo.',
+  MatchLocationMaxLength: 'El lugar es demasiado largo.',
+  MatchNotesMaxLength: 'Las indicaciones son demasiado largas.',
+  CallupResponseInvalid: 'Elige si va o no va.',
+  CallupNoteMaxLength: 'La aclaración es demasiado larga.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */
