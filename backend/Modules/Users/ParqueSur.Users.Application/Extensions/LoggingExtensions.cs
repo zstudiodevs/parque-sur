@@ -45,4 +45,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Update profile failed for user Id: {UserId}")]
     internal static partial void LogUpdateProfileFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2008,
+        Level = LogLevel.Error,
+        Message = "Forgot password failed")]
+    internal static partial void LogForgotPasswordFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2009,
+        Level = LogLevel.Warning,
+        Message = "Reset password failed")]
+    internal static partial void LogResetPasswordFailed(this ILogger logger, Exception exception);
 }

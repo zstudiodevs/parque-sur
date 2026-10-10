@@ -55,3 +55,9 @@ export const MATCH_LIMITS = {
   notesMax: 1000,
   callupNoteMax: 200,
 } as const;
+
+/** Espejo de `TrainingConstants` (Schedule.Domain). */
+export const TRAINING_LIMITS = {
+  locationMax: 200,
+  cancelReasonMax: 200,
+} as const;

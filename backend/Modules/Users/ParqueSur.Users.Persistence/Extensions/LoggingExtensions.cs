@@ -57,4 +57,22 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Error,
         Message = "Identity seeding failed")]
     internal static partial void LogIdentitySeedFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        EventId = 1010,
+        Level = LogLevel.Information,
+        Message = "Password reset requested for user Id: {UserId}")]
+    internal static partial void LogPasswordResetRequested(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1011,
+        Level = LogLevel.Information,
+        Message = "Password reset skipped for user Id: {UserId}: another one was requested less than {MinInterval} ago")]
+    internal static partial void LogPasswordResetThrottled(this ILogger logger, Guid userId, TimeSpan minInterval);
+
+    [LoggerMessage(
+        EventId = 1012,
+        Level = LogLevel.Information,
+        Message = "Password reset for user Id: {UserId}")]
+    internal static partial void LogPasswordReset(this ILogger logger, Guid userId);
 }

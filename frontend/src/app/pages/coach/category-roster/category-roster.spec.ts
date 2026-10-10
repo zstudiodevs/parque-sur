@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { match } from '../../../components/match/match.testing';
 import { CoachesService } from '../../../services/coaches.service';
 import { MatchesService } from '../../../services/matches.service';
+import { TrainingsService } from '../../../services/trainings.service';
 import { CoachRoster, RosterPlayer } from '../../../types/coach.type';
 import { CategoryRoster, matchesPlayer, normalize } from './category-roster';
 
@@ -61,6 +62,7 @@ describe('CategoryRoster', () => {
         provideRouter([]),
         { provide: CoachesService, useValue: { getMyRoster } },
         { provide: MatchesService, useValue: { getByCategory: () => of([match()]) } },
+        { provide: TrainingsService, useValue: { getByCategory: () => of([]) } },
       ],
     });
     const fixture = TestBed.createComponent(CategoryRoster);

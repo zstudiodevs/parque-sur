@@ -60,4 +60,22 @@ describe('toAuthError', () => {
     expect(toAuthError(new Error('boom'), 'login').message).toContain('Algo ha fallado');
     expect(toAuthError(httpError(500), 'register').message).toContain('Algo ha fallado');
   });
+
+  it('detects an invalid or expired link on reset password', () => {
+    const error = toAuthError(
+      httpError(400, 'Invalid or expired password reset token.'),
+      'resetPassword',
+    );
+    expect(error.invalidLink).toBe(true);
+    expect(error.message).toContain('Pide uno nuevo');
+  });
+
+  it('maps other 400 on reset password to the password rules message', () => {
+    const error = toAuthError(
+      httpError(400, 'Password change failed: Passwords must have at least one digit.'),
+      'resetPassword',
+    );
+    expect(error.invalidLink).toBeFalsy();
+    expect(error.message).toContain('requisitos');
+  });
 });

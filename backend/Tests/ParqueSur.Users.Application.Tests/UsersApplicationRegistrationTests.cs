@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Testing;
 using ParqueSur.Users.Application.Authentication;
 using ParqueSur.Users.Contracts.Services;
@@ -18,6 +19,8 @@ public class UsersApplicationRegistrationTests
             .Build();
         ServiceCollection services = new();
         services.AddLogging();
+        // Lo registra Notifications (en la API, después)
+        services.AddSingleton(NSubstitute.Substitute.For<IEmailSender>());
         services.AddUsersApplication(configuration);
         return services.BuildServiceProvider();
     }

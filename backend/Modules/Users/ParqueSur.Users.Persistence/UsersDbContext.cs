@@ -10,6 +10,7 @@ internal class UsersDbContext(DbContextOptions<UsersDbContext> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -17,5 +18,6 @@ internal class UsersDbContext(DbContextOptions<UsersDbContext> options)
         builder.HasDefaultSchema("Users");
         builder.ApplyConfiguration(new UserEntityTypeConfiguration());
         builder.ApplyConfiguration(new RefreshTokenEntityTypeConfiguration());
+        builder.ApplyConfiguration(new PasswordResetTokenEntityTypeConfiguration());
     }
 }

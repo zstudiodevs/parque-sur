@@ -23,6 +23,7 @@ public static class DependencyInjection
                 .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddScoped<IMatchesRepository, MatchesRepository>();
+        services.AddScoped<ITrainingsRepository, TrainingsRepository>();
 
         return services;
     }

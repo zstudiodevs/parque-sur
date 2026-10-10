@@ -63,6 +63,8 @@ services:
       target: api
     image: parquesur/api:local
     depends_on:
+      mailpit:
+        condition: service_started
       migrator:
         condition: service_completed_successfully
       apm-server:
@@ -71,12 +73,24 @@ services:
       ConnectionStrings__DefaultConnection: *app-connection
       Jwt__Key: ${JWT_KEY:?Completar deploy/.env}
       Club__TimeZone: America/Argentina/Buenos_Aires
+      # Enlaces de los emails (recuperar contraseña, avisos) y SMTP: mailpit simula el servidor de correo
+      App__FrontendUrl: http://localhost:${FRONTEND_PORT:-8080}
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Email__Smtp__EnableSsl: "false"
       # Detrás de nginx: IP real del cliente y esquema original desde X-Forwarded-*
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Logging__Console__FormatterName: json
       OTEL_SERVICE_NAME: parquesur-api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+    restart: unless-stopped
+
+  # Servidor de correo de prueba: recibe todos los emails de la API sin mandarlos (bandeja en http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
     restart: unless-stopped
 
   frontend:

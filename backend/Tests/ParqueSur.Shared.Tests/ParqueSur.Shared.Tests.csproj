@@ -1,7 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- Configuración en memoria para los tests de los procesos periódicos -->
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Modules\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <ProjectReference Include="..\..\Modules\Shared\ParqueSur.Shared.Infrastructure\ParqueSur.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

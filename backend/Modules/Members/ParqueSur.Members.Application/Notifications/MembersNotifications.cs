@@ -14,6 +14,17 @@ internal static class MembersNotifications
     public const string MembershipLink = "/membership";
     public const string CoachLink = "/coach";
 
+    /// <summary>Lo que además se manda por email: los cambios en la afiliación (el resto queda en la app).</summary>
+    public static readonly IReadOnlySet<NotificationType> EmailTypes = new HashSet<NotificationType>
+    {
+        NotificationType.MembershipCreated,
+        NotificationType.MembershipApproved,
+        NotificationType.MembershipRejected,
+        NotificationType.MembershipSuspended,
+        NotificationType.MembershipReactivated,
+        NotificationType.MembershipCancelled,
+    };
+
     // --- Afiliaciones ------------------------------------------------------------------------------
 
     /// <summary>Alta en ventanilla: nace aprobada.</summary>
@@ -205,7 +216,8 @@ internal static class MembersNotifications
         Create(HolderUserId(membership), type, title, body);
 
     private static NewNotification Create(Guid userId, NotificationType type, string title, string body, string link = MembershipLink) =>
-        new(userId, type, Trim(title, NotificationLimits.TitleMaxLength), Trim(body, NotificationLimits.BodyMaxLength), link);
+        new(userId, type, Trim(title, NotificationLimits.TitleMaxLength), Trim(body, NotificationLimits.BodyMaxLength), link,
+            EmailTypes.Contains(type));
 
     private static MemberDto Holder(MembershipDto membership) => membership.Members.Single(m => m.IsHolder);
 

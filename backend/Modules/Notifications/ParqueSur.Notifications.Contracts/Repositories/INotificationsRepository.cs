@@ -20,4 +20,10 @@ public interface INotificationsRepository
 
     /// <summary>Marca como leídas todas las del usuario; devuelve cuántas cambió.</summary>
     Task<int> MarkAllRead(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Borra las leídas creadas antes de <paramref name="readBefore"/> y todas (leídas o no) creadas antes de
+    /// <paramref name="anyBefore"/>; devuelve cuántas borró.
+    /// </summary>
+    Task<int> DeleteOld(DateTime readBefore, DateTime anyBefore, CancellationToken cancellationToken);
 }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
+using ParqueSur.Users.Domain.Constants;
 using ParqueSur.Users.Domain.Entities;
 using ParqueSur.Users.Persistence.Exceptions;
 using ParqueSur.Users.Persistence.Extensions;
@@ -119,5 +120,65 @@ internal class AuthRepository(
 			.ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), cancellationToken);
 
 		logger.LogRefreshTokensRevoked(count, userId);
+	}
+
+	public async Task<UserDto?> CreatePasswordReset(string email, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = string.IsNullOrWhiteSpace(email) ? null : await userManager.FindByEmailAsync(email.Trim());
+		if (user is null || user.DeletedAt is not null)
+			return null;
+
+		var now = clock.UtcNow;
+		var recent = now - PasswordResetConstants.MinInterval;
+		if (await dbContext.PasswordResetTokens.AnyAsync(t => t.UserId == user.Id && t.CreatedAt > recent, cancellationToken))
+		{
+			logger.LogPasswordResetThrottled(user.Id, PasswordResetConstants.MinInterval);
+			return null;
+		}
+
+		dbContext.PasswordResetTokens.Add(PasswordResetToken.Create(user.Id, tokenHash, expiresAt));
+		await dbContext.SaveChangesAsync(cancellationToken);
+
+		logger.LogPasswordResetRequested(user.Id);
+		return user.ToDto();
+	}
+
+	public async Task<Guid> ResetPassword(string tokenHash, string newPassword, CancellationToken cancellationToken)
+	{
+		var now = clock.UtcNow;
+		var token = await dbContext.PasswordResetTokens.SingleOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
+		if (token is null || !token.IsUsableAt(now))
+			throw new InvalidPasswordResetTokenException();
+
+		var user = await userManager.FindByIdAsync(token.UserId.ToString());
+		if (user is null || user.DeletedAt is not null)
+			throw new InvalidPasswordResetTokenException();
+
+		// Se valida antes de quitar la contraseña actual: si la nueva no sirve, el usuario conserva la que tenía y el
+		// enlace sigue valiendo para intentar con otra
+		var errors = new List<string>();
+		foreach (var validator in userManager.PasswordValidators)
+		{
+			var validation = await validator.ValidateAsync(userManager, user, newPassword);
+			errors.AddRange(validation.Errors.Select(e => e.Description));
+		}
+		if (errors.Count > 0)
+			throw new PasswordChangeFailedException(errors);
+
+		var result = await userManager.RemovePasswordAsync(user);
+		if (result.Succeeded)
+			result = await userManager.AddPasswordAsync(user, newPassword);
+		if (!result.Succeeded)
+			throw new PasswordChangeFailedException([.. result.Errors.Select(e => e.Description)]);
+
+		// Este y cualquier otro enlace pendiente del usuario dejan de valer
+		await dbContext.PasswordResetTokens
+			.Where(t => t.UserId == user.Id && t.UsedAt == null)
+			.ExecuteUpdateAsync(s => s.SetProperty(t => t.UsedAt, now), cancellationToken);
+
+		logger.LogPasswordReset(user.Id);
+		return user.Id;
 	}
 }

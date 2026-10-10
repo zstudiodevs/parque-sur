@@ -11,4 +11,13 @@ public interface IAuthRepository
     Task<UserDto> RotateRefreshToken(string oldTokenHash, string newTokenHash, DateTime expiresAt, CancellationToken cancellationToken);
     Task RevokeRefreshToken(Guid userId, string tokenHash, CancellationToken cancellationToken);
     Task RevokeAllRefreshTokens(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Guarda el pedido de una contraseña nueva y devuelve a quién mandarle el enlace; <c>null</c> si no hay un usuario
+    /// con ese email o si ya pidió otro hace muy poco (en ambos casos no se manda nada).
+    /// </summary>
+    Task<UserDto?> CreatePasswordReset(string email, string tokenHash, DateTime expiresAt, CancellationToken cancellationToken);
+
+    /// <summary>Cambia la contraseña con el token del email (una sola vez) y devuelve el Id del usuario.</summary>
+    Task<Guid> ResetPassword(string tokenHash, string newPassword, CancellationToken cancellationToken);
 }

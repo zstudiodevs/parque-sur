@@ -20,7 +20,11 @@ export type NotificationType =
   | 'MatchCallup'
   | 'MatchCallupRemoved'
   | 'MatchChanged'
-  | 'MatchCancelled';
+  | 'MatchCancelled'
+  | 'MatchReminder'
+  | 'TrainingScheduled'
+  | 'TrainingCancelled'
+  | 'TrainingRestored';
 
 /** Notificación del usuario (`AppNotification` para no chocar con la `Notification` del navegador). */
 export interface AppNotification {

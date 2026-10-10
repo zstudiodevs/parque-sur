@@ -7,8 +7,10 @@ using Microsoft.Extensions.Logging;
 using ParqueSur.API;
 using ParqueSur.API.Tests;
 using ParqueSur.Members.Persistence;
+using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Notifications.Persistence;
 using ParqueSur.Schedule.Persistence;
+using ParqueSur.Shared.Infrastructure.Jobs;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Testing;
 using ParqueSur.Users.Persistence;
@@ -28,6 +30,8 @@ namespace ParqueSur.API.Tests;
 /// </summary>
 public class ApiFixture() : DatabaseFixture(
     "Api",
+    "[Schedule].[TrainingCancellations]",
+    "[Schedule].[TrainingSlots]",
     "[Schedule].[MatchCallups]",
     "[Schedule].[Matches]",
     "[Notifications].[Notifications]",
@@ -40,6 +44,7 @@ public class ApiFixture() : DatabaseFixture(
     "[Sports].[SportFees]",
     "[Sports].[Categories]",
     "[Sports].[Sports]",
+    "[Users].[PasswordResetTokens]",
     "[Users].[RefreshTokens]",
     "[Users].[AspNetUserRoles]",
     "[Users].[AspNetUserClaims]",
@@ -57,6 +62,9 @@ public class ApiFixture() : DatabaseFixture(
 
     /// <summary>Logs de la API con sus scopes (CorrelationId, ClientIp, UserId).</summary>
     public LogCapture Logs { get; } = new();
+
+    /// <summary>Los emails que manda la API (en lugar de SMTP).</summary>
+    public EmailCapture Emails { get; } = new();
 
     public WebApplicationFactory<Program> Factory => factory ?? throw new InvalidOperationException("The fixture is not initialized.");
 
@@ -79,11 +87,14 @@ public class ApiFixture() : DatabaseFixture(
             .UseSetting("ConnectionStrings:DefaultConnection", ConnectionString)
             .UseSetting("Jwt:Key", JwtKey)
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
+            // Los procesos periódicos (recordatorios, limpieza) no corren solos: se prueban llamando al job
+            .UseSetting(RecurringJobExtensions.EnabledKey, "false")
             // El mismo reloj que la fixture: emisión y validación de tokens, vigencias y panel en una fecha fija
             .ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock.Time);
                 services.AddSingleton<ILoggerProvider>(Logs);
+                services.AddSingleton<IEmailTransport>(Emails);
             }));
 
         // Arranca el host: valida las opciones y ejecuta IdentitySeeder (crea los roles)

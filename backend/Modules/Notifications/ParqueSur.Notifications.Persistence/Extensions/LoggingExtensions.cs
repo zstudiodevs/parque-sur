@@ -15,4 +15,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "{Count} notifications of user {UserId} marked as read")]
     internal static partial void LogNotificationsMarkedRead(this ILogger logger, int count, Guid userId);
+
+    [LoggerMessage(
+        EventId = 8003,
+        Level = LogLevel.Information,
+        Message = "{Count} old notifications deleted")]
+    internal static partial void LogNotificationsDeleted(this ILogger logger, int count);
 }

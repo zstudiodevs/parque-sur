@@ -7,7 +7,8 @@ observabilidad con OpenTelemetry → Elastic APM Server → Elasticsearch → Ki
 |---|---|---|
 | `frontend` | Angular (build de producción) en nginx; reenvía `/api` a la API | http://localhost:8080 |
 | `api` | ASP.NET Core en Release (`Production`), solo accesible a través de nginx | — |
-| `migrator` | Aplica las migraciones de los tres módulos y termina | — |
+| `migrator` | Aplica las migraciones de todos los módulos y termina | — |
+| `mailpit` | Servidor de correo de prueba: recibe los emails de la API (recuperar contraseña, avisos) sin mandarlos | http://localhost:8025 |
 | `sqlserver` | SQL Server 2025 Developer: base `ParqueSur` + bases de los tests | `localhost,14333` |
 | `db-init` | Crea la base y los logins (`parquesur_app`, `parquesur_tests`) y termina | — |
 | `elasticsearch` / `kibana` / `apm-server` | Logs, trazas y métricas de la API | Kibana: http://localhost:5601 |
@@ -36,6 +37,12 @@ MSYS_NO_PATHCONV=1 docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcm
 (`MSYS_NO_PATHCONV=1` solo hace falta en Git Bash de Windows, que si no convierte `/opt/...` en una ruta de Windows.)
 
 El rol aparece en el token a partir del siguiente login.
+
+## Emails
+
+La API manda los emails por SMTP a `mailpit`, que los guarda sin enviarlos: se ven en http://localhost:8025 (por
+ejemplo, el enlace de "¿Olvidaste tu contraseña?"). Los enlaces apuntan a `App__FrontendUrl`. Para un servidor real,
+cambiar `Email__Smtp__Host`/`Port`/`EnableSsl` y agregar `Email__Smtp__User`/`Password` y `Email__From`.
 
 ## Tests contra este SQL Server
 

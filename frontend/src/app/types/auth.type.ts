@@ -19,6 +19,16 @@ export interface ChangePasswordRequest {
   newPassword: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+/** `token`: el del enlace del email. */
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
 export interface AuthTokens {
   accessToken: string;
   accessTokenExpiresAt: string;

@@ -11,7 +11,6 @@ using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Shared.Time;
 using ParqueSur.Sports.Contracts.Catalog;
-using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Schedule.Application.Services;
 
@@ -24,8 +23,8 @@ internal class MatchesService(
     ILogger<MatchesService> logger,
     IMatchesRepository matchesRepository,
     IMembersDirectory membersDirectory,
-    IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
+    MatchEnricher enricher,
     ScheduleNotifier notifier,
     ClubClock clock) : IMatchesService
 {
@@ -196,71 +195,12 @@ internal class MatchesService(
         return (ToDto(match, canManage, context), context.Members);
     }
 
-    private sealed record EnrichContext(
-        IReadOnlyDictionary<Guid, CategoryInfoDto> Categories,
-        IReadOnlyDictionary<Guid, MemberInfoDto> Members,
-        IReadOnlyDictionary<Guid, UserSummaryDto> Users,
-        IReadOnlySet<Guid> Managed,
-        DateTime Now);
-
-    private async Task<EnrichContext> Context(
+    private Task<EnrichedMatches> Context(
         IReadOnlyCollection<MatchDataDto> matches, IReadOnlyCollection<Guid> managed, CancellationToken cancellationToken,
-        IEnumerable<Guid>? extraMemberIds = null)
-    {
-        var categories = (await sportsCatalog.GetCategories(matches.Select(m => m.CategoryId).Distinct(), cancellationToken))
-            .ToDictionary(c => c.Id);
-        var memberIds = matches.SelectMany(m => m.Callups).Select(c => c.MemberId).Concat(extraMemberIds ?? []).Distinct().ToList();
-        var members = (await membersDirectory.GetMembers(memberIds, cancellationToken)).ToDictionary(m => m.MemberId);
-        var users = (await userDirectory.GetByIds(members.Values.Where(m => m.UserId is not null).Select(m => m.UserId!.Value), cancellationToken))
-            .ToDictionary(u => u.Id);
-        return new EnrichContext(categories, members, users, managed.ToHashSet(), clock.UtcNow);
-    }
+        IEnumerable<Guid>? extraMemberIds = null) =>
+        enricher.EnrichAsync(matches, managed, cancellationToken, extraMemberIds);
 
-    private static MatchDto ToDto(MatchDataDto match, bool canManage, EnrichContext context)
-    {
-        var category = context.Categories.GetValueOrDefault(match.CategoryId);
-        var open = match.Status == MatchStatus.Scheduled && match.StartsAt > context.Now;
-        var callups = match.Callups
-            .Select(c =>
-            {
-                var member = context.Members.GetValueOrDefault(c.MemberId);
-                var user = member?.UserId is { } id ? context.Users.GetValueOrDefault(id) : null;
-                var isMine = context.Managed.Contains(c.MemberId);
-                return new CallupDto(
-                    c.MemberId,
-                    user?.FirstName ?? member?.FirstName ?? string.Empty,
-                    user?.LastName ?? member?.LastName ?? string.Empty,
-                    c.Response,
-                    c.RespondedAt,
-                    c.Note,
-                    isMine,
-                    open && isMine);
-            })
-            .OrderBy(c => c.LastName)
-            .ThenBy(c => c.FirstName)
-            .ToList();
-
-        return new MatchDto(
-            match.Id,
-            match.SportId,
-            category?.SportName ?? string.Empty,
-            match.CategoryId,
-            category?.Name ?? string.Empty,
-            category?.Gender ?? default,
-            match.StartsAt,
-            match.MeetAt,
-            match.Opponent,
-            match.IsHome,
-            match.Location,
-            match.Notes,
-            match.Status,
-            match.CancelledAt,
-            canManage,
-            callups.Count(c => c.Response == CallupResponse.Confirmed),
-            callups.Count(c => c.Response == CallupResponse.Declined),
-            callups.Count(c => c.Response == CallupResponse.Pending),
-            callups);
-    }
+    private static MatchDto ToDto(MatchDataDto match, bool canManage, EnrichedMatches context) => context.ToDto(match, canManage);
 
     /// <summary>Ejecuta la operación y traduce las excepciones de dominio/persistencia a un resultado fallido.</summary>
     private async Task<OperationResult<T>> Run<T>(string operation, Guid? target, Func<Task<T>> action)

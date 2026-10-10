@@ -64,6 +64,13 @@
     }
   </section>
 
+  <app-category-trainings
+    class="section reveal"
+    style="--i: 6"
+    aria-labelledby="trainings-title"
+    [categoryId]="roster.categoryId"
+  />
+
   <h2 class="players-title">Jugadores</h2>
 
   @if (roster.players.length === 0) {

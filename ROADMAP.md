@@ -10,35 +10,30 @@ comunicación) empezó con las notificaciones en la app, ya implementadas.
 socio y contacto (teléfono, WhatsApp y email), más el del titular para los menores de 18. Se reutiliza para las
 citaciones de la fase 2.
 
-- Pendiente: revisarlo en el navegador con un entrenador real (hace falta un Admin para asignarlo).
+## 2. Agenda: entrenamientos y partidos con citación (fase 2) — hecho (29/09/2026)
 
-## 2. Agenda: entrenamientos y partidos con citación (fase 2)
+- **Primera entrega**: módulo `Schedule` con partidos, citación desde el plantel, "va / no va" (el titular contesta por
+  su grupo), avisos (citación, cambios, suspensión) y "Próximos partidos" en `Home`.
+- **Segunda entrega**: entrenamientos (horarios fijos por categoría, suspender y restablecer un día, con aviso a los
+  jugadores), "Entrenamientos de la semana" en `Home` y recordatorio de los partidos (desde las 18:00 del día anterior,
+  a los citados que no dijeron que no van; proceso periódico).
 
-Es lo que el club pidió primero, y las notificaciones ya están listas para avisar. Módulo nuevo `Schedule`:
+## 3. Envío de emails y recuperar la contraseña — hecho (29/09/2026)
 
-- Horarios fijos de entrenamiento por categoría y aviso de suspensión.
-- Partidos con día, hora, rival, lugar e indicaciones.
-- Citación de jugadores desde el plantel y confirmación "voy / no voy" (el titular confirma por los menores).
-- Cronograma en `Home` (hoy es un placeholder) con lo próximo del socio y de su grupo familiar.
-
-Conviene hacerlo en dos entregas: primero partidos con citación y cronograma, después los entrenamientos.
-
-- **Primera entrega — hecha (29/09/2026)**: módulo `Schedule` con partidos, citación desde el plantel, "va / no va"
-  (el titular contesta por su grupo), avisos (citación, cambios, suspensión) y "Próximos partidos" en `Home`. Tests del
-  backend (1070) y del frontend (239) en verde.
-- Pendiente de esta entrega: revisarla en el navegador (hace falta un Admin para asignar un entrenador).
-- Segunda entrega: entrenamientos (horarios fijos y suspensiones) y recordatorio del día anterior.
-
-## 3. Envío de emails y recuperar la contraseña
-
-Lo que falta de la fase 1. Hay que elegir proveedor (SMTP del club, o un servicio como SendGrid o Resend) y conseguir
-sus credenciales: depende del club. Con eso resuelto, el resto es rápido:
-
-- Recuperar la contraseña.
-- Que las notificaciones importantes lleguen también por email, reusando el texto que ya arma el backend.
+- Los avisos importantes salen también por email, con el mismo texto que en la app: cambios de la afiliación
+  (aprobación, rechazo, suspensión, reactivación, baja), citaciones, cambios, suspensiones y recordatorios de partidos,
+  y suspensiones de entrenamientos. El resto queda solo en la app.
+- "¿Olvidaste tu contraseña?" en el login: enlace por email que vale una hora y una sola vez; al usarlo se cierran todas
+  las sesiones.
+- En desarrollo los emails quedan como archivos `.eml` en `backend/ParqueSur.API/App_Data/emails`; en `deploy/` los
+  recibe mailpit (http://localhost:8025).
+- **Pendiente del club**: elegir el proveedor real (SMTP del club, o un servicio como SendGrid o Resend) y conseguir sus
+  credenciales y un remitente del dominio del club. Se configura con la sección `Email` (sin cambiar código).
 
 ## Pendientes chicos
 
-- El panel de administración no se revisó en el navegador con un Admin real (hace falta la contraseña de
-  `sports-admin@`, o asignar el rol Admin a una cuenta de prueba con `sql/assign-roles.sql`).
-- Las notificaciones viejas nunca se borran: falta una limpieza periódica.
+- Limpieza de notificaciones viejas — hecho: cada 6 horas se borran las leídas de más de 90 días y cualquiera de más
+  de un año.
+- Revisar en el navegador con un Admin real el panel de administración y los flujos del entrenador (plantel, partidos,
+  entrenamientos): hace falta la contraseña de `sports-admin@`, o asignar el rol Admin a una cuenta de prueba con
+  `sql/assign-roles.sql`.

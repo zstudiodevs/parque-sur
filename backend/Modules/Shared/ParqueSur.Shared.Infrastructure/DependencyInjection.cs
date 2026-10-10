@@ -11,8 +11,9 @@ public static class DependencyInjection
     public const string TimeZoneKey = "Club:TimeZone";
 
     /// <summary>
-    /// Reloj del club (<see cref="TimeProvider"/> del sistema salvo que ya haya uno registrado, p. ej. en los tests) y
-    /// el interceptor de auditoría. Idempotente: lo llama la persistencia de cada módulo.
+    /// Reloj del club (<see cref="TimeProvider"/> del sistema salvo que ya haya uno registrado, p. ej. en los tests), el
+    /// interceptor de auditoría y la dirección del frontend (<see cref="AppUrls"/>). Idempotente: lo llama la
+    /// persistencia de cada módulo.
     /// </summary>
     public static IServiceCollection AddSharedInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
@@ -20,6 +21,8 @@ public static class DependencyInjection
         services.TryAddSingleton(sp => new ClubClock(
             sp.GetRequiredService<TimeProvider>(), ClubClock.FindTimeZone(configuration[TimeZoneKey])));
         services.TryAddSingleton<AuditTimestampsInterceptor>();
+        services.TryAddSingleton(new AppUrls(
+            string.IsNullOrWhiteSpace(configuration[AppUrls.FrontendUrlKey]) ? AppUrls.DefaultFrontendUrl : configuration[AppUrls.FrontendUrlKey]!));
         return services;
     }
 }

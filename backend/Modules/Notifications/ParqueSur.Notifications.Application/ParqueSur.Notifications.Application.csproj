@@ -13,6 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ParqueSur.Notifications.Persistence\ParqueSur.Notifications.Persistence.csproj" />
     <ProjectReference Include="..\ParqueSur.Notifications.Contracts\ParqueSur.Notifications.Contracts.csproj" />
+    <!-- IUserDirectory: email y nombre de los destinatarios de los avisos por email -->
+    <ProjectReference Include="..\..\Users\ParqueSur.Users.Contracts\ParqueSur.Users.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

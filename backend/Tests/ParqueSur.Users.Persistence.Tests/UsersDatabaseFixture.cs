@@ -14,6 +14,7 @@ namespace ParqueSur.Users.Persistence.Tests;
 
 public class UsersDatabaseFixture() : DatabaseFixture(
     "Users",
+    "[Users].[PasswordResetTokens]",
     "[Users].[RefreshTokens]",
     "[Users].[AspNetUserRoles]",
     "[Users].[AspNetUserClaims]",

@@ -97,6 +97,17 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   MatchNotesMaxLength: 'Las indicaciones son demasiado largas.',
   CallupResponseInvalid: 'Elige si va o no va.',
   CallupNoteMaxLength: 'La aclaración es demasiado larga.',
+
+  // Schedule: entrenamientos
+  TrainingSlotNotFound: 'El horario de entrenamiento no existe.',
+  TrainingDayInvalid: 'Elige el día.',
+  TrainingEndBeforeStart: 'El entrenamiento tiene que terminar después de empezar.',
+  TrainingLocationMaxLength: 'El lugar es demasiado largo.',
+  TrainingCancelReasonMaxLength: 'El motivo es demasiado largo.',
+  TrainingDateNotOnSlotDay: 'Ese día no hay entrenamiento en este horario.',
+  TrainingDateInPast: 'Ese día ya pasó.',
+  TrainingAlreadyCancelled: 'Ese entrenamiento ya está suspendido.',
+  TrainingNotCancelled: 'Ese entrenamiento no está suspendido.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

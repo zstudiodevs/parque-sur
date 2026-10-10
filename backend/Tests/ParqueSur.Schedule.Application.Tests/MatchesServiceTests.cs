@@ -5,6 +5,7 @@ using ParqueSur.Members.Contracts.Directory;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Notifications.Contracts.Publishing;
+using ParqueSur.Schedule.Application.Jobs;
 using ParqueSur.Schedule.Application.Notifications;
 using ParqueSur.Schedule.Application.Services;
 using ParqueSur.Schedule.Contracts.Dtos;
@@ -30,6 +31,8 @@ public class MatchesServiceTests
     private readonly ISportsCatalog catalog = Substitute.For<ISportsCatalog>();
     private readonly INotificationPublisher notifications = Substitute.For<INotificationPublisher>();
     private readonly IMatchesService service;
+    private readonly MatchEnricher enricher;
+    private readonly ScheduleNotifier notifier;
 
     // El club: un entrenador de Sub 14, Juana (con cuenta) y Lucía (menor sin cuenta de la titular Marta)
     private readonly Guid coachId = Guid.NewGuid();
@@ -43,9 +46,9 @@ public class MatchesServiceTests
     {
         juana = new MemberInfoDto(Guid.NewGuid(), juanaUser.Id, juanaUser.Id, null, null, null, null);
         lucia = new MemberInfoDto(Guid.NewGuid(), null, martaUser.Id, "Lucía", "Gómez", new DateOnly(2013, 4, 10), Gender.Female);
-        service = new MatchesService(
-            NullLogger<MatchesService>.Instance, matches, members, users, catalog,
-            new ScheduleNotifier(NullLogger<ScheduleNotifier>.Instance, notifications, clock.Club), clock.Club);
+        enricher = new MatchEnricher(members, users, catalog, clock.Club);
+        notifier = new ScheduleNotifier(NullLogger<ScheduleNotifier>.Instance, notifications, clock.Club);
+        service = new MatchesService(NullLogger<MatchesService>.Instance, matches, members, catalog, enricher, notifier, clock.Club);
 
         catalog.GetCategories(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => (IReadOnlyList<CategoryInfoDto>)[.. new[] { category }.Where(c => call.Arg<IEnumerable<Guid>>().Contains(c.Id))]);
@@ -108,8 +111,8 @@ public class MatchesServiceTests
         var toJuana = Assert.Single(sent, n => n.UserId == juanaUser.Id);
         Assert.Equal(
             (NotificationType.MatchCallup, "Te citaron: Sub 14 vs Club Atlético",
-                "Hockey · de local · sábado 03/10 a las 15:00 en Cancha 1. Confirma si vas.", $"/matches/{created.Id}"),
-            (toJuana.Type, toJuana.Title, toJuana.Body, toJuana.Link));
+                "Hockey · de local · sábado 03/10 a las 15:00 en Cancha 1. Confirma si vas.", $"/matches/{created.Id}", true),
+            (toJuana.Type, toJuana.Title, toJuana.Body, toJuana.Link, toJuana.SendEmail));
         Assert.Equal("Citaron a Lucía Gómez: Sub 14 vs Club Atlético", Assert.Single(sent, n => n.UserId == martaUser.Id).Title);
     }
 
@@ -310,6 +313,58 @@ public class MatchesServiceTests
 
         AssertFailure(result, OperationErrorType.Forbidden, "CannotRespondCallup");
         await matches.DidNotReceiveWithAnyArgs().Respond(default, default, default, default, default, Ct);
+    }
+
+    // --- Recordatorios -----------------------------------------------------------------------------
+
+    private MatchRemindersJob RemindersJob() => new(matches, enricher, notifier, clock.Club);
+
+    [Fact]
+    public async Task Reminders_After6pm_RemindTomorrowsMatchesToWhoeverIsNotOut()
+    {
+        // Viernes 02/10 a las 18:30 en el club: se recuerdan los partidos del sábado
+        clock.SetUtcNow(new DateTime(2026, 10, 2, 21, 30, 0, DateTimeKind.Utc));
+        var match = Match(callups: [Called(juana), Called(lucia, CallupResponse.Declined)]);
+        matches.GetDueForReminder(default, default, Ct).ReturnsForAnyArgs([match]);
+
+        Assert.Equal(1, await RemindersJob().RunAsync(Ct));
+
+        await matches.Received(1).GetDueForReminder(
+            Arg.Any<DateTime>(), clock.Club.StartOfDayUtc(new DateOnly(2026, 10, 4)), Arg.Any<CancellationToken>());
+        var reminder = Assert.Single(Published());
+        Assert.Equal(
+            (juanaUser.Id, NotificationType.MatchReminder, "Mañana: Sub 14 vs Club Atlético",
+                "Hockey · de local · sábado 03/10 a las 15:00 en Cancha 1. Falta confirmar la asistencia."),
+            (reminder.UserId, reminder.Type, reminder.Title, reminder.Body));
+        await matches.Received(1).MarkReminded(match.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Reminders_Before6pm_OnlyTodaysMatches()
+    {
+        // Sábado 03/10 a las 09:00 en el club: el partido de hoy que no se recordó (p. ej. programado anoche)
+        clock.SetUtcNow(new DateTime(2026, 10, 3, 12, 0, 0, DateTimeKind.Utc));
+        var match = Match(callups: [Called(lucia, CallupResponse.Confirmed)]);
+        matches.GetDueForReminder(default, default, Ct).ReturnsForAnyArgs([match]);
+
+        await RemindersJob().RunAsync(Ct);
+
+        await matches.Received(1).GetDueForReminder(
+            Arg.Any<DateTime>(), clock.Club.StartOfDayUtc(new DateOnly(2026, 10, 4)), Arg.Any<CancellationToken>());
+        var reminder = Assert.Single(Published());
+        Assert.Equal((martaUser.Id, "Hoy juega Lucía Gómez: Sub 14 vs Club Atlético"), (reminder.UserId, reminder.Title));
+        Assert.DoesNotContain("Falta confirmar", reminder.Body);
+    }
+
+    [Fact]
+    public async Task Reminders_NothingDue_DoesNothing()
+    {
+        matches.GetDueForReminder(default, default, Ct).ReturnsForAnyArgs([]);
+
+        Assert.Equal(0, await RemindersJob().RunAsync(Ct));
+
+        Assert.Empty(Published());
+        await matches.DidNotReceiveWithAnyArgs().MarkReminded(default, Ct);
     }
 
     [Fact]

@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ParqueSur.Schedule.Application.Jobs;
 using ParqueSur.Schedule.Application.Notifications;
 using ParqueSur.Schedule.Application.Services;
 using ParqueSur.Schedule.Contracts.Services;
 using ParqueSur.Schedule.Persistence;
+using ParqueSur.Shared.Infrastructure.Jobs;
 
 namespace ParqueSur.Schedule.Application;
 
@@ -18,7 +20,10 @@ public static class DependencyInjection
         services.AddSchedulePersistence(configuration);
 
         services.AddScoped<ScheduleNotifier>();
+        services.AddScoped<MatchEnricher>();
         services.AddScoped<IMatchesService, MatchesService>();
+        services.AddScoped<ITrainingsService, TrainingsService>();
+        services.AddRecurringJob<MatchRemindersJob>(configuration, MatchRemindersJob.Interval);
         return services;
     }
 }

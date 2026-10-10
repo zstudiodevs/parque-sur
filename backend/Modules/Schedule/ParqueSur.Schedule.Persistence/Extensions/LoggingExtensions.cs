@@ -22,4 +22,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Member {MemberId} responded {Response} to match {MatchId}")]
     internal static partial void LogCallupResponded(this ILogger logger, Guid memberId, CallupResponse response, Guid matchId);
+
+    [LoggerMessage(
+        EventId = 10004,
+        Level = LogLevel.Information,
+        Message = "Training schedule {SlotId} saved for category {CategoryId}")]
+    internal static partial void LogTrainingSlotSaved(this ILogger logger, Guid slotId, Guid categoryId);
+
+    [LoggerMessage(
+        EventId = 10005,
+        Level = LogLevel.Information,
+        Message = "Training schedule {SlotId} deleted")]
+    internal static partial void LogTrainingSlotDeleted(this ILogger logger, Guid slotId);
 }

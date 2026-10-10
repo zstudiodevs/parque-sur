@@ -148,6 +148,36 @@ public class MatchesRepositoryTests(ScheduleDatabaseFixture fixture) : ScheduleT
             Matches(r => r.Respond(match.Id, lucia, CallupResponse.Confirmed, null, lucia, Ct)));
     }
 
+    // --- Recordatorios -----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task GetDueForReminder_ScheduledNotRemindedInRange()
+    {
+        var inRange = await CreateMatch(inDays: 1, called: juana);
+        var reminded = await CreateMatch(inDays: 1, called: juana);
+        var cancelled = await CreateMatch(inDays: 1, called: juana);
+        await CreateMatch(inDays: 5, called: juana);
+        await Matches(r => r.MarkReminded(reminded.Id, Ct));
+        await Matches(r => r.Cancel(cancelled.Id, Ct));
+
+        var due = await Matches(r => r.GetDueForReminder(Fixture.Clock.UtcNow, Fixture.Clock.UtcNow.AddDays(2), Ct));
+
+        Assert.Equal([inRange.Id], due.Select(m => m.Id));
+    }
+
+    [Fact]
+    public async Task MarkReminded_KeepsTheFirstInstant()
+    {
+        var match = await CreateMatch(inDays: 1);
+        await Matches(r => r.MarkReminded(match.Id, Ct));
+        var first = await Db(db => db.Matches.Where(m => m.Id == match.Id).Select(m => m.ReminderSentAt).SingleAsync(Ct));
+
+        await Matches(r => r.MarkReminded(match.Id, Ct));
+
+        Assert.NotNull(first);
+        Assert.Equal(first, await Db(db => db.Matches.Where(m => m.Id == match.Id).Select(m => m.ReminderSentAt).SingleAsync(Ct)));
+    }
+
     [Fact]
     public async Task Change_Unknown_Throws() =>
         await Assert.ThrowsAsync<MatchNotFoundException>(() => Matches(r => r.Cancel(Guid.NewGuid(), Ct)));

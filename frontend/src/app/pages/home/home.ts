@@ -6,13 +6,16 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { CallupAnswer, MatchCard } from '../../components/match/match-card';
 import { MatchesService } from '../../services/matches.service';
+import { TrainingsService } from '../../services/trainings.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
 import { toApiErrorMessage } from '../../utils/api-errors';
+import { formatTrainingDay, shortTime } from '../../utils/training';
 
 /**
- * Inicio: el saludo y el cronograma del socio, con los próximos partidos que entrena o en los que está citado él o
- * alguien de su grupo (se contesta la citación ahí mismo). Se recarga cuando llega un aviso nuevo.
+ * Inicio: el saludo y el cronograma del socio: los próximos partidos que entrena o en los que está citado él o
+ * alguien de su grupo (se contesta la citación ahí mismo) y los entrenamientos de la semana. Se recarga cuando llega
+ * un aviso nuevo.
  */
 @Component({
   selector: 'app-home',
@@ -23,6 +26,7 @@ import { toApiErrorMessage } from '../../utils/api-errors';
 export class Home {
   protected readonly store = inject(AuthStore);
   private readonly matchesService = inject(MatchesService);
+  private readonly trainingsService = inject(TrainingsService);
   private readonly notifications = inject(NotificationsStore);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -37,6 +41,20 @@ export class Home {
   protected readonly errorMessage = computed(() =>
     this.agenda.error() ? toApiErrorMessage(this.agenda.error()) : null,
   );
+  protected readonly trainings = rxResource({
+    // Un aviso nuevo (horario, suspensión) puede cambiar la semana
+    params: () => ({ received: this.notifications.lastReceived()?.id }),
+    stream: () => this.trainingsService.getMine(7),
+  });
+  protected readonly week = computed(() =>
+    this.trainings.hasValue() ? this.trainings.value() : null,
+  );
+  protected readonly trainingsError = computed(() =>
+    this.trainings.error() ? toApiErrorMessage(this.trainings.error()) : null,
+  );
+  protected readonly day = formatTrainingDay;
+  protected readonly time = shortTime;
+
   /** Partido cuya respuesta se está guardando. */
   protected readonly saving = signal<string | null>(null);
 

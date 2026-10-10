@@ -68,6 +68,22 @@ internal class MatchesRepository(ILogger<MatchesRepository> logger, ScheduleDbCo
 		return result;
 	}
 
+	public async Task<IReadOnlyList<MatchDataDto>> GetDueForReminder(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken) =>
+		await ToDtos(
+			Matches().AsNoTracking().Where(m => m.Status == MatchStatus.Scheduled
+				&& m.ReminderSentAt == null
+				&& m.StartsAt > fromUtc
+				&& m.StartsAt < toUtc),
+			cancellationToken);
+
+	public async Task MarkReminded(Guid matchId, CancellationToken cancellationToken)
+	{
+		var match = await dbContext.Matches.SingleOrDefaultAsync(m => m.Id == matchId, cancellationToken)
+			?? throw new MatchNotFoundException(matchId);
+		match.MarkReminded(clock.UtcNow);
+		await dbContext.SaveChangesAsync(cancellationToken);
+	}
+
 	public async Task<MatchDataDto> Respond(
 		Guid matchId, Guid memberId, CallupResponse response, string? note, Guid respondedByUserId, CancellationToken cancellationToken)
 	{

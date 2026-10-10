@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { MatchCard } from '../../../components/match/match-card';
+import { CategoryTrainings } from '../../../components/training/category-trainings';
 import { MatchDialog, MatchDialogData } from '../../../components/match/match-dialog';
 import { CoachesService } from '../../../services/coaches.service';
 import { MatchesService } from '../../../services/matches.service';
@@ -42,6 +43,7 @@ export function matchesPlayer(player: RosterPlayer, query: string): boolean {
   selector: 'app-category-roster',
   imports: [
     MatButtonModule,
+    CategoryTrainings,
     MatchCard,
     MatFormFieldModule,
     MatIconModule,

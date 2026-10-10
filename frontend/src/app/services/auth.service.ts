@@ -16,8 +16,10 @@ import { AuthStore } from '../stores/auth.store';
 import {
   AuthTokens,
   ChangePasswordRequest,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
 } from '../types/auth.type';
 import { User } from '../types/user.type';
 
@@ -84,6 +86,16 @@ export class AuthService {
     return this.http
       .post<void>(`${this.baseUrl}/change-password`, request)
       .pipe(switchMap(() => this.login({ email, password: request.newPassword })));
+  }
+
+  /** Pide el email con el enlace para elegir una contraseña nueva (la API responde igual exista o no la cuenta). */
+  forgotPassword(request: ForgotPasswordRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/forgot-password`, request);
+  }
+
+  /** Elige la contraseña nueva con el token del enlace. No inicia sesión (la API cierra todas las sesiones). */
+  resetPassword(request: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/reset-password`, request);
   }
 
   /**

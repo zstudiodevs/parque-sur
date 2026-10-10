@@ -2,7 +2,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Infrastructure;
 using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Users.Application.Authentication;
 using ParqueSur.Users.Application.Services;
@@ -10,6 +12,7 @@ using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Exceptions;
+using ParqueSur.Testing;
 using ParqueSur.Users.Persistence.Exceptions;
 using static ParqueSur.Users.Application.Tests.JwtTokenGeneratorTests;
 
@@ -19,11 +22,15 @@ public class AuthServiceTests
 {
     private readonly IUsersRepository usersRepository = Substitute.For<IUsersRepository>();
     private readonly IAuthRepository authRepository = Substitute.For<IAuthRepository>();
+    private readonly IEmailSender emailSender = Substitute.For<IEmailSender>();
+    private readonly TestClock clock = new();
     private readonly AuthService service;
 
     public AuthServiceTests()
     {
-        service = new AuthService(NullLogger<AuthService>.Instance, usersRepository, authRepository, Generator());
+        service = new AuthService(
+            NullLogger<AuthService>.Instance, usersRepository, authRepository, Generator(), emailSender,
+            new AppUrls("https://club.test"), clock.Club);
     }
 
     private static readonly CreateUserRequest NewUser =
@@ -216,5 +223,141 @@ public class AuthServiceTests
         usersRepository.GetUserById(User.Id, Arg.Any<CancellationToken>()).ThrowsAsync(exception);
 
         AssertFailure(await service.GetCurrentUserAsync(User.Id, CancellationToken.None), exception);
+    }
+
+    // --- Recuperar la contraseña -----------------------------------------------------------------
+
+    /// <summary>El token del enlace del email que se encoló.</summary>
+    private string SentToken()
+    {
+        var message = (EmailMessage)Assert.Single(emailSender.ReceivedCalls()).GetArguments()[0]!;
+        var match = System.Text.RegularExpressions.Regex.Match(message.TextBody, @"https://club\.test/reset-password\?token=([A-Za-z0-9_-]+)");
+        Assert.True(match.Success, message.TextBody);
+        return match.Groups[1].Value;
+    }
+
+    [Fact]
+    public async Task ForgotPassword_SavesTheHashAndEmailsTheLinkWithTheToken()
+    {
+        string? savedHash = null;
+        authRepository.CreatePasswordReset("juana@parquesur.test", Arg.Do<string>(h => savedHash = h), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns(User);
+
+        var result = await service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        var token = SentToken();
+        // En la BD solo el hash (el mismo SHA-256 que los refresh tokens)
+        Assert.Equal(JwtTokenGenerator.HashRefreshToken(token), savedHash);
+        Assert.Equal(43, token.Length);
+        await emailSender.Received(1).SendAsync(
+            Arg.Is<EmailMessage>(m => m.To == User.Email && m.Subject == "Elige una contraseña nueva" && m.TextBody.StartsWith($"Hola, {User.FirstName}:")),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ForgotPassword_LinkExpiresInOneHour()
+    {
+        await service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None);
+
+        var expiresAt = (DateTime)Assert.Single(authRepository.ReceivedCalls()).GetArguments()[2]!;
+        Assert.InRange(expiresAt - TestClock.Start.UtcDateTime, TimeSpan.FromHours(1), TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task ForgotPassword_EachRequestHasAnotherToken()
+    {
+        var hashes = new List<string>();
+        authRepository.CreatePasswordReset(Arg.Any<string>(), Arg.Do<string>(hashes.Add), Arg.Any<DateTime>(), Arg.Any<CancellationToken>())
+            .Returns((UserDto?)null);
+
+        await service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None);
+        await service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None);
+
+        Assert.Equal(2, hashes.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ForgotPassword_UnknownEmailOrThrottled_SucceedsWithoutEmail()
+    {
+        authRepository.CreatePasswordReset(default!, default!, default, default).ReturnsForAnyArgs((UserDto?)null);
+
+        var result = await service.ForgotPasswordAsync(new ForgotPasswordRequest("nadie@parquesur.test"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        await emailSender.DidNotReceiveWithAnyArgs().SendAsync(default!, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ForgotPassword_RepositoryFails_StillSucceeds()
+    {
+        authRepository.CreatePasswordReset(default!, default!, default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("Sin conexión"));
+
+        var result = await service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task ForgotPassword_Cancelled_Propagates()
+    {
+        authRepository.CreatePasswordReset(default!, default!, default, default).ThrowsAsyncForAnyArgs(new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            service.ForgotPasswordAsync(new ForgotPasswordRequest("juana@parquesur.test"), CancellationToken.None));
+    }
+
+    [Fact]
+    public void PasswordResetEmail_HasTheLinkAndTheWarning()
+    {
+        var message = AuthService.PasswordResetEmail(User, "https://club.test/reset-password?token=abc");
+
+        Assert.Equal(User.Email, message.To);
+        Assert.Contains("https://club.test/reset-password?token=abc", message.TextBody);
+        Assert.Contains("vale por una hora", message.TextBody);
+        Assert.Contains("Si no lo pediste tú", message.TextBody);
+        Assert.Contains("href=\"https://club.test/reset-password?token=abc\"", message.HtmlBody);
+    }
+
+    [Fact]
+    public async Task ResetPassword_ChangesWithTheHashAndThenRevokesAllTokens()
+    {
+        authRepository.ResetPassword(JwtTokenGenerator.HashRefreshToken("token"), "Nueva456?", Arg.Any<CancellationToken>()).Returns(User.Id);
+
+        var result = await service.ResetPasswordAsync(new ResetPasswordRequest("token", "Nueva456?"), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Received.InOrder(() =>
+        {
+            authRepository.ResetPassword(JwtTokenGenerator.HashRefreshToken("token"), "Nueva456?", Arg.Any<CancellationToken>());
+            authRepository.RevokeAllRefreshTokens(User.Id, Arg.Any<CancellationToken>());
+        });
+    }
+
+    public static TheoryData<Exception> ResetErrors => new()
+    {
+        new InvalidPasswordResetTokenException(),
+        new PasswordChangeFailedException(["Passwords must be at least 8 characters."]),
+    };
+
+    [Theory]
+    [MemberData(nameof(ResetErrors))]
+    public async Task ResetPassword_Failed_ReturnsFailureWithoutRevoking(Exception exception)
+    {
+        authRepository.ResetPassword(default!, default!, default).ThrowsAsyncForAnyArgs(exception);
+
+        var result = await service.ResetPasswordAsync(new ResetPasswordRequest("token", "x"), CancellationToken.None);
+
+        AssertFailure(result, exception);
+        await authRepository.DidNotReceiveWithAnyArgs().RevokeAllRefreshTokens(default, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ResetPassword_UnexpectedError_Propagates()
+    {
+        authRepository.ResetPassword(default!, default!, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("Sin conexión"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ResetPasswordAsync(new ResetPasswordRequest("token", "Nueva456?"), CancellationToken.None));
     }
 }

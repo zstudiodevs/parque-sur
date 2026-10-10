@@ -50,6 +50,19 @@ internal class MembersDirectory(MembersDbContext dbContext, ClubClock clock) : I
 			.ToListAsync(cancellationToken);
 	}
 
+	public async Task<IReadOnlyList<MemberCategoryDto>> GetActiveCategories(IEnumerable<Guid> memberIds, CancellationToken cancellationToken)
+	{
+		var ids = memberIds.Distinct().ToArray();
+		if (ids.Length == 0)
+			return [];
+
+		return await dbContext.Enrollments
+			.AsNoTracking()
+			.Where(e => ids.Contains(e.MemberId) && e.Status == EnrollmentStatus.Active)
+			.Select(e => new MemberCategoryDto(e.MemberId, e.CategoryId))
+			.ToListAsync(cancellationToken);
+	}
+
 	public async Task<IReadOnlyList<MemberInfoDto>> GetMembers(IEnumerable<Guid> memberIds, CancellationToken cancellationToken)
 	{
 		var ids = memberIds.Distinct().ToArray();

@@ -42,6 +42,9 @@ internal class MatchEntityTypeConfiguration : IEntityTypeConfiguration<Match>
         builder.Property(m => m.CancelledAt)
             .IsRequired(false)
             .HasConversion(UtcConverters.Optional);
+        builder.Property(m => m.ReminderSentAt)
+            .IsRequired(false)
+            .HasConversion(UtcConverters.Optional);
         builder.Property(m => m.CreatedByUserId)
             .IsRequired();
         builder.Property(m => m.CreatedAt)

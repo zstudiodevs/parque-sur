@@ -4,6 +4,7 @@ using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Schedule.Application.Extensions;
 using ParqueSur.Schedule.Contracts.Dtos;
+using ParqueSur.Schedule.Contracts.Enums;
 using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Schedule.Application.Notifications;
@@ -15,6 +16,16 @@ namespace ParqueSur.Schedule.Application.Notifications;
 /// </summary>
 internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationPublisher publisher, ClubClock clock)
 {
+    /// <summary>Lo que además se manda por email: citaciones, cambios, suspensiones y el recordatorio.</summary>
+    public static readonly IReadOnlySet<NotificationType> EmailTypes = new HashSet<NotificationType>
+    {
+        NotificationType.MatchCallup,
+        NotificationType.MatchChanged,
+        NotificationType.MatchCancelled,
+        NotificationType.MatchReminder,
+        NotificationType.TrainingCancelled,
+    };
+
     private static readonly string[] Days = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
     public Task CalledAsync(MatchDto match, IEnumerable<Guid> memberIds, IReadOnlyDictionary<Guid, MemberInfoDto> members, Guid actorUserId) =>
@@ -36,6 +47,63 @@ internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationP
         NotifyAsync(nameof(CancelledAsync), () => match.Callups.Select(c => ForCallup(match, c.MemberId, members, NotificationType.MatchCancelled,
             (_, _) => $"Se suspendió el partido: {Versus(match)}",
             $"{match.SportName} · era el {When(match.StartsAt)}.")), actorUserId);
+
+    /// <summary>
+    /// Recordatorio a los citados que no dijeron que no van (a los que no contestaron, se les pide que confirmen).
+    /// <paramref name="isToday"/>: el partido es hoy (si no, mañana).
+    /// </summary>
+    public Task RemindAsync(MatchDto match, IReadOnlyDictionary<Guid, MemberInfoDto> members, bool isToday) =>
+        NotifyAsync(nameof(RemindAsync), () => match.Callups
+            .Where(c => c.Response != CallupResponse.Declined)
+            .Select(c => ForCallup(match, c.MemberId, members, NotificationType.MatchReminder,
+                (self, name) => self
+                    ? $"{(isToday ? "Hoy" : "Mañana")}: {Versus(match)}"
+                    : $"{(isToday ? "Hoy" : "Mañana")} juega {name}: {Versus(match)}",
+                $"{match.SportName} · {Place(match)} · {When(match.StartsAt)}{Meet(match)}{Location(match)}." +
+                (c.Response == CallupResponse.Pending ? " Falta confirmar la asistencia." : string.Empty))),
+            actorUserId: Guid.Empty);
+
+    // --- Entrenamientos (a los jugadores activos de la categoría, o a sus titulares; enlace al inicio) ------------
+
+    public Task TrainingScheduledAsync(TrainingSlotDto slot, IEnumerable<MemberInfoDto> players, bool isNew, Guid actorUserId) =>
+        ToPlayersAsync(nameof(TrainingScheduledAsync), players, NotificationType.TrainingScheduled,
+            isNew ? $"Nuevo horario de entrenamiento: {slot.CategoryName}" : $"Cambió el horario de entrenamiento: {slot.CategoryName}",
+            $"{slot.SportName} · los {Days[(int)slot.DayOfWeek]} {Hours(slot)}{Location(slot.Location)}.", actorUserId);
+
+    public Task TrainingRemovedAsync(TrainingSlotDto slot, IEnumerable<MemberInfoDto> players, Guid actorUserId) =>
+        ToPlayersAsync(nameof(TrainingRemovedAsync), players, NotificationType.TrainingScheduled,
+            $"Se quitó un horario de entrenamiento: {slot.CategoryName}",
+            $"{slot.SportName} · ya no se entrena los {Days[(int)slot.DayOfWeek]} {Hours(slot)}.", actorUserId);
+
+    public Task TrainingCancelledAsync(TrainingSlotDto slot, DateOnly date, string? reason, IEnumerable<MemberInfoDto> players, Guid actorUserId) =>
+        ToPlayersAsync(nameof(TrainingCancelledAsync), players, NotificationType.TrainingCancelled,
+            $"Se suspende el entrenamiento: {slot.CategoryName}",
+            $"{slot.SportName} · {Day(date)} {Hours(slot)}.{(string.IsNullOrWhiteSpace(reason) ? string.Empty : $" Motivo: {reason.Trim()}")}",
+            actorUserId);
+
+    public Task TrainingRestoredAsync(TrainingSlotDto slot, DateOnly date, IEnumerable<MemberInfoDto> players, Guid actorUserId) =>
+        ToPlayersAsync(nameof(TrainingRestoredAsync), players, NotificationType.TrainingRestored,
+            $"Se vuelve a entrenar: {slot.CategoryName}",
+            $"{slot.SportName} · {Day(date)} {Hours(slot)}, como siempre.", actorUserId);
+
+    /// <summary>Un aviso por destinatario (un titular con dos hijos en la categoría recibe uno).</summary>
+    private Task ToPlayersAsync(
+        string operation, IEnumerable<MemberInfoDto> players, NotificationType type, string title, string body, Guid actorUserId) =>
+        NotifyAsync(operation, () => players
+            .Select(p => p.UserId ?? p.HolderUserId)
+            .OfType<Guid>()
+            .Select(userId => new NewNotification(
+                userId, type, Trim(title, NotificationLimits.TitleMaxLength), Trim(body, NotificationLimits.BodyMaxLength), "/",
+                EmailTypes.Contains(type))),
+            actorUserId);
+
+    /// <summary>"de 18:00 a 19:30".</summary>
+    private static string Hours(TrainingSlotDto slot) => $"de {slot.StartTime:HH\\:mm} a {slot.EndTime:HH\\:mm}";
+
+    /// <summary>"martes 06/10".</summary>
+    private static string Day(DateOnly date) => $"{Days[(int)date.DayOfWeek]} {date:dd/MM}";
+
+    private static string Location(string? location) => location is null ? string.Empty : $" en {location}";
 
     /// <summary>"sábado 04/10 a las 15:00", en la hora del club.</summary>
     public string When(DateTime utc)
@@ -81,7 +149,8 @@ internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationP
             type,
             Trim(title(member.UserId is not null, name), NotificationLimits.TitleMaxLength),
             Trim(body, NotificationLimits.BodyMaxLength),
-            $"/matches/{match.Id}");
+            $"/matches/{match.Id}",
+            EmailTypes.Contains(type));
     }
 
     private static string Versus(MatchDto match) => $"{match.CategoryName} vs {match.Opponent}";
@@ -91,7 +160,7 @@ internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationP
     private string Meet(MatchDto match) =>
         match.MeetAt is { } meetAt ? $", presentación a las {clock.ToClubTime(meetAt):HH:mm}" : string.Empty;
 
-    private static string Location(MatchDto match) => match.Location is { } location ? $" en {location}" : string.Empty;
+    private static string Location(MatchDto match) => Location(match.Location);
 
     private static string Trim(string text, int maxLength) =>
         text.Length <= maxLength ? text : string.Concat(text.AsSpan(0, maxLength - 1), "…");

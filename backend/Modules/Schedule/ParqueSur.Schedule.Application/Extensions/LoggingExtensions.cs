@@ -7,7 +7,7 @@ internal static partial class LoggingExtensions
     [LoggerMessage(
         EventId = 11001,
         Level = LogLevel.Warning,
-        Message = "Matches operation {Operation} failed for {Target}")]
+        Message = "Schedule operation {Operation} failed for {Target}")]
     internal static partial void LogMatchesOperationFailed(this ILogger logger, string operation, Guid? target, Exception exception);
 
     [LoggerMessage(

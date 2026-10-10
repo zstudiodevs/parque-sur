@@ -49,6 +49,14 @@
     <mat-error>{{ loginForm.password().errors()[0]?.message }}</mat-error>
   </mat-form-field>
 
+  <a
+    class="forgot reveal"
+    style="--i: 4"
+    routerLink="/forgot-password"
+    [queryParams]="model().email ? { email: model().email } : {}"
+    >¿Olvidaste tu contraseña?</a
+  >
+
   <div class="actions reveal" style="--i: 4">
     <button mat-flat-button class="submit" type="submit" [disabled]="submitting()">
       @if (submitting()) {

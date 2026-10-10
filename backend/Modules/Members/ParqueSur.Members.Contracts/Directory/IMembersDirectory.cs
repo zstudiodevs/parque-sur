@@ -24,9 +24,15 @@ public interface IMembersDirectory
     /// </summary>
     Task<IReadOnlyList<Guid>> GetManagedMemberIds(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Inscripciones activas de esos miembros: en qué categoría juega cada uno.</summary>
+    Task<IReadOnlyList<MemberCategoryDto>> GetActiveCategories(IEnumerable<Guid> memberIds, CancellationToken cancellationToken);
+
     /// <summary>Miembros por Id (cualquier estado), con su cuenta y el titular de su afiliación.</summary>
     Task<IReadOnlyList<MemberInfoDto>> GetMembers(IEnumerable<Guid> memberIds, CancellationToken cancellationToken);
 }
+
+/// <summary>Un miembro juega (inscripción activa) en una categoría.</summary>
+public record MemberCategoryDto(Guid MemberId, Guid CategoryId);
 
 /// <summary>
 /// Un miembro: con cuenta (<paramref name="UserId"/>; nombre en Users) o menor sin cuenta (nombre y datos propios).

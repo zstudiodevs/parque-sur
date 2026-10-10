@@ -149,6 +149,27 @@ public class NotificationsRepositoryTests(NotificationsDatabaseFixture fixture) 
     }
 
     [Fact]
+    public async Task DeleteOld_ReadBeforeTheFirstThreshold_AnyBeforeTheSecond()
+    {
+        var saved = await Add(userId, "Vieja leída", "Vieja sin leer", "Muy vieja sin leer", "Nueva leída");
+        await Notifications(r => r.MarkRead(userId, saved[0].Id, Ct));
+        await Notifications(r => r.MarkRead(userId, saved[3].Id, Ct));
+        var now = Fixture.Clock.UtcNow;
+        await Age(saved[0].Id, now.AddDays(-100));
+        await Age(saved[1].Id, now.AddDays(-100));
+        await Age(saved[2].Id, now.AddDays(-400));
+
+        Assert.Equal(2, await Notifications(r => r.DeleteOld(now.AddDays(-90), now.AddDays(-365), Ct)));
+
+        var left = await Notifications(r => r.GetPage(userId, false, 1, 20, Ct));
+        Assert.Equal(new[] { "Nueva leída", "Vieja sin leer" }.Order(), left.Items.Select(n => n.Title).Order());
+    }
+
+    private Task<int> Age(Guid notificationId, DateTime createdAt) =>
+        Db(db => db.Notifications.Where(n => n.Id == notificationId)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.CreatedAt, createdAt), Ct));
+
+    [Fact]
     public async Task MarkAllRead_NothingUnread_ReturnsZero() =>
         Assert.Equal(0, await Notifications(r => r.MarkAllRead(userId, Ct)));
 }

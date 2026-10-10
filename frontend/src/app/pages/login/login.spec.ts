@@ -153,4 +153,14 @@ describe('Login', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/');
     expect(el.textContent).not.toContain('incorrectos');
   });
+
+  it('links to password recovery carrying the email already typed', async () => {
+    const link = () => el.querySelector<HTMLAnchorElement>('a.forgot')!;
+    expect(link().getAttribute('href')).toBe('/forgot-password');
+
+    setInput('input[type=email]', 'juana@parquesur.test');
+    await fixture.whenStable();
+
+    expect(link().getAttribute('href')).toBe('/forgot-password?email=juana@parquesur.test');
+  });
 });

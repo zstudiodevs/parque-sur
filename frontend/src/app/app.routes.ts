@@ -126,6 +126,18 @@ export const routes: Routes = [
         title: 'Crear cuenta · Parque Sur',
         loadComponent: () => import('./pages/register/register').then((m) => m.Register),
       },
+      {
+        path: 'forgot-password',
+        title: 'Recuperar contraseña · Parque Sur',
+        loadComponent: () =>
+          import('./pages/forgot-password/forgot-password').then((m) => m.ForgotPassword),
+      },
+      {
+        path: 'reset-password',
+        title: 'Contraseña nueva · Parque Sur',
+        loadComponent: () =>
+          import('./pages/reset-password/reset-password').then((m) => m.ResetPassword),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

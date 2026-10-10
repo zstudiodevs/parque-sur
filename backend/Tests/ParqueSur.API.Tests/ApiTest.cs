@@ -34,7 +34,11 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
     /// <summary>Cancelación del test (xUnit la dispara si se corta la ejecución).</summary>
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    public virtual async ValueTask InitializeAsync() => await Fixture.ResetAsync();
+    public virtual async ValueTask InitializeAsync()
+    {
+        await Fixture.ResetAsync();
+        Fixture.Emails.Clear();
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 

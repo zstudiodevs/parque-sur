@@ -118,4 +118,25 @@ describe('AuthService', () => {
     httpMock.expectOne(`${api}/me`).error(new ProgressEvent('error'), { status: 0 });
     expect(store.isAuthenticated()).toBe(true);
   });
+
+  it('forgotPassword posts the email without touching the session', () => {
+    let completed = false;
+    service.forgotPassword({ email: 'test@example.com' }).subscribe(() => (completed = true));
+
+    const req = httpMock.expectOne(`${api}/forgot-password`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ email: 'test@example.com' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(completed).toBe(true);
+    expect(store.isAuthenticated()).toBe(false);
+  });
+
+  it('resetPassword posts the token and the new password without logging in', () => {
+    service.resetPassword({ token: 'abc', newPassword: 'Nueva456?' }).subscribe();
+
+    const req = httpMock.expectOne(`${api}/reset-password`);
+    expect(req.request.body).toEqual({ token: 'abc', newPassword: 'Nueva456?' });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    expect(store.isAuthenticated()).toBe(false);
+  });
 });

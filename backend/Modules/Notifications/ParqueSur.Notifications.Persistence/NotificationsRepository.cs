@@ -87,4 +87,15 @@ internal class NotificationsRepository(
             logger.LogNotificationsMarkedRead(count, userId);
         return count;
     }
+
+    public async Task<int> DeleteOld(DateTime readBefore, DateTime anyBefore, CancellationToken cancellationToken)
+    {
+        var count = await dbContext.Notifications
+            .Where(n => (n.ReadAt != null && n.CreatedAt < readBefore) || n.CreatedAt < anyBefore)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        if (count > 0)
+            logger.LogNotificationsDeleted(count);
+        return count;
+    }
 }

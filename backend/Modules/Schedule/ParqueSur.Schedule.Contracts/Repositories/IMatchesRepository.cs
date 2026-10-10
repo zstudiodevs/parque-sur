@@ -29,6 +29,12 @@ public interface IMatchesRepository
 
     Task<MatchDataDto> Cancel(Guid matchId, CancellationToken cancellationToken);
 
+    /// <summary>Partidos programados, sin recordatorio, que empiezan entre <paramref name="fromUtc"/> y <paramref name="toUtc"/>.</summary>
+    Task<IReadOnlyList<MatchDataDto>> GetDueForReminder(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken);
+
+    /// <summary>Registra que ya se mandó el recordatorio del partido.</summary>
+    Task MarkReminded(Guid matchId, CancellationToken cancellationToken);
+
     Task<MatchDataDto> Respond(
         Guid matchId, Guid memberId, CallupResponse response, string? note, Guid respondedByUserId, CancellationToken cancellationToken);
 }

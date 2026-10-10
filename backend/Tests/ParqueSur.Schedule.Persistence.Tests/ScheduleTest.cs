@@ -18,6 +18,8 @@ public abstract class ScheduleTest(ScheduleDatabaseFixture fixture) : IAsyncLife
 
     protected Task<T> Matches<T>(Func<IMatchesRepository, Task<T>> action) => Fixture.Run(action);
 
+    protected Task Matches(Func<IMatchesRepository, Task> action) => Fixture.Run(action);
+
     private protected async Task<T> Db<T>(Func<ScheduleDbContext, Task<T>> action)
     {
         await using var scope = Fixture.CreateScope();

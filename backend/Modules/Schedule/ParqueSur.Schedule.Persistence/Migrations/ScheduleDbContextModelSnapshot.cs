@@ -59,6 +59,9 @@ namespace ParqueSur.Schedule.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("SportId")
                         .HasColumnType("uniqueidentifier");
 
@@ -121,6 +124,77 @@ namespace ParqueSur.Schedule.Persistence.Migrations
                     b.ToTable("MatchCallups", "Schedule");
                 });
 
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingCancellation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CancelledByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("SlotId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SlotId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("TrainingCancellations", "Schedule");
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DayOfWeek")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("TrainingSlots", "Schedule");
+                });
+
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.MatchCallup", b =>
                 {
                     b.HasOne("ParqueSur.Schedule.Domain.Entities.Match", null)
@@ -130,9 +204,23 @@ namespace ParqueSur.Schedule.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingCancellation", b =>
+                {
+                    b.HasOne("ParqueSur.Schedule.Domain.Entities.TrainingSlot", null)
+                        .WithMany("Cancellations")
+                        .HasForeignKey("SlotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.Match", b =>
                 {
                     b.Navigation("Callups");
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingSlot", b =>
+                {
+                    b.Navigation("Cancellations");
                 });
 #pragma warning restore 612, 618
         }

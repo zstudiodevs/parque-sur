@@ -24,4 +24,8 @@ public enum NotificationType
     MatchCallupRemoved = 19,
     MatchChanged = 20,
     MatchCancelled = 21,
+    MatchReminder = 22,
+    TrainingScheduled = 23,
+    TrainingCancelled = 24,
+    TrainingRestored = 25,
 }

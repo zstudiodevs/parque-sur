@@ -8,6 +8,8 @@ internal class ScheduleDbContext(DbContextOptions<ScheduleDbContext> options) : 
 {
     public DbSet<Match> Matches => Set<Match>();
     public DbSet<MatchCallup> Callups => Set<MatchCallup>();
+    public DbSet<TrainingSlot> TrainingSlots => Set<TrainingSlot>();
+    public DbSet<TrainingCancellation> TrainingCancellations => Set<TrainingCancellation>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -16,5 +18,7 @@ internal class ScheduleDbContext(DbContextOptions<ScheduleDbContext> options) : 
 
         builder.ApplyConfiguration(new MatchEntityTypeConfiguration());
         builder.ApplyConfiguration(new MatchCallupEntityTypeConfiguration());
+        builder.ApplyConfiguration(new TrainingSlotEntityTypeConfiguration());
+        builder.ApplyConfiguration(new TrainingCancellationEntityTypeConfiguration());
     }
 }

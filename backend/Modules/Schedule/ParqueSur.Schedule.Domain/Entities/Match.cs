@@ -22,6 +22,8 @@ internal class Match
     public string? Notes { get; private set; }
     public MatchStatus Status { get; private set; } = MatchStatus.Scheduled;
     public DateTime? CancelledAt { get; private set; }
+    /// <summary>Cuándo se mandó el recordatorio a los citados (una sola vez por partido).</summary>
+    public DateTime? ReminderSentAt { get; private set; }
     public Guid CreatedByUserId { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
@@ -81,6 +83,9 @@ internal class Match
         Status = MatchStatus.Cancelled;
         CancelledAt = now;
     }
+
+    /// <summary>Registra que se mandó el recordatorio (idempotente: conserva el primero).</summary>
+    internal void MarkReminded(DateTime now) => ReminderSentAt ??= now;
 
     internal void Respond(Guid memberId, CallupResponse response, string? note, Guid respondedByUserId, DateTime now)
     {

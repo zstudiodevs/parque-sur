@@ -17,6 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ParqueSur.Users.Persistence\ParqueSur.Users.Persistence.csproj" />
     <ProjectReference Include="..\ParqueSur.Users.Contracts\ParqueSur.Users.Contracts.csproj" />
+    <!-- IEmailSender y EmailTemplates: email para recuperar la contraseña -->
+    <ProjectReference Include="..\..\Notifications\ParqueSur.Notifications.Contracts\ParqueSur.Notifications.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -48,12 +48,12 @@ public class MembersNotificationsTests : MembersServiceTest
         Assert.Equal(2, Published().Count);
         var toHolder = PublishedTo(holder.Id);
         Assert.Equal(
-            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada", "Ya eres socio de Parque Sur con el plan Grupo familiar.", "/membership"),
-            (toHolder.Type, toHolder.Title, toHolder.Body, toHolder.Link));
+            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada", "Ya eres socio de Parque Sur con el plan Grupo familiar.", "/membership", true),
+            (toHolder.Type, toHolder.Title, toHolder.Body, toHolder.Link, toHolder.SendEmail));
         var toPartner = PublishedTo(partner.Id);
         Assert.Equal(
-            (NotificationType.MemberApproved, "Se aprobó la afiliación de Juana Pérez y ya formas parte del grupo."),
-            (toPartner.Type, toPartner.Body));
+            (NotificationType.MemberApproved, "Se aprobó la afiliación de Juana Pérez y ya formas parte del grupo.", false),
+            (toPartner.Type, toPartner.Body, toPartner.SendEmail));
     }
 
     [Fact]
@@ -214,8 +214,8 @@ public class MembersNotificationsTests : MembersServiceTest
 
         var notification = Assert.Single(Published());
         Assert.Equal(
-            (partner.Id, NotificationType.EnrollmentApproved, "Inscripción a Hockey aprobada", "Tu inscripción en Hockey, categoría Primera, fue aprobada."),
-            (notification.UserId, notification.Type, notification.Title, notification.Body));
+            (partner.Id, NotificationType.EnrollmentApproved, "Inscripción a Hockey aprobada", "Tu inscripción en Hockey, categoría Primera, fue aprobada.", false),
+            (notification.UserId, notification.Type, notification.Title, notification.Body, notification.SendEmail));
     }
 
     [Fact]

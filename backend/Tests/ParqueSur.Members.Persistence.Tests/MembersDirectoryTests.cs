@@ -55,6 +55,28 @@ public class MembersDirectoryTests(MembersDatabaseFixture fixture) : MembersTest
     }
 
     [Fact]
+    public async Task GetActiveCategories_OnlyActiveEnrollmentsOfThoseMembers()
+    {
+        var plan = await CreatePlan();
+        var membership = await CreateApproved(plan.Id);
+        var holderId = membership.Members[0].Id;
+        var minorId = Minor(await AddMinor(membership.Id, "Lucía"), "Lucía").Id;
+        var hockey = Category();
+        var football = Category();
+        await Enroll(membership.Id, holderId, hockey);
+        await Enroll(membership.Id, minorId, football);
+        await Enroll(membership.Id, minorId, Category(), byAdmin: false);
+
+        var categories = await Directory(d => d.GetActiveCategories([holderId, minorId], CancellationToken.None));
+        var onlyHolder = await Directory(d => d.GetActiveCategories([holderId], CancellationToken.None));
+
+        Assert.Equal(2, categories.Count);
+        Assert.Contains(new MemberCategoryDto(minorId, football.CategoryId), categories);
+        Assert.Equal([new MemberCategoryDto(holderId, hockey.CategoryId)], onlyHolder);
+        Assert.Empty(await Directory(d => d.GetActiveCategories([], CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task GetManagedMemberIds_HolderManagesTheGroup_OthersOnlyThemselves()
     {
         var plan = await CreatePlan();

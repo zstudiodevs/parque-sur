@@ -37,6 +37,13 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "PUT", $"/api/Matches/{Id}/callups" },
         { "POST", $"/api/Matches/{Id}/cancel" },
         { "POST", $"/api/Matches/{Id}/callups/{Id}/response" },
+        { "GET", "/api/Trainings/me" },
+        { "GET", $"/api/Trainings?categoryId={Id}" },
+        { "POST", "/api/Trainings" },
+        { "PUT", $"/api/Trainings/{Id}" },
+        { "DELETE", $"/api/Trainings/{Id}" },
+        { "POST", $"/api/Trainings/{Id}/cancellations" },
+        { "DELETE", $"/api/Trainings/{Id}/cancellations/2026-10-06" },
         // El hub de tiempo real también exige sesión
         { "POST", "/api/hubs/notifications/negotiate?negotiateVersion=1" },
     };
@@ -126,6 +133,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
     [InlineData("/api/Notifications")]
     [InlineData("/api/Notifications/unread-count")]
     [InlineData("/api/Matches/me")]
+    [InlineData("/api/Trainings/me")]
     public async Task MemberEndpoint_WithSession_ReturnsOk(string url)
     {
         var user = await SignIn("juana@parquesur.test");

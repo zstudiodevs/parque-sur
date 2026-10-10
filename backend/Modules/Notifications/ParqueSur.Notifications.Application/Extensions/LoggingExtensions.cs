@@ -21,4 +21,28 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Notification {NotificationId} could not be pushed to user {UserId}")]
     internal static partial void LogNotificationNotPushed(this ILogger logger, Guid notificationId, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 9004,
+        Level = LogLevel.Information,
+        Message = "Email sent: {Subject}")]
+    internal static partial void LogEmailSent(this ILogger logger, string subject);
+
+    [LoggerMessage(
+        EventId = 9005,
+        Level = LogLevel.Error,
+        Message = "Email could not be sent after {Attempts} attempts: {Subject}")]
+    internal static partial void LogEmailFailed(this ILogger logger, string subject, int attempts, Exception exception);
+
+    [LoggerMessage(
+        EventId = 9006,
+        Level = LogLevel.Warning,
+        Message = "Email not sent (no SMTP server or pickup directory configured): {Subject}")]
+    internal static partial void LogEmailNotConfigured(this ILogger logger, string subject);
+
+    [LoggerMessage(
+        EventId = 9007,
+        Level = LogLevel.Error,
+        Message = "Emails for {Count} notifications could not be queued")]
+    internal static partial void LogNotificationEmailsFailed(this ILogger logger, int count, Exception exception);
 }
