@@ -98,51 +98,51 @@ Completar al terminar cada documento.
 
 | Documento | Casos | OK | Falla | Bloqueado | No ejecutable | Ejecutado por / fecha |
 |---|---|---|---|---|---|---|
-| 01 registro | | | | | | |
-| 01 login | | | | | | |
-| 01 sesión | | | | | | |
-| 01 recuperar contraseña | | | | | | |
-| 02 editar perfil | | | | | | |
-| 02 cambiar contraseña | | | | | | |
-| 03 navegación responsive | | | | | | |
-| 03 tema y accesibilidad | | | | | | |
-| 04 deportes | | | | | | |
-| 04 categorías | | | | | | |
-| 04 aranceles | | | | | | |
-| 05 planes | | | | | | |
-| 05 cuotas de planes | | | | | | |
-| 06 solicitar afiliación | | | | | | |
-| 06 grupo familiar | | | | | | |
-| 06 inscripciones del socio | | | | | | |
-| 06 cuota mensual | | | | | | |
-| 07 listado y filtros | | | | | | |
-| 07 aprobar y rechazar | | | | | | |
-| 07 ciclo de vida | | | | | | |
-| 07 alta en ventanilla | | | | | | |
-| 07 miembros por Admin | | | | | | |
-| 07 inscripciones por Admin | | | | | | |
-| 08 para revisar | | | | | | |
-| 08 club y composición | | | | | | |
-| 08 ingresos estimados | | | | | | |
-| 08 deportes | | | | | | |
-| 08 evolución | | | | | | |
-| 08 avisos | | | | | | |
-| 09 asignar entrenador | | | | | | |
-| 09 mis categorías | | | | | | |
-| 09 plantel | | | | | | |
-| 10 crear partido | | | | | | |
-| 10 citación y respuestas | | | | | | |
-| 10 editar y suspender | | | | | | |
-| 10 agenda en inicio | | | | | | |
-| 10 permisos | | | | | | |
-| 10 recordatorio | | | | | | |
-| 11 horarios | | | | | | |
-| 11 suspensiones | | | | | | |
-| 11 entrenamientos de la semana | | | | | | |
-| 12 centro de notificaciones | | | | | | |
-| 12 tiempo real | | | | | | |
-| 12 avisos por evento | | | | | | |
-| 13 control de acceso | | | | | | |
-| 13 validaciones y errores | | | | | | |
-| 13 múltiples sesiones | | | | | | |
-| **Total** | | | | | | |
+| 01 registro | 20 | 19 | 1 | 0 | 0 | Claude / 10/10/2026 |
+| 01 login | 13 | 12 | 0 | 1 | 0 | Claude / 10-11/10/2026 |
+| 01 sesión | 14 | 10 | 3 | 0 | 1 | Claude / 10/10/2026 |
+| 01 recuperar contraseña | 15 | 10 | 0 | 0 | 5 | Claude / 10/10/2026 |
+| 02 editar perfil | 10 | 9 | 1 | 0 | 0 | Claude / 10-11/10/2026 |
+| 02 cambiar contraseña | 9 | 7 | 1 | 0 | 1 | Claude / 10/10/2026 |
+| 03 navegación responsive | 14 | 14 | 0 | 0 | 0 | Claude / 10-12/10/2026 |
+| 03 tema y accesibilidad | 12 | 12 | 0 | 0 | 0 | Claude / 10-11/10/2026 |
+| 04 deportes | 14 | 14 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 04 categorías | 16 | 16 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 04 aranceles | 12 | 12 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 05 planes | 12 | 12 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 05 cuotas de planes | 7 | 7 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 06 solicitar afiliación | 12 | 11 | 1 | 0 | 0 | Claude / 11/10/2026 |
+| 06 grupo familiar | 17 | 17 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 06 inscripciones del socio | 16 | 15 | 1 | 0 | 0 | Claude / 11/10/2026 |
+| 06 cuota mensual | 9 | 9 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 07 listado y filtros | 12 | 9 | 2 | 1 | 0 | Claude / 11/10/2026 |
+| 07 aprobar y rechazar | 11 | 11 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 07 ciclo de vida | 12 | 12 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 07 alta en ventanilla | 8 | 8 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 07 miembros por Admin | 10 | 10 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 07 inscripciones por Admin | 13 | 11 | 1 | 1 | 0 | Claude / 11/10/2026 |
+| 08 para revisar | 9 | 9 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 08 club y composición | 10 | 9 | 0 | 1 | 0 | Claude / 11/10/2026 |
+| 08 ingresos estimados | 10 | 9 | 0 | 1 | 0 | Claude / 11/10/2026 |
+| 08 deportes | 7 | 7 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 08 evolución | 8 | 5 | 0 | 1 | 2 | Claude / 11/10/2026 |
+| 08 avisos | 9 | 7 | 0 | 2 | 0 | Claude / 11-12/10/2026 |
+| 09 asignar entrenador | 14 | 14 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 09 mis categorías | 8 | 8 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 09 plantel | 13 | 13 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 10 crear partido | 13 | 13 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 10 citación y respuestas | 13 | 11 | 1 | 1 | 0 | Claude / 11-12/10/2026 |
+| 10 editar y suspender | 10 | 9 | 1 | 0 | 0 | Claude / 11-12/10/2026 |
+| 10 agenda en inicio | 10 | 10 | 0 | 0 | 0 | Claude / 11-12/10/2026 |
+| 10 permisos | 8 | 8 | 0 | 0 | 0 | Claude / 11/10/2026 |
+| 10 recordatorio | 6 | 5 | 0 | 0 | 1 | Claude / 11-12/10/2026 |
+| 11 horarios | 12 | 11 | 1 | 0 | 0 | Claude / 12/10/2026 |
+| 11 suspensiones | 9 | 9 | 0 | 0 | 0 | Claude / 12/10/2026 |
+| 11 entrenamientos de la semana | 9 | 9 | 0 | 0 | 0 | Claude / 12/10/2026 |
+| 12 centro de notificaciones | 11 | 9 | 0 | 0 | 1 | Claude / 12/10/2026 (CEN-10 opcional, no ejecutado) |
+| 12 tiempo real | 9 | 7 | 1 | 0 | 0 | Claude / 12/10/2026 (RT-06 pendiente: requiere Offline en DevTools) |
+| 12 avisos por evento | 19 | 18 | 0 | 0 | 1 | Claude / 12/10/2026 |
+| 13 control de acceso | 10 | 10 | 0 | 0 | 0 | Claude / 12/10/2026 |
+| 13 validaciones y errores | 12 | 10 | 0 | 0 | 0 | Claude / 12/10/2026 (VAL-01/02 pendientes: requieren Offline en DevTools) |
+| 13 múltiples sesiones | 8 | 8 | 0 | 0 | 0 | Claude / 12/10/2026 |
+| **Total** | **535** | **495** | **15** | **9** | **12** | Sin hacer: 4 (NOT-CEN-10, opcional; NOT-RT-06, TRV-VAL-01 y TRV-VAL-02 requieren Offline en DevTools) |

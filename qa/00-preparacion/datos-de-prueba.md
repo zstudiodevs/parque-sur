@@ -9,6 +9,8 @@ ejecución de los documentos.
 Todas las cuentas `qa-*` usan la misma contraseña de prueba: **`QaParque.2026`**. Cumple los cinco requisitos: 8+
 caracteres, mayúscula, minúscula, número y símbolo. Es solo para este entorno local.
 
+**Excepción:** `qa-admin` la registró el responsable del entorno con otra contraseña (la conoce el responsable).
+
 ## Personas
 
 `Y` = año de la ejecución; `hoy` = fecha de la ejecución. Edades reales al día de hoy.
@@ -26,6 +28,7 @@ caracteres, mayúscula, minúscula, número y símbolo. Es solo para este entorn
 | Descartable | `qa-recupero@parquesur.test` | Rita Recupero | 01/01/(Y−35) | Femenino | 11 / 11112222 | Recuperar y cambiar la contraseña; afiliación descartable para cancelar (ADM-CIC) |
 | Descartable | `qa-extra@parquesur.test` | Ezequiel Extra | 02/02/(Y−38) | Masculino | 11 / 22223333 | El Admin lo suma y lo quita de un grupo (ADM-MIE) |
 | Descartable | `qa-plan@parquesur.test` | Paula Plan | 03/03/(Y−29) | Femenino | 11 / 33334444 | Aprobación con cambio de plan (ADM-APR-03) |
+| Descartable | `qa-teen2@parquesur.test` | Tina Teen Dos | 05/05/(Y−16) | Femenino | 11 / 44445555 | Alta en ventanilla de un plan familiar con 16 años (ADM-VEN-07) |
 
 Dirección para todos: `Calle QA 123`; ciudad: `La Plata`.
 
