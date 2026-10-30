@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ParqueSur.API;
 using ParqueSur.API.Tests;
+using ParqueSur.Billing.Persistence;
 using ParqueSur.Members.Persistence;
 using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Notifications.Persistence;
@@ -30,6 +31,11 @@ namespace ParqueSur.API.Tests;
 /// </summary>
 public class ApiFixture() : DatabaseFixture(
     "Api",
+    "[Billing].[PaymentAllocations]",
+    "[Billing].[Payments]",
+    "[Billing].[ChargeLines]",
+    "[Billing].[Charges]",
+    "[Billing].[Periods]",
     "[Schedule].[TrainingCancellations]",
     "[Schedule].[TrainingSlots]",
     "[Schedule].[MatchCallups]",
@@ -75,6 +81,7 @@ public class ApiFixture() : DatabaseFixture(
         services.AddMembersPersistence(configuration);
         services.AddNotificationsPersistence(configuration);
         services.AddSchedulePersistence(configuration);
+        services.AddBillingPersistence(configuration);
     }
 
     public override async ValueTask InitializeAsync()

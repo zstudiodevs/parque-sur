@@ -127,6 +127,11 @@
     />
   </section>
 
+  <!-- Las cuotas las paga el titular: solo él ve el estado de cuenta -->
+  @if (isHolder() && (m.status === 'Active' || m.status === 'Suspended')) {
+    <app-membership-account class="reveal" style="--i: 5" />
+  }
+
   @if (isHolder() && m.status === 'Pending') {
     <div class="footer-actions reveal" style="--i: 5">
       <button mat-stroked-button type="button" (click)="withdraw()">

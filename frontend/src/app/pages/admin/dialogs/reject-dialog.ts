@@ -24,6 +24,10 @@ export interface RejectDialogData<T> {
   hint: string;
   /** Rechaza con el motivo escrito (el diálogo no conoce el recurso). */
   save: (reason: string) => Observable<T>;
+  /** Texto del botón ("Rechazar" por defecto; "Anular" para cuotas y pagos). */
+  action?: string;
+  /** Largo máximo del motivo (el de los rechazos por defecto). */
+  maxLength?: number;
 }
 
 /** Rechazo con motivo obligatorio (solicitudes de afiliación, inscripciones). Se cierra con lo que devuelva `save`. */
@@ -63,7 +67,7 @@ export interface RejectDialogData<T> {
           @if (submitting()) {
             <mat-progress-spinner mode="indeterminate" diameter="18" strokeWidth="2" />
           }
-          Rechazar
+          {{ data.action ?? 'Rechazar' }}
         </button>
       </mat-dialog-actions>
     </form>
@@ -82,10 +86,11 @@ export class RejectDialog<T> {
 
   protected readonly error = signal<string | null>(null);
   protected readonly model = signal({ reason: '' });
+  private readonly maxReason = this.data.maxLength ?? L.rejectionReason.max;
   protected readonly rejectForm = form(this.model, (path) => {
     required(path.reason, { message: 'Indica el motivo' });
-    maxLength(path.reason, L.rejectionReason.max, {
-      message: `Máximo ${L.rejectionReason.max} caracteres`,
+    maxLength(path.reason, this.maxReason, {
+      message: `Máximo ${this.maxReason} caracteres`,
     });
   });
   protected readonly submitting = computed(() => this.rejectForm().submitting());

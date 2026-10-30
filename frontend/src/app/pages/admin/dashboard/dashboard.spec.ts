@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { BillingService } from '../../../services/billing.service';
+import { BillingStats } from '../../../types/billing.type';
 import { EnrollmentsService } from '../../../services/enrollments.service';
 import { MembershipsService } from '../../../services/memberships.service';
 import {
@@ -122,6 +124,17 @@ const trends: Trends = {
   approvalWindowDays: 90,
 };
 
+const billing: BillingStats = {
+  month: '2026-09',
+  isGenerated: true,
+  billed: 500000,
+  collected: 320000,
+  pendingThisMonth: 180000,
+  overdueAmount: 95000,
+  membershipsUpToDate: 30,
+  membershipsWithDebt: 4,
+};
+
 async function render(
   getStats: ReturnType<typeof vi.fn>,
   getRevenue: ReturnType<typeof vi.fn> = vi.fn().mockReturnValue(of(revenue)),
@@ -139,6 +152,7 @@ async function render(
         useValue: { getStats, getRevenue, getComposition, getAlerts, getTrends },
       },
       { provide: EnrollmentsService, useValue: { getStats: getSportStats } },
+      { provide: BillingService, useValue: { getStats: vi.fn().mockReturnValue(of(billing)) } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(Dashboard);
@@ -201,6 +215,21 @@ describe('Dashboard', () => {
     expect(el.querySelectorAll('.hint.error').length).toBe(statsCards.length);
     expect(revenueCard.text).toContain(formatMoney(70000));
     expect(el.textContent).not.toContain('Todo al día');
+  });
+
+  it('shows the dues of the month, highlighting the overdue debt', async () => {
+    const el = await render(vi.fn().mockReturnValue(of(stats)));
+    const section = cards(el).filter((c) =>
+      ['Deuda vencida', 'Afiliaciones con deuda', 'Cobrado en', 'Falta cobrar'].some((label) =>
+        c.text.includes(label),
+      ),
+    );
+
+    expect(section.map((c) => c.attention)).toEqual([true, false, false, false]);
+    expect(section[0].href).toBe('/admin/debtors');
+    expect(section[1].text).toContain('30 al día este mes');
+    expect(section[2].text).toContain('Cobrado en septiembre');
+    expect(section[2].text).toContain(`De ${formatMoney(500000)} facturado`);
   });
 
   it('shows the estimated revenue with its breakdown by plan and by sport', async () => {

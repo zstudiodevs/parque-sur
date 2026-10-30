@@ -28,4 +28,6 @@ public enum NotificationType
     TrainingScheduled = 23,
     TrainingCancelled = 24,
     TrainingRestored = 25,
+    PaymentRegistered = 26,
+    PaymentVoided = 27,
 }

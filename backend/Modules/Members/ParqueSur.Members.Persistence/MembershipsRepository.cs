@@ -47,6 +47,14 @@ internal class MembershipsRepository(
 		return membershipId is null ? null : await GetMembership(membershipId.Value, cancellationToken);
 	}
 
+	public async Task<IReadOnlyList<Guid>> GetActiveMembershipIds(CancellationToken cancellationToken) =>
+		await dbContext.Memberships
+			.AsNoTracking()
+			.Where(ms => ms.Status == MembershipStatus.Active)
+			.OrderBy(ms => ms.RequestedAt)
+			.Select(ms => ms.Id)
+			.ToListAsync(cancellationToken);
+
 	public async Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken)
 	{
 		var activeMemberships = dbContext.Memberships.AsNoTracking().Where(ms => ms.Status == MembershipStatus.Active);

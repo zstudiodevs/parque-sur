@@ -164,7 +164,11 @@ export function formatPhoneNumber(e164: string): string {
   return `+${country.dialCode}${mobile}${area} ${number}`;
 }
 
-/** Enlace para escribirle por WhatsApp (wa.me usa el número internacional sin '+'). */
-export function whatsAppUrl(e164: string): string {
-  return `https://wa.me/${digits(e164)}`;
+/**
+ * Enlace para escribirle por WhatsApp (wa.me usa el número internacional sin '+'); con `text`, el mensaje queda
+ * escrito y solo falta tocar enviar.
+ */
+export function whatsAppUrl(e164: string, text?: string): string {
+  const url = `https://wa.me/${digits(e164)}`;
+  return text ? `${url}?text=${encodeURIComponent(text)}` : url;
 }

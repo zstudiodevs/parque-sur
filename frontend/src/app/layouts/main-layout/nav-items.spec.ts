@@ -11,6 +11,7 @@ describe('nav items', () => {
     const { main, more } = bottomBarItems(true);
     expect(main.map((i) => i.label)).toEqual(['Panel', 'Afiliaciones', 'Inscripciones']);
     expect(more.map((i) => i.label)).toEqual([
+      'Cuotas',
       'Planes',
       'Deportes',
       'Inicio',

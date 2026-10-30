@@ -27,6 +27,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Panel', icon: 'dashboard', link: '/admin', exact: true },
   { label: 'Afiliaciones', icon: 'how_to_reg', link: '/admin/memberships' },
   { label: 'Inscripciones', icon: 'sports', link: '/admin/enrollments' },
+  { label: 'Cuotas', icon: 'payments', link: '/admin/debtors' },
   { label: 'Planes', icon: 'card_membership', link: '/admin/plans' },
   { label: 'Deportes', icon: 'sports_hockey', link: '/admin/sports' },
 ];

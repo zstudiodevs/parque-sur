@@ -1,0 +1,21 @@
+// El enlace de la fila ocupa todo menos el botón de WhatsApp, que va al lado (un enlace no puede contener un botón)
+.rows li {
+  display: flex;
+  align-items: center;
+
+  > a {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.notify {
+  flex: none;
+  margin-right: var(--space-2);
+}
+
+.debt {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-error);
+}

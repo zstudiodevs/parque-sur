@@ -42,7 +42,10 @@ public class EmailTests
 
         await dispatcher.StopAsync(Ct);
 
-        Assert.True(dispatcher.ExecuteTask!.IsCompletedSuccessfully);
+        // BackgroundService arranca ExecuteAsync con Task.Run(…, token): si se detiene antes de que empiece (con la
+        // máquina cargada), la tarea termina cancelada sin ejecutarse. Lo que importa es que termine y sin error.
+        Assert.True(dispatcher.ExecuteTask!.IsCompleted);
+        Assert.False(dispatcher.ExecuteTask.IsFaulted);
     }
 
     [Fact]

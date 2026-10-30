@@ -14,6 +14,7 @@ import {
   AccountMemberDialogData,
 } from '../../../components/membership/account-member-dialog';
 import { EnrollDialog, EnrollDialogData } from '../../../components/membership/enroll-dialog';
+import { MembershipAccount } from '../../../components/billing/membership-account';
 import { FeeBreakdown } from '../../../components/membership/fee-breakdown';
 import { EnrollmentAction, MemberList } from '../../../components/membership/member-list';
 import { MinorDialog, MinorDialogData } from '../../../components/membership/minor-dialog';
@@ -46,6 +47,7 @@ import { RejectDialog, RejectDialogData } from '../dialogs/reject-dialog';
   imports: [
     RouterLink,
     FeeBreakdown,
+    MembershipAccount,
     MemberList,
     MatButtonModule,
     MatIconModule,

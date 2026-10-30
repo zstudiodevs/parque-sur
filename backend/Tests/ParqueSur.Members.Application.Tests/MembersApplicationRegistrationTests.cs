@@ -29,6 +29,7 @@ public class MembersApplicationRegistrationTests
         Assert.NotNull(scope.ServiceProvider.GetService<IMembershipsService>());
         Assert.NotNull(scope.ServiceProvider.GetService<IEnrollmentsService>());
         Assert.NotNull(scope.ServiceProvider.GetService<ICoachesService>());
+        Assert.NotNull(scope.ServiceProvider.GetService<Contracts.Billing.IMembershipFees>());
         Assert.NotNull(scope.ServiceProvider.GetService<MembershipEnricher>());
     }
 }

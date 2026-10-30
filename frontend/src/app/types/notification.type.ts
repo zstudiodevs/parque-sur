@@ -24,7 +24,9 @@ export type NotificationType =
   | 'MatchReminder'
   | 'TrainingScheduled'
   | 'TrainingCancelled'
-  | 'TrainingRestored';
+  | 'TrainingRestored'
+  | 'PaymentRegistered'
+  | 'PaymentVoided';
 
 /** Notificación del usuario (`AppNotification` para no chocar con la `Notification` del navegador). */
 export interface AppNotification {

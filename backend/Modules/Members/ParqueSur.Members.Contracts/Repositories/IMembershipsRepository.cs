@@ -30,6 +30,9 @@ public interface IMembershipsRepository
 
     Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken);
 
+    /// <summary>Ids de las afiliaciones activas (las que pagan la cuota del mes).</summary>
+    Task<IReadOnlyList<Guid>> GetActiveMembershipIds(CancellationToken cancellationToken);
+
     /// <summary>Planes de las afiliaciones activas con su cuota vigente, e inscripciones activas por deporte.</summary>
     Task<RevenueCountsDto> GetRevenueCounts(CancellationToken cancellationToken);
 

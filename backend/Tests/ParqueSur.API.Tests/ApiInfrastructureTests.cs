@@ -9,7 +9,7 @@ public class ApiInfrastructureTests(ApiFixture fixture) : ApiTest(fixture)
 {
     [Fact]
     public async Task Startup_UsesTestDatabaseWithAllModules() =>
-        Assert.Equal(["Members", "Notifications", "Schedule", "Sports", "Users"], (await Fixture.GetTableSchemas()).Order());
+        Assert.Equal(["Billing", "Members", "Notifications", "Schedule", "Sports", "Users"], (await Fixture.GetTableSchemas()).Order());
 
     [Fact]
     public async Task Api_WritesToTheTestDatabase()

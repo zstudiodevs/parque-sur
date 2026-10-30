@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Modules\Members\ParqueSur.Members.Persistence\ParqueSur.Members.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Notifications\ParqueSur.Notifications.Persistence\ParqueSur.Notifications.Persistence.csproj" />
     <ProjectReference Include="..\Modules\Schedule\ParqueSur.Schedule.Persistence\ParqueSur.Schedule.Persistence.csproj" />
+    <ProjectReference Include="..\Modules\Billing\ParqueSur.Billing.Persistence\ParqueSur.Billing.Persistence.csproj" />
   </ItemGroup>
 
 </Project>

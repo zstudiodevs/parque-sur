@@ -69,6 +69,7 @@ describe('SideNav', () => {
       'Panel',
       'Afiliaciones',
       'Inscripciones',
+      'Cuotas',
       'Planes',
       'Deportes',
     ]);

@@ -30,6 +30,8 @@ describe('Notifications page helpers', () => {
     expect(isNegative('MembershipRejected')).toBe(true);
     expect(isNegative('EnrollmentEnded')).toBe(true);
     expect(isNegative('MembershipApproved')).toBe(false);
+    expect(isNegative('PaymentVoided')).toBe(true);
+    expect(isNegative('PaymentRegistered')).toBe(false);
   });
 
   it('only follows internal links', () => {

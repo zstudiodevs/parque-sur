@@ -100,6 +100,12 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'debtors',
+            title: 'Cuotas · Parque Sur',
+            loadComponent: () =>
+              import('./pages/admin/debtors-list/debtors-list').then((m) => m.DebtorsList),
+          },
+          {
             path: 'enrollments',
             title: 'Inscripciones · Parque Sur',
             loadComponent: () =>

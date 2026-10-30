@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ParqueSur.Members.Application.Notifications;
 using ParqueSur.Members.Application.Services;
+using ParqueSur.Members.Contracts.Billing;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Members.Persistence;
 
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IMembershipsService, MembershipsService>();
         services.AddScoped<IEnrollmentsService, EnrollmentsService>();
         services.AddScoped<ICoachesService, CoachesService>();
+        services.AddScoped<IMembershipFees, MembershipFees>();
         return services;
     }
 }

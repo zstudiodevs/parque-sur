@@ -11,6 +11,10 @@ caracteres, mayúscula, minúscula, número y símbolo. Es solo para este entorn
 
 **Excepción:** `qa-admin` la registró el responsable del entorno con otra contraseña (la conoce el responsable).
 
+**Cuentas de Claude** (creadas el 30/10/2026 para las pruebas en el navegador): `claude-admin@parquesur.test` (rol
+Admin, asignado por SQL), `claude-titular@parquesur.test` (titular de un Grupo familiar con cuotas y pagos de prueba)
+y `claude-socio@parquesur.test` (miembro de ese grupo), las tres con la contraseña `ClaudeQa.2026`.
+
 ## Personas
 
 `Y` = año de la ejecución; `hoy` = fecha de la ejecución. Edades reales al día de hoy.

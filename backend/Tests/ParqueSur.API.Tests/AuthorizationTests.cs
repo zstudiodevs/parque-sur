@@ -44,6 +44,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "DELETE", $"/api/Trainings/{Id}" },
         { "POST", $"/api/Trainings/{Id}/cancellations" },
         { "DELETE", $"/api/Trainings/{Id}/cancellations/2026-10-06" },
+        { "GET", "/api/Billing/me" },
         // El hub de tiempo real también exige sesión
         { "POST", "/api/hubs/notifications/negotiate?negotiateVersion=1" },
     };
@@ -80,6 +81,13 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "GET", "/api/Coaches" },
         { "POST", "/api/Coaches" },
         { "POST", $"/api/Coaches/{Id}/end" },
+        { "GET", "/api/Billing/stats" },
+        { "GET", "/api/Billing/debtors" },
+        { "GET", $"/api/Billing/memberships/{Id}" },
+        { "POST", $"/api/Billing/memberships/{Id}/charges" },
+        { "POST", $"/api/Billing/memberships/{Id}/payments" },
+        { "POST", $"/api/Billing/charges/{Id}/void" },
+        { "POST", $"/api/Billing/payments/{Id}/void" },
     };
 
     private static HttpRequestMessage Request(string method, string url) => new(new HttpMethod(method), url);
@@ -117,6 +125,8 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
     [InlineData("/api/Enrollments")]
     [InlineData("/api/Enrollments/stats")]
     [InlineData("/api/Coaches")]
+    [InlineData("/api/Billing/stats")]
+    [InlineData("/api/Billing/debtors")]
     public async Task AdminEndpoint_WithAdminRole_ReturnsOk(string url)
     {
         var admin = await SignInAdmin();

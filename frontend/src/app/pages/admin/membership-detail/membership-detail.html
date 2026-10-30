@@ -134,4 +134,9 @@
       (endEnrollment)="endEnrollment(m, $event)"
     />
   </section>
+
+  <!-- Las cuotas se generan desde que la afiliación está activa (y quedan si se cancela) -->
+  @if (m.status === 'Active' || m.status === 'Suspended' || m.status === 'Cancelled') {
+    <app-membership-account class="reveal" style="--i: 5" [membershipId]="m.id" />
+  }
 }

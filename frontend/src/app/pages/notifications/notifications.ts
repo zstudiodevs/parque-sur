@@ -22,6 +22,7 @@ const PAGE_SIZE = 20;
 export function notificationIcon(type: NotificationType): string {
   if (type.startsWith('Match')) return 'event';
   if (type.startsWith('Training')) return 'fitness_center';
+  if (type.startsWith('Payment')) return 'payments';
   if (type.startsWith('Membership')) return 'badge';
   if (type.startsWith('Member')) return 'group';
   if (type.startsWith('Enrollment')) return 'sports';
@@ -30,7 +31,7 @@ export function notificationIcon(type: NotificationType): string {
 
 /** Si una notificación es una mala noticia (se pinta con el tono de error). */
 export function isNegative(type: NotificationType): boolean {
-  return /Rejected|Suspended|Cancelled|Removed|Ended/.test(type);
+  return /Rejected|Suspended|Cancelled|Removed|Ended|Voided/.test(type);
 }
 
 /** Solo rutas internas de la app: "/membership" sí; "//otro-sitio" o "https://…" no. */

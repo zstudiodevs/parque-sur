@@ -1,8 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { BarItem, BarList } from '../../../components/bar-list/bar-list';
+import { BillingStats } from '../../../components/billing/billing-stats';
 import { ColumnChart, ColumnItem } from '../../../components/column-chart/column-chart';
 import { formatStat, StatCard, StatDelta } from '../../../components/stat-card/stat-card';
 import { DashboardAlerts } from './dashboard-alerts';
@@ -69,7 +71,16 @@ const REVIEW_ITEMS: readonly ReviewItem[] = [
 /** Panel de administración: cifras del club en tarjetas de <app-stat-card>, agrupadas por sección. */
 @Component({
   selector: 'app-dashboard',
-  imports: [BarList, ColumnChart, DashboardAlerts, MatIconModule, RouterLink, StatCard],
+  imports: [
+    BarList,
+    BillingStats,
+    ColumnChart,
+    DashboardAlerts,
+    MatButtonModule,
+    MatIconModule,
+    RouterLink,
+    StatCard,
+  ],
   templateUrl: './dashboard.html',
   styleUrls: ['../../page.scss', './dashboard.scss'],
 })

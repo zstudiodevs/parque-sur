@@ -1,0 +1,141 @@
+@let a = account();
+<div class="totals">
+  @if (upToDate()) {
+    <div class="total ok" role="status">
+      <mat-icon>check_circle</mat-icon>
+      <div>
+        <span class="label">Estado</span>
+        <strong>Al día</strong>
+      </div>
+    </div>
+  } @else {
+    <div class="total" [class.debt]="a.overdueAmount > 0">
+      <span class="label">Deuda vencida</span>
+      <strong>{{ formatMoney(a.overdueAmount) }}</strong>
+    </div>
+    <div class="total">
+      <span class="label">Total a pagar</span>
+      <strong>{{ formatMoney(a.balance) }}</strong>
+      @if (notDue() > 0) {
+        <span class="hint">{{ formatMoney(notDue()) }} todavía no vencen</span>
+      }
+    </div>
+  }
+</div>
+
+<h3 class="subtitle">Cuotas</h3>
+@if (a.charges.length === 0) {
+  <p class="muted empty">Todavía no hay cuotas generadas.</p>
+} @else {
+  <ul class="list surface" role="list">
+    @for (charge of a.charges; track charge.id) {
+      <li [class.voided]="charge.status === 'Voided'">
+        <details>
+          <summary>
+            <span class="main">
+              <span class="month">{{ formatBillingMonth(charge.month) }}</span>
+              <span class="muted small">
+                <!-- El estado ya está en el badge: aquí, el motivo de la anulación o el vencimiento -->
+                @if (charge.status === 'Voided') {
+                  @if (charge.voidReason) {
+                    Motivo: {{ charge.voidReason }}
+                  }
+                } @else if (charge.isOverdue) {
+                  Venció el {{ formatIsoDate(charge.dueDate) }}
+                } @else if (charge.status !== 'Paid') {
+                  Vence el {{ formatIsoDate(charge.dueDate) }}
+                } @else {
+                  Vencimiento: {{ formatIsoDate(charge.dueDate) }}
+                }
+              </span>
+            </span>
+            <span class="side">
+              <span class="amount">{{ formatMoney(charge.total) }}</span>
+              @if (charge.status === 'PartiallyPaid') {
+                <span class="muted small">Falta {{ formatMoney(charge.balance) }}</span>
+              }
+            </span>
+            <span
+              class="badge {{ charge.isOverdue ? 'negative' : chargeStatus[charge.status].tone }}"
+            >
+              {{ charge.isOverdue ? 'Vencida' : chargeStatus[charge.status].label }}
+            </span>
+          </summary>
+          <dl class="lines">
+            @for (line of charge.lines; track $index) {
+              <div>
+                <dt>{{ line.description }}</dt>
+                <dd>{{ formatMoney(line.amount) }}</dd>
+              </div>
+            }
+            @if (charge.paidAmount > 0) {
+              <div class="paid">
+                <dt>Pagado</dt>
+                <dd>{{ formatMoney(charge.paidAmount) }}</dd>
+              </div>
+            }
+          </dl>
+        </details>
+        @if (isAdmin() && canVoidCharge(charge)) {
+          <button
+            mat-icon-button
+            type="button"
+            class="row-menu"
+            [matMenuTriggerFor]="chargeMenu"
+            [attr.aria-label]="'Acciones de la cuota de ' + formatBillingMonth(charge.month)"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #chargeMenu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="voidCharge.emit(charge)">
+              <mat-icon>block</mat-icon>
+              Anular cuota
+            </button>
+          </mat-menu>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<h3 class="subtitle">Pagos</h3>
+@if (a.payments.length === 0) {
+  <p class="muted empty">Todavía no hay pagos registrados.</p>
+} @else {
+  <ul class="list surface" role="list">
+    @for (payment of a.payments; track payment.id) {
+      <li class="payment" [class.voided]="payment.status === 'Voided'">
+        <span class="main">
+          <span class="month">
+            {{ formatIsoDate(payment.paidOn) }} · {{ paymentMethods[payment.method] }}
+          </span>
+          @if (payment.status === 'Voided') {
+            <span class="muted small">Anulado: {{ payment.voidReason }}</span>
+          } @else {
+            <span class="muted small">Se aplicó a {{ appliedTo(payment) }}</span>
+          }
+          @if (payment.note) {
+            <span class="muted small">{{ payment.note }}</span>
+          }
+        </span>
+        <span class="amount">{{ formatMoney(payment.amount) }}</span>
+        @if (isAdmin() && payment.status === 'Active') {
+          <button
+            mat-icon-button
+            type="button"
+            [matMenuTriggerFor]="paymentMenu"
+            [attr.aria-label]="'Acciones del pago del ' + formatIsoDate(payment.paidOn)"
+          >
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #paymentMenu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" (click)="voidPayment.emit(payment)">
+              <mat-icon>block</mat-icon>
+              Anular pago
+            </button>
+          </mat-menu>
+        }
+      </li>
+    }
+  </ul>
+}

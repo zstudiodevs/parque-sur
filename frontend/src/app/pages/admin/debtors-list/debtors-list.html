@@ -1,0 +1,128 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Cuotas</h1>
+  </div>
+</header>
+
+<section class="reveal" style="--i: 2" aria-label="Resumen del mes">
+  <app-billing-stats />
+</section>
+
+<section class="section reveal" style="--i: 3" aria-labelledby="debtors-title">
+  <div class="section-header">
+    <h2 id="debtors-title">Con cuotas vencidas</h2>
+  </div>
+
+  <div class="toolbar">
+    <div class="filters">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+        <mat-icon matPrefix>search</mat-icon>
+        <mat-label>Buscar por titular o email</mat-label>
+        <input
+          matInput
+          type="search"
+          [value]="searchText()"
+          (input)="setSearch($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+        <mat-label>Cuotas vencidas</mat-label>
+        <mat-select [value]="minOverdue()" (selectionChange)="setMinOverdue($event.value)">
+          @for (option of minOverdueOptions; track option) {
+            <mat-option [value]="option">{{
+              option === 1 ? 'Alguna' : option + ' o más'
+            }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <div class="alert" role="alert">
+      <mat-icon>error</mat-icon>
+      <span>{{ message }}</span>
+    </div>
+  } @else if (!result()) {
+    <div class="state" aria-live="polite">
+      <mat-progress-spinner mode="indeterminate" diameter="32" />
+    </div>
+  } @else if (result()!.items.length === 0) {
+    <div class="state surface">
+      <mat-icon>task_alt</mat-icon>
+      <p>
+        @if (searchText()) {
+          No hay deudores que coincidan con la búsqueda.
+        } @else if (minOverdue() > 1) {
+          Nadie debe {{ minOverdue() }} cuotas o más.
+        } @else {
+          Todos al día: no hay cuotas vencidas sin pagar.
+        }
+      </p>
+    </div>
+  } @else {
+    <ul class="rows surface" [class.refreshing]="debtors.isLoading()" aria-label="Deudores">
+      @for (d of result()!.items; track d.membershipId) {
+        <li>
+          <a [routerLink]="['/admin/memberships', d.membershipId]">
+            <div class="holder">
+              <span class="name">{{ d.holderName || 'Usuario eliminado' }}</span>
+              <span class="muted">{{ d.holderEmail }}</span>
+            </div>
+            <div class="plan">
+              <span>
+                {{ d.overdueCount }}
+                {{ d.overdueCount === 1 ? 'cuota vencida' : 'cuotas vencidas' }}
+              </span>
+              <span class="muted">Debe desde el {{ formatIsoDate(d.oldestDueDate) }}</span>
+            </div>
+            <div class="meta">
+              <span class="debt">{{ formatMoney(d.overdueAmount) }}</span>
+            </div>
+            <mat-icon class="chevron" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+          @if (d.holderPhoneNumber; as phone) {
+            <button
+              mat-icon-button
+              type="button"
+              class="notify"
+              matTooltip="Avisar por WhatsApp"
+              [attr.aria-label]="'Avisar por WhatsApp a ' + (d.holderName || 'el titular')"
+              (click)="sendReminder(d, phone)"
+            >
+              <mat-icon>chat</mat-icon>
+            </button>
+          } @else {
+            <!-- Un botón deshabilitado no recibe el puntero: el tooltip va en un envoltorio -->
+            <span class="notify" matTooltip="Sin teléfono cargado">
+              <button
+                mat-icon-button
+                disabled
+                [attr.aria-label]="
+                  'Avisar por WhatsApp: ' +
+                  (d.holderName || 'el titular') +
+                  ' no tiene teléfono cargado'
+                "
+              >
+                <mat-icon>chat</mat-icon>
+              </button>
+            </span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (result()!.total > pageSize) {
+      <mat-paginator
+        [length]="result()!.total"
+        [pageIndex]="result()!.page - 1"
+        [pageSize]="pageSize"
+        [hidePageSize]="true"
+        (page)="changePage($event)"
+        aria-label="Páginas"
+      />
+    }
+  }
+</section>

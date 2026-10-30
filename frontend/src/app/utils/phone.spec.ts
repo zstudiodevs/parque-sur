@@ -114,4 +114,10 @@ describe('whatsAppUrl', () => {
   it('uses the international number without symbols', () => {
     expect(whatsAppUrl('+5491123456789')).toBe('https://wa.me/5491123456789');
   });
+
+  it('carries the message already written', () => {
+    expect(whatsAppUrl('+5491123456789', 'Hola, Juana.\n¿$ 1.000?')).toBe(
+      'https://wa.me/5491123456789?text=Hola%2C%20Juana.%0A%C2%BF%24%201.000%3F',
+    );
+  });
 });

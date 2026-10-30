@@ -1,5 +1,11 @@
 <Solution>
   <Folder Name="/Modules/" />
+  <Folder Name="/Modules/Billing/">
+    <Project Path="Modules/Billing/ParqueSur.Billing.Application/ParqueSur.Billing.Application.csproj" />
+    <Project Path="Modules/Billing/ParqueSur.Billing.Contracts/ParqueSur.Billing.Contracts.csproj" />
+    <Project Path="Modules/Billing/ParqueSur.Billing.Domain/ParqueSur.Billing.Domain.csproj" />
+    <Project Path="Modules/Billing/ParqueSur.Billing.Persistence/ParqueSur.Billing.Persistence.csproj" />
+  </Folder>
   <Folder Name="/Modules/Members/">
     <Project Path="Modules/Members/ParqueSur.Members.Application/ParqueSur.Members.Application.csproj" />
     <Project Path="Modules/Members/ParqueSur.Members.Contracts/ParqueSur.Members.Contracts.csproj" />
@@ -36,6 +42,9 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/ParqueSur.API.Tests/ParqueSur.API.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Billing.Application.Tests/ParqueSur.Billing.Application.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Billing.Domain.Tests/ParqueSur.Billing.Domain.Tests.csproj" />
+    <Project Path="Tests/ParqueSur.Billing.Persistence.Tests/ParqueSur.Billing.Persistence.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Application.Tests/ParqueSur.Members.Application.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Domain.Tests/ParqueSur.Members.Domain.Tests.csproj" />
     <Project Path="Tests/ParqueSur.Members.Persistence.Tests/ParqueSur.Members.Persistence.Tests.csproj" />

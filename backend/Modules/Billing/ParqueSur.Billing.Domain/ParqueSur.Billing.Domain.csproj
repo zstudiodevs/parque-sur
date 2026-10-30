@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <!-- Enums públicos del módulo (ChargeStatus, PaymentMethod…) -->
+    <ProjectReference Include="..\ParqueSur.Billing.Contracts\ParqueSur.Billing.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ParqueSur.Billing.Persistence" />
+    <InternalsVisibleTo Include="ParqueSur.Billing.Domain.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Billing.Persistence.Tests" />
+    <InternalsVisibleTo Include="ParqueSur.Billing.Application.Tests" />
+  </ItemGroup>
+
+</Project>

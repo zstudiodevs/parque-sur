@@ -108,6 +108,29 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   TrainingDateInPast: 'Ese día ya pasó.',
   TrainingAlreadyCancelled: 'Ese entrenamiento ya está suspendido.',
   TrainingNotCancelled: 'Ese entrenamiento no está suspendido.',
+
+  // Billing: cuotas y pagos
+  BillingNoMembership: 'Todavía no tienes una afiliación.',
+  BillingNotHolder: 'Las cuotas las ve el titular de la afiliación.',
+  MembershipNotBillable: 'Solo se generan cuotas de afiliaciones activas o suspendidas.',
+  BillingMonthFormat: 'Elige el mes.',
+  BillingMonthInvalid: 'Elige el mes.',
+  ChargeMonthInFuture: 'Ese mes todavía no empezó.',
+  ChargeAlreadyExists: 'La afiliación ya tiene la cuota de ese mes.',
+  ChargeNotFound: 'La cuota no existe.',
+  ChargeVoided: 'La cuota está anulada.',
+  ChargeHasPayments: 'La cuota tiene pagos aplicados: anúlalos primero.',
+  ChargeLineAmountNegative: 'El monto no puede ser negativo.',
+  AmountPrecision: 'El monto admite como máximo 2 decimales.',
+  PaymentNotFound: 'El pago no existe.',
+  PaymentAmountNotPositive: 'El monto tiene que ser mayor que cero.',
+  PaymentDateInFuture: 'La fecha del pago no puede ser futura.',
+  PaymentMethodInvalid: 'Elige el medio de pago.',
+  PaymentNoteMaxLength: 'La nota es demasiado larga.',
+  PaymentExceedsBalance: 'El pago supera lo que se debe (no se registran pagos a cuenta).',
+  PaymentAlreadyVoided: 'El pago ya está anulado.',
+  VoidReasonNullOrEmpty: 'Indica el motivo.',
+  VoidReasonMaxLength: 'El motivo es demasiado largo.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

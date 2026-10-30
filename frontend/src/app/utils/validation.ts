@@ -61,3 +61,10 @@ export const TRAINING_LIMITS = {
   locationMax: 200,
   cancelReasonMax: 200,
 } as const;
+
+/** Espejo de `BillingConstants` (Billing.Domain). */
+export const BILLING_LIMITS = {
+  amountDecimals: 2,
+  noteMax: 200,
+  voidReasonMax: 200,
+} as const;
