@@ -78,6 +78,9 @@ services:
       Email__Smtp__Host: mailpit
       Email__Smtp__Port: "1025"
       Email__Smtp__EnableSsl: "false"
+      # Avisos además de la app: por email (a mailpit); WhatsApp apagado hasta tener la cuenta de Meta
+      Notifications__EmailEnabled: "true"
+      Notifications__WhatsAppEnabled: "false"
       # Detrás de nginx: IP real del cliente y esquema original desde X-Forwarded-*
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Logging__Console__FormatterName: json

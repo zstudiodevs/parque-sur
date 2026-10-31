@@ -14,5 +14,6 @@ internal static class UserMappings
         user.City,
         user.BirthDate,
         user.Gender,
-        user.PhoneNumber!);
+        user.PhoneNumber!,
+        user.WhatsAppConsentAt);
 }

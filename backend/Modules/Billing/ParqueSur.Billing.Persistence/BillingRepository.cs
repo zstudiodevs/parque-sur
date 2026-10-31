@@ -235,6 +235,49 @@ internal class BillingRepository(ILogger<BillingRepository> logger, BillingDbCon
 			debtors);
 	}
 
+	public async Task<IReadOnlyList<DuesReminderDto>> GetDueReminders(DateOnly month, DateOnly today, CancellationToken cancellationToken)
+	{
+		var due = await dbContext.Charges
+			.AsNoTracking()
+			.Where(c => c.Month == month && OpenStatuses.Contains(c.Status) && c.ReminderSentAt == null && c.DueDate >= today)
+			.OrderBy(c => c.CreatedAt)
+			.Select(c => new { c.Id, c.MembershipId, c.HolderUserId, c.Month, c.DueDate, Balance = c.Total - c.PaidAmount })
+			.ToListAsync(cancellationToken);
+		if (due.Count == 0)
+			return [];
+
+		// Lo que sigue debiendo cada afiliación de los meses anteriores
+		var membershipIds = due.Select(c => c.MembershipId).Distinct().ToArray();
+		var previous = (await dbContext.Charges
+			.AsNoTracking()
+			.Where(c => membershipIds.Contains(c.MembershipId) && OpenStatuses.Contains(c.Status) && c.Month < month)
+			.OrderBy(c => c.Month)
+			.Select(c => new { c.MembershipId, c.Month, c.DueDate, Balance = c.Total - c.PaidAmount })
+			.ToListAsync(cancellationToken))
+			.ToLookup(c => c.MembershipId);
+
+		return [.. due.Select(c => new DuesReminderDto(
+			c.Id,
+			c.MembershipId,
+			c.HolderUserId,
+			BillingMonth.ToText(c.Month),
+			c.DueDate,
+			c.Balance,
+			[.. previous[c.MembershipId].Select(p => new PendingChargeDto(BillingMonth.ToText(p.Month), p.DueDate, p.Balance, p.DueDate < today))]))];
+	}
+
+	public async Task MarkReminded(IReadOnlyCollection<Guid> chargeIds, CancellationToken cancellationToken)
+	{
+		var ids = chargeIds.ToArray();
+		var charges = await dbContext.Charges.Where(c => ids.Contains(c.Id)).ToListAsync(cancellationToken);
+		var now = clock.UtcNow;
+		foreach (var charge in charges)
+			charge.MarkReminded(now);
+		await dbContext.SaveChangesAsync(cancellationToken);
+
+		logger.LogChargesReminded(charges.Count);
+	}
+
 	/// <summary>Cuotas vencidas con saldo.</summary>
 	private IQueryable<MonthlyCharge> Overdue(DateOnly today) =>
 		dbContext.Charges.AsNoTracking().Where(c => OpenStatuses.Contains(c.Status) && c.DueDate < today);

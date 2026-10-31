@@ -83,27 +83,26 @@
             </div>
             <mat-icon class="chevron" aria-hidden="true">chevron_right</mat-icon>
           </a>
-          @if (d.holderPhoneNumber; as phone) {
+          @let blocked = whatsAppBlocked(d);
+          @if (!blocked && d.holderPhoneNumber) {
             <button
               mat-icon-button
               type="button"
               class="notify"
               matTooltip="Avisar por WhatsApp"
               [attr.aria-label]="'Avisar por WhatsApp a ' + (d.holderName || 'el titular')"
-              (click)="sendReminder(d, phone)"
+              (click)="sendReminder(d, d.holderPhoneNumber)"
             >
               <mat-icon>chat</mat-icon>
             </button>
           } @else {
             <!-- Un botón deshabilitado no recibe el puntero: el tooltip va en un envoltorio -->
-            <span class="notify" matTooltip="Sin teléfono cargado">
+            <span class="notify" [matTooltip]="blocked">
               <button
                 mat-icon-button
                 disabled
                 [attr.aria-label]="
-                  'Avisar por WhatsApp: ' +
-                  (d.holderName || 'el titular') +
-                  ' no tiene teléfono cargado'
+                  'Avisar por WhatsApp a ' + (d.holderName || 'el titular') + ': ' + blocked
                 "
               >
                 <mat-icon>chat</mat-icon>

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ParqueSur.Billing.Contracts.Enums;
+using ParqueSur.Billing.Contracts.Repositories;
 using ParqueSur.Billing.Persistence.Exceptions;
 
 namespace ParqueSur.Billing.Persistence.Tests;
@@ -214,6 +215,39 @@ public class BillingRepositoryTests(BillingDatabaseFixture fixture) : BillingTes
 
         var secondPage = await Billing(r => r.SearchDebtors(1, null, 2, 1, Ct));
         Assert.Equal((2, oneMonth.MembershipId), (secondPage.Total, secondPage.Items.Single().MembershipId));
+    }
+
+    // --- Aviso de la cuota del mes ------------------------------------------------------------------
+
+    [Fact]
+    public async Task GetDueReminders_TheMonthWithBalance_WithThePreviousDebt_UntilRemindedOrDue()
+    {
+        Fixture.Clock.SetUtcNow(new DateTime(2026, 10, 2, 15, 0, 0, DateTimeKind.Utc));
+        var october = new DateOnly(2026, 10, 1);
+        var withDebt = await WithCharges(NewCharge(), August, September, october);
+        await Pay(withDebt.MembershipId, 4000m);
+        var upToDate = await WithCharges(NewCharge(planFee: 20000m), october);
+        var paid = await WithCharges(NewCharge(), october);
+        await Pay(paid.MembershipId, 10000m);
+        // Otro mes: no se avisa
+        await WithCharges(NewCharge(), September);
+
+        var reminders = await Billing(r => r.GetDueReminders(october, Fixture.Clock.Today, Ct));
+
+        Assert.Equal([withDebt.MembershipId, upToDate.MembershipId], reminders.Select(r => r.MembershipId));
+        var first = reminders[0];
+        Assert.Equal((withDebt.HolderUserId, "2026-10", new DateOnly(2026, 10, 10), 10000m), (first.HolderUserId, first.Month, first.DueDate, first.Balance));
+        Assert.Equal([("2026-08", 6000m, true), ("2026-09", 10000m, true)], first.PreviousCharges.Select(c => (c.Month, c.Balance, c.IsOverdue)));
+        Assert.Empty(reminders[1].PreviousCharges);
+
+        await Fixture.Run<IBillingRepository>(r => r.MarkReminded([first.ChargeId], Ct));
+
+        Assert.Equal([upToDate.MembershipId], (await Billing(r => r.GetDueReminders(october, Fixture.Clock.Today, Ct))).Select(r => r.MembershipId));
+        Assert.NotNull((await Db(db => db.Charges.SingleAsync(c => c.Id == first.ChargeId, Ct))).ReminderSentAt);
+
+        // Ya venció: no se avisa con un vencimiento pasado
+        Fixture.Clock.SetUtcNow(new DateTime(2026, 10, 11, 15, 0, 0, DateTimeKind.Utc));
+        Assert.Empty(await Billing(r => r.GetDueReminders(october, Fixture.Clock.Today, Ct)));
     }
 
     [Fact]

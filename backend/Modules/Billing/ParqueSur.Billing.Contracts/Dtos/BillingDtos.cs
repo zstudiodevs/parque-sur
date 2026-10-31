@@ -60,6 +60,7 @@ public record CreateChargeRequest(string Month);
 /// Una afiliación con cuotas vencidas sin pagar. Con el nombre y el teléfono del titular y todas sus cuotas con saldo
 /// (<paramref name="PendingCharges"/>, también la que todavía no venció), el Admin le arma el recordatorio por WhatsApp.
 /// </summary>
+/// <param name="HolderWhatsAppConsent">El titular aceptó recibir avisos por WhatsApp.</param>
 public record DebtorDto(
     Guid MembershipId,
     Guid HolderUserId,
@@ -67,6 +68,7 @@ public record DebtorDto(
     string HolderFirstName,
     string HolderEmail,
     string? HolderPhoneNumber,
+    bool HolderWhatsAppConsent,
     int OverdueCount,
     decimal OverdueAmount,
     DateOnly OldestDueDate,
@@ -74,6 +76,19 @@ public record DebtorDto(
 
 /// <summary>Una cuota con saldo (<paramref name="Month"/>: <c>yyyy-MM</c>), la más vieja primero.</summary>
 public record PendingChargeDto(string Month, DateOnly DueDate, decimal Balance, bool IsOverdue);
+
+/// <summary>
+/// El aviso de la cuota del mes para el titular: lo que falta pagar de esa cuota y las anteriores que siguen con saldo
+/// (<paramref name="PreviousCharges"/>, la más vieja primero).
+/// </summary>
+public record DuesReminderDto(
+    Guid ChargeId,
+    Guid MembershipId,
+    Guid HolderUserId,
+    string Month,
+    DateOnly DueDate,
+    decimal Balance,
+    IReadOnlyList<PendingChargeDto> PreviousCharges);
 
 /// <summary>
 /// Resumen del mes en curso (<paramref name="Month"/>: <c>yyyy-MM</c>; <paramref name="IsGenerated"/>: ya se generaron

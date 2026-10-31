@@ -25,4 +25,18 @@ internal class UsersService(
             return OperationResult<UserDto>.Failure(ex.Message);
         }
     }
+
+    public async Task<OperationResult<UserDto>> SetWhatsAppConsentAsync(Guid userId, bool consent, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var user = await usersRepository.SetWhatsAppConsent(userId, consent, cancellationToken);
+            return OperationResult<UserDto>.Success(user);
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogSetWhatsAppConsentFailed(userId, ex);
+            return OperationResult<UserDto>.Failure(ex.Message);
+        }
+    }
 }

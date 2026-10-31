@@ -15,6 +15,19 @@ mat-form-field {
   width: 100%;
 }
 
+// Avisos por WhatsApp: el interruptor y su explicación
+.consent {
+  gap: var(--space-2);
+
+  p {
+    margin: 0;
+  }
+
+  .small {
+    font-size: 0.8125rem;
+  }
+}
+
 .row {
   display: grid;
   grid-template-columns: 1fr;

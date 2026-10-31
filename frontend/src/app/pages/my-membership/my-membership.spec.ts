@@ -39,6 +39,7 @@ const user = (birthDate: string): User => ({
   birthDate,
   gender: 'Female',
   phoneNumber: '+5493410000000',
+  whatsAppConsentAt: null,
 });
 
 const member = (overrides: Partial<Member>): Member => ({

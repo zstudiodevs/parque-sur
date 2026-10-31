@@ -18,6 +18,17 @@ public class UserDirectoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtur
     }
 
     [Fact]
+    public async Task GetById_CarriesTheWhatsAppConsent()
+    {
+        var id = await CreateUser();
+        Assert.False((await Directory(d => d.GetById(id, CancellationToken.None)))!.WhatsAppConsent);
+
+        await Users(r => r.SetWhatsAppConsent(id, true, CancellationToken.None));
+
+        Assert.True((await Directory(d => d.GetById(id, CancellationToken.None)))!.WhatsAppConsent);
+    }
+
+    [Fact]
     public async Task FindByEmail_UnknownOrDeleted_ReturnsNull()
     {
         var id = await CreateUser();

@@ -79,6 +79,8 @@ export interface Debtor {
   holderEmail: string;
   /** E.164; `null` si el titular no tiene teléfono cargado. */
   holderPhoneNumber: string | null;
+  /** El titular aceptó recibir avisos por WhatsApp. */
+  holderWhatsAppConsent: boolean;
   overdueCount: number;
   overdueAmount: number;
   /** yyyy-MM-dd */

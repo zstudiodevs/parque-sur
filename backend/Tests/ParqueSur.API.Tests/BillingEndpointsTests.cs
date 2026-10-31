@@ -9,6 +9,7 @@ using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Notifications.Contracts.Dtos;
 using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Shared.Pagination;
+using ParqueSur.Users.Contracts.Dtos;
 
 namespace ParqueSur.API.Tests;
 
@@ -23,6 +24,15 @@ public class BillingEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         await using var scope = Fixture.Factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<MonthlyChargesJob>().RunAsync(Ct);
     }
+
+    private async Task<int> SendDuesReminders()
+    {
+        await using var scope = Fixture.Factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<DuesRemindersJob>().RunAsync(Ct);
+    }
+
+    private static async Task<HttpResponseMessage> SetWhatsAppConsent(Session session, bool consent) =>
+        await session.Client.PutAsJsonAsync("/api/Users/me/whatsapp-consent", new WhatsAppConsentRequest(consent), Json, Ct);
 
     private static async Task<AccountDto> MyAccount(Session session) =>
         await Read<AccountDto>(await session.Client.GetAsync("/api/Billing/me", Ct));
@@ -42,6 +52,58 @@ public class BillingEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         membership = await Read<MembershipDto>(await admin.Client.PostAsJsonAsync(
             $"/api/Memberships/{membership.Id}/members/{membership.Members[0].Id}/enrollments", new EnrollRequest(category.Id), Json, Ct));
         return (admin, holder, membership);
+    }
+
+    // --- Aviso de la cuota del mes ------------------------------------------------------------------
+
+    /// <summary>El 2 de octubre: la cuota de octubre recién generada, que vence el 10.</summary>
+    private void StartOfOctober() => Fixture.Clock.SetUtcNow(new DateTime(2026, 10, 2, 15, 0, 0, DateTimeKind.Utc));
+
+    [Fact]
+    public async Task DuesReminder_WithConsent_GoesByWhatsApp_InTheAppToo_Once()
+    {
+        StartOfOctober();
+        var (_, holder, _) = await ClubWithAMember();
+        await GenerateCharges();
+        var user = await Read<UserDto>(await SetWhatsAppConsent(holder, true));
+        Assert.NotNull(user.WhatsAppConsentAt);
+
+        Assert.Equal(1, await SendDuesReminders());
+
+        var message = await Fixture.WhatsApp.WaitFor(m => m.To == "+5491123456789");
+        Assert.Contains("Hola, Juana.", message.Text);
+        Assert.Contains("*Cuota de octubre: $ 11.500*", message.Text);
+        Assert.Contains("Vence el 10/10.", message.Text);
+        // El email es el respaldo: no hace falta
+        await Fixture.Emails.AssertNone(m => m.Subject.Contains("Cuota de octubre"));
+        var notifications = await Read<PagedResult<NotificationDto>>(await holder.Client.GetAsync("/api/Notifications", Ct));
+        Assert.Equal("Cuota de octubre: $ 11.500", Assert.Single(notifications.Items, n => n.Type == NotificationType.DuesReminder).Title);
+
+        // Una sola vez por cuota
+        Assert.Equal(0, await SendDuesReminders());
+    }
+
+    [Fact]
+    public async Task DuesReminder_WithoutConsent_GoesByEmail_AndTheDebtorSaysSo()
+    {
+        StartOfOctober();
+        var (admin, holder, membership) = await ClubWithAMember();
+        // Debe septiembre (vencida el 10/09)
+        await Read<AccountDto>(await admin.Client.PostAsJsonAsync(
+            $"/api/Billing/memberships/{membership.Id}/charges", new CreateChargeRequest("2026-09"), Json, Ct));
+        await GenerateCharges();
+        await Read<UserDto>(await SetWhatsAppConsent(holder, true));
+        Assert.Null((await Read<UserDto>(await SetWhatsAppConsent(holder, false))).WhatsAppConsentAt);
+
+        Assert.Equal(1, await SendDuesReminders());
+
+        var email = await Fixture.Emails.WaitFor(m => m.To == holder.Email && m.Subject == "Cuota de octubre: $ 11.500");
+        Assert.Contains("Además tenés pendiente: septiembre $ 11.500. Total a pagar: $ 23.000.", email.TextBody);
+        await Fixture.WhatsApp.AssertNone(_ => true);
+
+        // El Admin ve que no se le puede avisar por WhatsApp
+        var debtor = Assert.Single((await Read<PagedResult<DebtorDto>>(await admin.Client.GetAsync("/api/Billing/debtors", Ct))).Items);
+        Assert.False(debtor.HolderWhatsAppConsent);
     }
 
     [Fact]

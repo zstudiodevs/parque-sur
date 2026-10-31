@@ -1,0 +1,174 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideRouter } from '@angular/router';
+import { Observable, of, throwError } from 'rxjs';
+import { callup, match } from '../../components/match/match.testing';
+import { MatchesService } from '../../services/matches.service';
+import { TrainingsService } from '../../services/trainings.service';
+import { AuthStore } from '../../stores/auth.store';
+import { NotificationsStore } from '../../stores/notifications.store';
+import { Match } from '../../types/match.type';
+import { AppNotification } from '../../types/notification.type';
+import { TrainingOccurrence } from '../../types/training.type';
+import { Home } from './home';
+
+const training = (overrides: Partial<TrainingOccurrence> = {}): TrainingOccurrence => ({
+  slotId: 't1',
+  sportId: 's1',
+  sportName: 'Hockey',
+  categoryId: 'c1',
+  categoryName: 'Sub 14',
+  categoryGender: 'Female',
+  date: '2026-09-29',
+  startTime: '18:00:00',
+  endTime: '19:30:00',
+  location: 'Cancha 1',
+  isCancelled: false,
+  cancelReason: null,
+  canManage: false,
+  players: ['Lucía'],
+  ...overrides,
+});
+
+const mine = match({ callups: [callup({ isMine: true, canRespond: true })] });
+
+describe('Home', () => {
+  let fixture: ComponentFixture<Home>;
+  let el: HTMLElement;
+  let matches: { getMine: ReturnType<typeof vi.fn>; respond: ReturnType<typeof vi.fn> };
+  let trainings: { getMine: ReturnType<typeof vi.fn> };
+  let snackBar: { open: ReturnType<typeof vi.fn> };
+  const lastReceived = signal<AppNotification | null>(null);
+
+  async function render(
+    agenda: Observable<Match[]> = of([mine]),
+    week: Observable<TrainingOccurrence[]> = of([training()]),
+  ) {
+    matches = { getMine: vi.fn().mockReturnValue(agenda), respond: vi.fn() };
+    trainings = { getMine: vi.fn().mockReturnValue(week) };
+    snackBar = { open: vi.fn() };
+    lastReceived.set(null);
+    await TestBed.configureTestingModule({
+      imports: [Home],
+      providers: [
+        provideRouter([]),
+        { provide: MatchesService, useValue: matches },
+        { provide: TrainingsService, useValue: trainings },
+        { provide: NotificationsStore, useValue: { lastReceived } },
+        { provide: MatSnackBar, useValue: snackBar },
+      ],
+    }).compileComponents();
+    TestBed.inject(AuthStore).setUser({
+      id: 'u1',
+      firstName: 'Ana',
+      lastName: 'Pérez',
+      email: 'ana@example.com',
+      address: 'Calle 1',
+      city: 'Rosario',
+      birthDate: '1990-01-01',
+      gender: 'Female',
+      phoneNumber: '+5493410000000',
+      whatsAppConsentAt: null,
+    });
+    fixture = TestBed.createComponent(Home);
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+  }
+
+  const button = (label: string) =>
+    [...el.querySelectorAll<HTMLButtonElement>('app-match-card button')].find(
+      // El texto incluye el nombre del icono ("checkVa")
+      (b) => b.textContent?.trim().endsWith(label),
+    )!;
+
+  afterEach(() => localStorage.clear());
+
+  it('greets the user and shows the upcoming matches and the week trainings', async () => {
+    await render();
+
+    expect(el.querySelector('h1')?.textContent).toContain('Hola, Ana');
+    expect(el.querySelectorAll('app-match-card')).toHaveLength(1);
+    expect(trainings.getMine).toHaveBeenCalledWith(7);
+    const row = el.querySelector('.week li')!.textContent!.replace(/\s+/g, ' ');
+    expect(row).toContain('Sub 14 · 18:00–19:30');
+    expect(row).toContain('Hockey · Cancha 1 · Lucía');
+  });
+
+  it('marks cancelled trainings with the reason', async () => {
+    await render(of([]), of([training({ isCancelled: true, cancelReason: 'Lluvia' })]));
+
+    expect(el.querySelector('.week li')?.classList).toContain('cancelled');
+    expect(el.querySelector('.badge.negative')?.textContent?.trim()).toBe('Suspendido: Lluvia');
+  });
+
+  it('explains when there is nothing ahead', async () => {
+    await render(of([]), of([]));
+
+    expect(el.textContent).toContain('No tienes partidos por delante.');
+    expect(el.textContent).toContain('No hay entrenamientos esta semana');
+  });
+
+  it('shows the errors of each section', async () => {
+    const error = () => throwError(() => new HttpErrorResponse({ status: 500 }));
+    await render(error(), error());
+
+    expect(el.querySelectorAll('[role=alert]')).toHaveLength(2);
+  });
+
+  it('answers a callup and shows the updated match', async () => {
+    await render();
+    matches.respond.mockReturnValue(
+      of(
+        match({ confirmedCount: 1, pendingCount: 0, callups: [callup({ response: 'Confirmed' })] }),
+      ),
+    );
+
+    button('Va').click();
+    await fixture.whenStable();
+
+    expect(matches.respond).toHaveBeenCalledWith('m1', 'p1', 'Confirmed');
+    expect(snackBar.open).toHaveBeenCalledWith('Asistencia confirmada', undefined, {
+      duration: 3000,
+    });
+    expect(el.querySelector('app-match-card button')).toBeNull();
+  });
+
+  it('shows why an answer failed', async () => {
+    await render();
+    matches.respond.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { status: 400, code: 'MatchAlreadyStarted' },
+          }),
+      ),
+    );
+
+    button('No va').click();
+    await fixture.whenStable();
+
+    expect(matches.respond).toHaveBeenCalledWith('m1', 'p1', 'Declined');
+    expect(snackBar.open).toHaveBeenCalledWith(expect.any(String), 'Cerrar', { duration: 5000 });
+  });
+
+  it('reloads when a notification arrives', async () => {
+    await render();
+
+    lastReceived.set({
+      id: 'n1',
+      type: 'MatchCallup',
+      title: 'Te citaron',
+      body: '',
+      link: '/matches/m2',
+      createdAt: '2026-09-27T15:00:00Z',
+      readAt: null,
+    });
+    await fixture.whenStable();
+
+    expect(matches.getMine).toHaveBeenCalledTimes(2);
+    expect(trainings.getMine).toHaveBeenCalledTimes(2);
+  });
+});

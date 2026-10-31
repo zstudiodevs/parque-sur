@@ -11,4 +11,5 @@ public record UserDto(
     string City,
     DateOnly BirthDate,
     Gender Gender,
-    string PhoneNumber);
+    string PhoneNumber,
+    DateTime? WhatsAppConsentAt = null);

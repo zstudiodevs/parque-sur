@@ -4,9 +4,12 @@ using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using ParqueSur.Notifications.Application.Email;
 using ParqueSur.Notifications.Application.Publishing;
+using ParqueSur.Notifications.Application.WhatsApp;
+using ParqueSur.Notifications.Contracts.Channels;
 using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Notifications.Contracts.Services;
+using ParqueSur.Notifications.Contracts.WhatsApp;
 using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Directory;
 
@@ -91,5 +94,61 @@ public class NotificationsApplicationRegistrationTests
         using var provider = Build();
 
         Assert.Same(provider.GetRequiredService<EmailQueue>(), provider.GetRequiredService<IEmailSender>());
+    }
+
+    // --- Canales ------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Channels_OffByDefault_NothingSendsWhatsApp()
+    {
+        using var provider = Build();
+
+        Assert.Equal(new NotificationChannels(Email: false, WhatsApp: false), provider.GetRequiredService<NotificationChannels>());
+        Assert.Null(provider.GetService<IWhatsAppTransport>());
+        Assert.DoesNotContain(provider.GetServices<IHostedService>(), s => s is WhatsAppDispatcher);
+        // El email de recuperar la contraseña sale igual
+        Assert.Contains(provider.GetServices<IHostedService>(), s => s is EmailDispatcher);
+    }
+
+    [Fact]
+    public void Channels_ReadFromTheConfiguration()
+    {
+        using var provider = Build(settings: new()
+        {
+            [NotificationChannels.EmailKey] = "true",
+            [NotificationChannels.WhatsAppKey] = "true",
+        });
+
+        Assert.Equal(new NotificationChannels(Email: true, WhatsApp: true), provider.GetRequiredService<NotificationChannels>());
+    }
+
+    [Fact]
+    public void WhatsApp_On_WithoutFolder_OnlyLogs()
+    {
+        using var provider = Build(settings: new() { [NotificationChannels.WhatsAppKey] = "true" });
+
+        Assert.IsType<LogWhatsAppTransport>(provider.GetRequiredService<IWhatsAppTransport>());
+        Assert.Contains(provider.GetServices<IHostedService>(), s => s is WhatsAppDispatcher);
+    }
+
+    [Fact]
+    public void WhatsApp_On_WithFolder_WritesFiles()
+    {
+        using var provider = Build(settings: new()
+        {
+            [NotificationChannels.WhatsAppKey] = "true",
+            ["WhatsApp:PickupDirectory"] = "App_Data/whatsapp",
+        });
+
+        Assert.IsType<FileWhatsAppTransport>(provider.GetRequiredService<IWhatsAppTransport>());
+    }
+
+    [Fact]
+    public void WhatsApp_TransportRegisteredBefore_IsKept()
+    {
+        var transport = Substitute.For<IWhatsAppTransport>();
+        using var provider = Build(services => services.AddSingleton(transport), new() { [NotificationChannels.WhatsAppKey] = "true" });
+
+        Assert.Same(transport, provider.GetRequiredService<IWhatsAppTransport>());
     }
 }

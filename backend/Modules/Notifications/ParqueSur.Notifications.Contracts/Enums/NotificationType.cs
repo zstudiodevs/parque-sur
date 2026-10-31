@@ -30,4 +30,5 @@ public enum NotificationType
     TrainingRestored = 25,
     PaymentRegistered = 26,
     PaymentVoided = 27,
+    DuesReminder = 28,
 }

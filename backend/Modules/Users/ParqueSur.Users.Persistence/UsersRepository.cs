@@ -73,6 +73,24 @@ internal class UsersRepository(
 		return user.ToDto();
 	}
 
+	public async Task<UserDto> SetWhatsAppConsent(Guid userId, bool consent, CancellationToken cancellationToken)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		var user = await FindActiveUser(userId);
+		user.SetWhatsAppConsent(consent, clock.UtcNow);
+
+		var result = await userManager.UpdateAsync(user);
+		if (!result.Succeeded)
+		{
+			var errors = result.Errors.Select(e => e.Description).ToArray();
+			throw new UserUpdateFailedException(errors);
+		}
+
+		logger.LogWhatsAppConsentChanged(user.Id, consent);
+		return user.ToDto();
+	}
+
 	private async Task<User> FindActiveUser(Guid userId)
 	{
 		var user = await userManager.FindByIdAsync(userId.ToString());

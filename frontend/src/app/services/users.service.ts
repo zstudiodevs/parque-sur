@@ -20,4 +20,11 @@ export class UsersService {
       .put<User>(`${UsersService.baseUrl}/me`, request)
       .pipe(tap((user) => this.store.setUser(user)));
   }
+
+  /** Acepta o retira el consentimiento para recibir avisos por WhatsApp. */
+  setWhatsAppConsent(consent: boolean): Observable<User> {
+    return this.http
+      .put<User>(`${UsersService.baseUrl}/me/whatsapp-consent`, { consent })
+      .pipe(tap((user) => this.store.setUser(user)));
+  }
 }

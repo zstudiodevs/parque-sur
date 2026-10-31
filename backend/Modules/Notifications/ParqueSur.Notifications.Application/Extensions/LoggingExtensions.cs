@@ -43,6 +43,24 @@ internal static partial class LoggingExtensions
     [LoggerMessage(
         EventId = 9007,
         Level = LogLevel.Error,
-        Message = "Emails for {Count} notifications could not be queued")]
+        Message = "Emails or WhatsApp messages for {Count} notifications could not be queued")]
     internal static partial void LogNotificationEmailsFailed(this ILogger logger, int count, Exception exception);
+
+    [LoggerMessage(
+        EventId = 9008,
+        Level = LogLevel.Information,
+        Message = "WhatsApp message sent")]
+    internal static partial void LogWhatsAppSent(this ILogger logger);
+
+    [LoggerMessage(
+        EventId = 9009,
+        Level = LogLevel.Error,
+        Message = "WhatsApp message could not be sent after {Attempts} attempts")]
+    internal static partial void LogWhatsAppFailed(this ILogger logger, int attempts, Exception exception);
+
+    [LoggerMessage(
+        EventId = 9010,
+        Level = LogLevel.Warning,
+        Message = "WhatsApp message not sent (no provider or pickup directory configured)")]
+    internal static partial void LogWhatsAppNotConfigured(this ILogger logger);
 }

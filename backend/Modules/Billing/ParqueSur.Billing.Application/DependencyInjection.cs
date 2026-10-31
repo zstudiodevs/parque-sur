@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<BillingNotifier>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddRecurringJob<MonthlyChargesJob>(configuration, MonthlyChargesJob.Interval);
+        services.AddRecurringJob<DuesRemindersJob>(configuration, DuesRemindersJob.Interval);
         return services;
     }
 }

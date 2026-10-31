@@ -26,7 +26,14 @@ export type NotificationType =
   | 'TrainingCancelled'
   | 'TrainingRestored'
   | 'PaymentRegistered'
-  | 'PaymentVoided';
+  | 'PaymentVoided'
+  | 'DuesReminder';
+
+/** Por dónde salen los avisos además de la app (configuración del servidor, `GET /api/Notifications/channels`). */
+export interface NotificationChannels {
+  email: boolean;
+  whatsApp: boolean;
+}
 
 /** Notificación del usuario (`AppNotification` para no chocar con la `Notification` del navegador). */
 export interface AppNotification {

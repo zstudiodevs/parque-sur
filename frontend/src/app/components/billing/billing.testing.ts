@@ -9,6 +9,7 @@ export function debtor(overrides: Partial<Debtor> = {}): Debtor {
     holderFirstName: 'Juana',
     holderEmail: 'juana@parquesur.test',
     holderPhoneNumber: '+5491123456789',
+    holderWhatsAppConsent: true,
     overdueCount: 2,
     overdueAmount: 22000,
     oldestDueDate: '2026-07-10',

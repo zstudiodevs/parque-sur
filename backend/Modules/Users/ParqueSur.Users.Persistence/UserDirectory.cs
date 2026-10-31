@@ -53,5 +53,5 @@ internal class UserDirectory(UsersDbContext dbContext) : IUserDirectory
 		.Where(u => u.DeletedAt == null);
 
 	private static readonly System.Linq.Expressions.Expression<Func<User, UserSummaryDto>> ToSummary = u =>
-		new UserSummaryDto(u.Id, u.FirstName, u.LastName, u.Email!, u.BirthDate, u.Gender, u.PhoneNumber);
+		new UserSummaryDto(u.Id, u.FirstName, u.LastName, u.Email!, u.BirthDate, u.Gender, u.PhoneNumber, u.WhatsAppConsentAt != null);
 }

@@ -8,7 +8,9 @@ using ParqueSur.API;
 using ParqueSur.API.Tests;
 using ParqueSur.Billing.Persistence;
 using ParqueSur.Members.Persistence;
+using ParqueSur.Notifications.Contracts.Channels;
 using ParqueSur.Notifications.Contracts.Email;
+using ParqueSur.Notifications.Contracts.WhatsApp;
 using ParqueSur.Notifications.Persistence;
 using ParqueSur.Schedule.Persistence;
 using ParqueSur.Shared.Infrastructure.Jobs;
@@ -72,6 +74,9 @@ public class ApiFixture() : DatabaseFixture(
     /// <summary>Los emails que manda la API (en lugar de SMTP).</summary>
     public EmailCapture Emails { get; } = new();
 
+    /// <summary>Los mensajes de WhatsApp que manda la API (en lugar de Meta o la carpeta).</summary>
+    public WhatsAppCapture WhatsApp { get; } = new();
+
     public WebApplicationFactory<Program> Factory => factory ?? throw new InvalidOperationException("The fixture is not initialized.");
 
     protected override void AddServices(IServiceCollection services, IConfiguration configuration)
@@ -96,12 +101,16 @@ public class ApiFixture() : DatabaseFixture(
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             // Los procesos periódicos (recordatorios, limpieza) no corren solos: se prueban llamando al job
             .UseSetting(RecurringJobExtensions.EnabledKey, "false")
+            // Los avisos salen por todos los canales, capturados (apagados es la configuración por defecto)
+            .UseSetting(NotificationChannels.EmailKey, "true")
+            .UseSetting(NotificationChannels.WhatsAppKey, "true")
             // El mismo reloj que la fixture: emisión y validación de tokens, vigencias y panel en una fecha fija
             .ConfigureTestServices(services =>
             {
                 services.AddSingleton<TimeProvider>(Clock.Time);
                 services.AddSingleton<ILoggerProvider>(Logs);
                 services.AddSingleton<IEmailTransport>(Emails);
+                services.AddSingleton<IWhatsAppTransport>(WhatsApp);
             }));
 
         // Arranca el host: valida las opciones y ejecuta IdentitySeeder (crea los roles)

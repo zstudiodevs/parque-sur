@@ -1,19 +1,23 @@
 using Microsoft.Extensions.Logging;
 using ParqueSur.Notifications.Application.Extensions;
+using ParqueSur.Notifications.Application.WhatsApp;
+using ParqueSur.Notifications.Contracts.Channels;
 using ParqueSur.Notifications.Contracts.Dtos;
 using ParqueSur.Notifications.Contracts.Email;
 using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Notifications.Contracts.Repositories;
+using ParqueSur.Notifications.Contracts.WhatsApp;
 using ParqueSur.Shared.Infrastructure;
 using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Notifications.Application.Publishing;
 
 /// <summary>
-/// Guarda las notificaciones, las envía en tiempo real y encola por email las que lo piden
-/// (<see cref="NewNotification.SendEmail"/>). Se llama cuando la operación que las origina ya se guardó (en otro
-/// DbContext, sin transacción común), así que nunca lanza: un fallo se registra y la operación sigue siendo un éxito.
-/// Solo se propaga la cancelación.
+/// Guarda las notificaciones, las envía en tiempo real y encola por WhatsApp y por email las que lo piden
+/// (<see cref="NewNotification.SendWhatsApp"/>, <see cref="NewNotification.SendEmail"/>), solo por los canales activos
+/// (<see cref="NotificationChannels"/>): la app funciona siempre. Se llama cuando la operación que las origina ya se
+/// guardó (en otro DbContext, sin transacción común), así que nunca lanza: un fallo se registra y la operación sigue
+/// siendo un éxito. Solo se propaga la cancelación.
 /// </summary>
 internal class NotificationPublisher(
     ILogger<NotificationPublisher> logger,
@@ -21,6 +25,8 @@ internal class NotificationPublisher(
     INotificationPusher pusher,
     IUserDirectory userDirectory,
     IEmailSender emailSender,
+    WhatsAppQueue whatsAppQueue,
+    NotificationChannels channels,
     AppUrls appUrls) : INotificationPublisher
 {
     public const string EmailFooter = "Recibes este aviso porque eres socio del Club Parque Sur. Lo ves también en la app.";
@@ -54,10 +60,13 @@ internal class NotificationPublisher(
             }
         }
 
-        await EmailAsync([.. notifications.Where(n => n.SendEmail)], cancellationToken);
+        await SendOutsideTheAppAsync(
+            [.. notifications.Where(n => (n.SendEmail && channels.Email) || (n.SendWhatsApp && channels.WhatsApp))],
+            cancellationToken);
     }
 
-    private async Task EmailAsync(IReadOnlyList<NewNotification> notifications, CancellationToken cancellationToken)
+    /// <summary>WhatsApp si se pidió y se puede (canal activo, teléfono y consentimiento); si no, email si se pidió.</summary>
+    private async Task SendOutsideTheAppAsync(IReadOnlyList<NewNotification> notifications, CancellationToken cancellationToken)
     {
         if (notifications.Count == 0)
             return;
@@ -69,14 +78,26 @@ internal class NotificationPublisher(
             {
                 if (!users.TryGetValue(notification.UserId, out var user))
                     continue;
-                await emailSender.SendAsync(
-                    EmailTemplates.Build(
-                        user.Email,
-                        notification.Title,
-                        [$"Hola, {user.FirstName}:", notification.Body],
-                        notification.Link is null ? null : ("Ver en Parque Sur", appUrls.Link(notification.Link)),
-                        EmailFooter),
-                    cancellationToken);
+
+                var link = notification.Link is null ? null : appUrls.Link(notification.Link);
+                if (notification.SendWhatsApp && channels.WhatsApp && user.WhatsAppConsent && !string.IsNullOrWhiteSpace(user.PhoneNumber))
+                {
+                    await whatsAppQueue.SendAsync(
+                        new WhatsAppMessage(user.PhoneNumber, WhatsAppText(user.FirstName, notification, link)), cancellationToken);
+                    continue;
+                }
+
+                if (notification.SendEmail && channels.Email)
+                {
+                    await emailSender.SendAsync(
+                        EmailTemplates.Build(
+                            user.Email,
+                            notification.Title,
+                            [$"Hola, {user.FirstName}:", notification.Body],
+                            link is null ? null : ("Ver en Parque Sur", link),
+                            EmailFooter),
+                        cancellationToken);
+                }
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -84,4 +105,14 @@ internal class NotificationPublisher(
             logger.LogNotificationEmailsFailed(notifications.Count, ex);
         }
     }
+
+    /// <summary>"Hola, Juana." + el título en negrita (asteriscos de WhatsApp) + el texto + el enlace a la app.</summary>
+    internal static string WhatsAppText(string firstName, NewNotification notification, string? link) =>
+        string.Join("\n\n", new[]
+        {
+            $"Hola, {firstName}.",
+            $"*{notification.Title}*",
+            notification.Body,
+            link is null ? null : $"Ver en Parque Sur: {link}",
+        }.Where(part => part is not null));
 }

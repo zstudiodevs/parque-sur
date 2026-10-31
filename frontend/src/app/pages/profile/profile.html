@@ -166,7 +166,30 @@
     </form>
   </section>
 
-  <section class="section reveal" style="--i: 3" aria-labelledby="password-title">
+  <section class="section reveal" style="--i: 3" aria-labelledby="whatsapp-title">
+    <div class="section-header">
+      <h2 id="whatsapp-title">Avisos por WhatsApp</h2>
+    </div>
+
+    <div class="surface card consent">
+      <mat-slide-toggle
+        [checked]="whatsAppConsent()"
+        [disabled]="savingConsent()"
+        (change)="setWhatsAppConsent($event.checked)"
+      >
+        Recibir avisos del club por WhatsApp
+      </mat-slide-toggle>
+      <p class="muted">
+        Te escribimos al {{ formatPhone(user.phoneNumber) }} para recordarte la cuota del mes y lo
+        que quede pendiente. Podés desactivarlo cuando quieras.
+      </p>
+      @if (user.whatsAppConsentAt; as acceptedAt) {
+        <p class="muted small">Aceptado el {{ formatInstant(acceptedAt) }}.</p>
+      }
+    </div>
+  </section>
+
+  <section class="section reveal" style="--i: 4" aria-labelledby="password-title">
     <div class="section-header">
       <h2 id="password-title">Contraseña</h2>
     </div>

@@ -57,4 +57,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Reset password failed")]
     internal static partial void LogResetPasswordFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2010,
+        Level = LogLevel.Warning,
+        Message = "Set WhatsApp consent failed for user Id: {UserId}")]
+    internal static partial void LogSetWhatsAppConsentFailed(this ILogger logger, Guid userId, Exception exception);
 }

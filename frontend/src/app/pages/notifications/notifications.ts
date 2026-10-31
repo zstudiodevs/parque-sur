@@ -22,7 +22,7 @@ const PAGE_SIZE = 20;
 export function notificationIcon(type: NotificationType): string {
   if (type.startsWith('Match')) return 'event';
   if (type.startsWith('Training')) return 'fitness_center';
-  if (type.startsWith('Payment')) return 'payments';
+  if (type.startsWith('Payment') || type === 'DuesReminder') return 'payments';
   if (type.startsWith('Membership')) return 'badge';
   if (type.startsWith('Member')) return 'group';
   if (type.startsWith('Enrollment')) return 'sports';

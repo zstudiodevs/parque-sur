@@ -113,4 +113,31 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
         await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(id, request, CancellationToken.None)));
         await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(Guid.NewGuid(), request, CancellationToken.None)));
     }
+
+    [Fact]
+    public async Task SetWhatsAppConsent_PersistsTheDate_AndWithdrawingClearsIt()
+    {
+        var id = await CreateUser();
+        Assert.Null((await Users(r => r.GetUserById(id, CancellationToken.None))).WhatsAppConsentAt);
+
+        var accepted = await Users(r => r.SetWhatsAppConsent(id, true, CancellationToken.None));
+
+        Assert.NotNull(accepted.WhatsAppConsentAt);
+        Assert.Equal(Fixture.Clock.UtcNow, accepted.WhatsAppConsentAt!.Value, TimeSpan.FromSeconds(1));
+        Assert.Equal(accepted.WhatsAppConsentAt, (await Users(r => r.GetUserById(id, CancellationToken.None))).WhatsAppConsentAt);
+
+        await Users(r => r.SetWhatsAppConsent(id, false, CancellationToken.None));
+
+        Assert.Null((await Users(r => r.GetUserById(id, CancellationToken.None))).WhatsAppConsentAt);
+    }
+
+    [Fact]
+    public async Task SetWhatsAppConsent_UnknownOrDeleted_Throws()
+    {
+        var id = await CreateUser();
+        await DeleteUser(id);
+
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.SetWhatsAppConsent(id, true, CancellationToken.None)));
+        await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.SetWhatsAppConsent(Guid.NewGuid(), true, CancellationToken.None)));
+    }
 }

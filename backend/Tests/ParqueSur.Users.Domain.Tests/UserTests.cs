@@ -195,4 +195,37 @@ public class UserTests
 
         Assert.Equal(Now, user.LastLoginAt);
     }
+
+    [Fact]
+    public void SetWhatsAppConsent_StartsWithoutConsent_AndRecordsWhenAccepted()
+    {
+        var user = Create();
+        Assert.Null(user.WhatsAppConsentAt);
+
+        user.SetWhatsAppConsent(true, Now);
+
+        Assert.Equal(Now, user.WhatsAppConsentAt);
+    }
+
+    [Fact]
+    public void SetWhatsAppConsent_AcceptedAgain_KeepsTheFirstDate()
+    {
+        var user = Create();
+        user.SetWhatsAppConsent(true, Now);
+
+        user.SetWhatsAppConsent(true, Now.AddDays(3));
+
+        Assert.Equal(Now, user.WhatsAppConsentAt);
+    }
+
+    [Fact]
+    public void SetWhatsAppConsent_Withdrawn_ClearsTheDate()
+    {
+        var user = Create();
+        user.SetWhatsAppConsent(true, Now);
+
+        user.SetWhatsAppConsent(false, Now.AddDays(1));
+
+        Assert.Null(user.WhatsAppConsentAt);
+    }
 }

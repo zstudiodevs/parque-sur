@@ -24,6 +24,7 @@ describe('Notifications page helpers', () => {
     expect(notificationIcon('MemberAdded')).toBe('group');
     expect(notificationIcon('EnrollmentRejected')).toBe('sports');
     expect(notificationIcon('CoachAssigned')).toBe('sports_score');
+    expect(notificationIcon('DuesReminder')).toBe('payments');
   });
 
   it('marks bad news', () => {

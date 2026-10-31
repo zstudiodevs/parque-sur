@@ -17,7 +17,12 @@ export interface User {
   birthDate: string;
   gender: Gender;
   phoneNumber: string;
+  /** Cuándo aceptó recibir avisos por WhatsApp (instante UTC); `null` si no aceptó o lo retiró. */
+  whatsAppConsentAt: string | null;
 }
 
-/** Datos editables del perfil (`PUT /api/Users/me`): todo menos el Id y el email. */
-export type UpdateProfileRequest = Omit<User, 'id' | 'email'>;
+/**
+ * Datos editables del perfil (`PUT /api/Users/me`): todo menos el Id, el email y el consentimiento de WhatsApp (que
+ * tiene su propio endpoint).
+ */
+export type UpdateProfileRequest = Omit<User, 'id' | 'email' | 'whatsAppConsentAt'>;

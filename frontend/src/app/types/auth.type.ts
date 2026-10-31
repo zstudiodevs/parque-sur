@@ -10,7 +10,7 @@ export interface LoginRequest {
   password: string;
 }
 
-export type RegisterRequest = Omit<User, 'id'> & {
+export type RegisterRequest = Omit<User, 'id' | 'whatsAppConsentAt'> & {
   password: string;
 };
 

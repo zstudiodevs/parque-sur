@@ -19,24 +19,34 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { UsersService } from '../../services/users.service';
 import { AuthStore } from '../../stores/auth.store';
 import { Gender, GENDER_OPTIONS, UpdateProfileRequest, User } from '../../types/user.type';
+import { toApiErrorMessage } from '../../utils/api-errors';
 import { toAuthError } from '../../utils/auth-errors';
-import { fromIsoDate, provideSpanishDates, startOfToday, toIsoDate } from '../../utils/dates';
+import {
+  DATE_LOCALE,
+  fromIsoDate,
+  provideSpanishDates,
+  startOfToday,
+  toIsoDate,
+} from '../../utils/dates';
 import {
   composePhoneNumber,
   DEFAULT_PHONE_COUNTRY,
   findPhoneCountry,
+  formatPhoneNumber,
   PHONE_AREA_MAX,
   PHONE_COUNTRIES,
   PHONE_NATIONAL_MAX,
   splitPhoneNumber,
   validatePhoneParts,
 } from '../../utils/phone';
+import { parseUtc } from '../../utils/relative-time';
 import { PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 
 interface ProfileModel {
@@ -67,7 +77,8 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
 };
 
 /**
- * "Mi perfil": editar los datos personales (`PUT /api/Users/me`; el email no se puede cambiar) y la contraseña.
+ * "Mi perfil": editar los datos personales (`PUT /api/Users/me`; el email no se puede cambiar), aceptar o retirar los
+ * avisos por WhatsApp (se guarda al tocar el interruptor) y cambiar la contraseña.
  * Tras cambiar la contraseña, `AuthService.changePassword` vuelve a iniciar sesión con la nueva.
  */
 @Component({
@@ -81,6 +92,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
     MatInputModule,
     MatProgressSpinnerModule,
     MatSelectModule,
+    MatSlideToggleModule,
   ],
   // Proveedores de fechas a nivel de componente: en la raíz arrastrarían el datepicker al bundle inicial.
   providers: [provideSpanishDates()],
@@ -275,6 +287,38 @@ export class Profile {
   protected onSubmitPassword(event: Event): void {
     event.preventDefault();
     void submit(this.passwordForm, this.passwordSubmission);
+  }
+
+  // --- Avisos por WhatsApp ------------------------------------------------------------------------
+
+  protected readonly formatPhone = formatPhoneNumber;
+  /** Lo que muestra el interruptor: sigue al usuario guardado y vuelve atrás si guardar falla. */
+  protected readonly whatsAppConsent = linkedSignal(() => !!this.store.user()?.whatsAppConsentAt);
+  protected readonly savingConsent = signal(false);
+
+  protected async setWhatsAppConsent(consent: boolean): Promise<void> {
+    this.whatsAppConsent.set(consent);
+    this.savingConsent.set(true);
+    try {
+      await firstValueFrom(this.usersService.setWhatsAppConsent(consent));
+      this.snackBar.open(
+        consent
+          ? 'Vas a recibir los avisos por WhatsApp'
+          : 'Ya no vas a recibir avisos por WhatsApp',
+        'Cerrar',
+        { duration: 4000 },
+      );
+    } catch (error) {
+      this.whatsAppConsent.set(!consent);
+      this.snackBar.open(toApiErrorMessage(error), 'Cerrar', { duration: 5000 });
+    } finally {
+      this.savingConsent.set(false);
+    }
+  }
+
+  /** Un instante UTC de la API como fecha local ("30/10/2026"). */
+  protected formatInstant(iso: string): string {
+    return parseUtc(iso).toLocaleDateString(DATE_LOCALE);
   }
 }
 

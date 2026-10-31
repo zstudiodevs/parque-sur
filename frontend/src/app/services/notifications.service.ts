@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environment/environment';
 import { PagedResult } from '../types/membership.type';
-import { AppNotification, UnreadCount } from '../types/notification.type';
+import { AppNotification, NotificationChannels, UnreadCount } from '../types/notification.type';
 
 export interface NotificationsQuery {
   unreadOnly?: boolean;
@@ -31,6 +31,11 @@ export class NotificationsService {
     if (query.page) params = params.set('page', query.page);
     if (query.pageSize) params = params.set('pageSize', query.pageSize);
     return this.http.get<PagedResult<AppNotification>>(this.baseUrl, { params });
+  }
+
+  /** Por dónde salen los avisos además de la app (email, WhatsApp). */
+  channels(): Observable<NotificationChannels> {
+    return this.http.get<NotificationChannels>(`${this.baseUrl}/channels`);
   }
 
   unreadCount(): Observable<UnreadCount> {

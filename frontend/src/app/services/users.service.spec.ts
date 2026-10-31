@@ -36,7 +36,28 @@ describe('UsersService', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual(request);
 
-    const user: User = { id: 'u1', email: 'ana@parquesur.test', ...request };
+    const user: User = {
+      id: 'u1',
+      email: 'ana@parquesur.test',
+      ...request,
+      whatsAppConsentAt: null,
+    };
+    req.flush(user);
+    expect(TestBed.inject(AuthStore).user()).toEqual(user);
+  });
+
+  it('sets the WhatsApp consent and stores the returned user', () => {
+    service.setWhatsAppConsent(true).subscribe();
+    const req = httpMock.expectOne(`${environment.apiUrl}/users/me/whatsapp-consent`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ consent: true });
+
+    const user: User = {
+      id: 'u1',
+      email: 'ana@parquesur.test',
+      ...request,
+      whatsAppConsentAt: '2026-10-30T15:00:00Z',
+    };
     req.flush(user);
     expect(TestBed.inject(AuthStore).user()).toEqual(user);
   });

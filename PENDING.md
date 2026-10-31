@@ -55,18 +55,20 @@ Módulo nuevo con su schema `Billing` y las capas de siempre (EventId 13xxx / 14
 
 - [x] **Mientras tanto, a mano** (30/10/2026): "Avisar por WhatsApp" en cada deudor de **Cuotas** (`/admin/debtors`) abre `wa.me` con el recordatorio escrito (cuotas vencidas por mes, la que todavía no venció y el total) para mandarlo desde el teléfono del Admin. No necesita a Meta. El texto (`debtReminderMessage`) sirve de base para la plantilla.
 
-- [ ] `IWhatsAppSender` en Notifications.Contracts, con una **cola y un dispatcher** como los del email (`EmailQueue`/`EmailDispatcher`: reintentos con espera creciente).
-- [ ] Transportes según configuración (`WhatsApp:Provider`): **Meta WhatsApp Cloud API** (directo, con `PhoneNumberId` y token en user-secrets / `.env`), **`PickupDirectory`** (deja cada mensaje como archivo, para desarrollo y demo) y **log** (por defecto y en `Testing`; los tests de la API lo reemplazan por una captura como `EmailCapture`).
+- [x] **Canales configurables** (30/10/2026): `Notifications:EmailEnabled` y `Notifications:WhatsAppEnabled`, apagados por defecto. La app (la campanita) funciona siempre; con un canal apagado no se encola nada ni se generan archivos (decisión del 30/10: no sabemos qué almacenamiento habrá). El email de recuperar la contraseña sale igual.
+- [x] Cola y dispatcher de WhatsApp como los del email (`WhatsAppQueue`/`WhatsAppDispatcher`) con `IWhatsAppTransport`: **`PickupDirectory`** (cada mensaje como `.txt`, para desarrollo y demo) y **log**; los tests de la API usan `WhatsAppCapture` (30/10/2026).
+- [ ] Transporte **Meta WhatsApp Cloud API** (directo, con `PhoneNumberId` y token en user-secrets / `.env`).
 - [ ] **Plantillas**: los mensajes que inicia el club tienen que usar plantillas aprobadas por Meta, con variables. Los parámetros **no admiten saltos de línea**, así que la deuda por mes va en una sola línea ("septiembre $ 42.000, octubre $ 42.000") o en una plantilla con un número fijo de variables. Definir las plantillas en código (nombre + idioma `es_AR` + parámetros) y documentar el texto que se cargó en Meta.
-- [ ] Teléfono: el E.164 que ya guarda Users (`phoneNumber`). Validar que exista; si no tiene teléfono o el envío falla, **email como respaldo**.
-- [ ] **Consentimiento** (lo exige la política de WhatsApp Business): preferencia "Recibir avisos por WhatsApp" en "Mi perfil", con fecha de aceptación. Decidir si arranca activada al registrarse con un texto claro, o si se pide.
+- [x] Teléfono: el E.164 que ya guarda Users. Sin teléfono, sin consentimiento o con el canal apagado, **email como respaldo** (si el canal de email está activo) (30/10/2026). Falta: respaldo por email cuando el envío por Meta falle.
+- [x] **Consentimiento** (lo exige la política de WhatsApp Business): "Avisos por WhatsApp" en "Mi perfil", con fecha de aceptación (`WhatsAppConsentAt`). Arranca **sin consentimiento**: lo da el socio. Con el canal WhatsApp activo, el botón "Avisar por WhatsApp" de deudores se deshabilita para quien no consintió (30/10/2026).
+- [ ] Decidir con el club si se pide el consentimiento al registrarse (hoy solo desde "Mi perfil").
 - [ ] Opcional: webhook de estados de Meta (entregado / leído / fallido) para mostrarle al Admin a quién no le llegó.
-- [ ] `NewNotification` con canales (`SendEmail` hoy; sumar `SendWhatsApp`) para que otros avisos también puedan salir por WhatsApp (citación y suspensiones, a definir con el club).
+- [x] `NewNotification.SendWhatsApp` (30/10/2026). Falta decidir con el club qué otros avisos salen por WhatsApp (citación, suspensiones).
 
 ### 1.3 Aviso de cuota
 
-- [ ] `DuesReminderJob`: el día 1 (tras generar las cuotas), a cada **titular** de una afiliación con cuota del mes: monto del mes, vencimiento, deuda anterior por mes y total. Una sola vez por cuota (`ReminderSentAt`, como `Match.ReminderSentAt`), aunque se reinicie la API.
-- [ ] Mismo texto en la notificación de la app (enlace al estado de cuenta) y por email como respaldo.
+- [x] `DuesRemindersJob` (30/10/2026): en cuanto se generan las cuotas, a cada **titular**: monto del mes, vencimiento, deuda anterior por mes y total. Una sola vez por cuota (`ReminderSentAt`), aunque se reinicie la API; no avisa cuotas ya vencidas.
+- [x] En la app siempre (enlace al estado de cuenta); por WhatsApp si se puede y si no por email, según los canales activos (30/10/2026).
 - [ ] Definir con el club si hay un **segundo aviso** antes del vencimiento (p. ej. el día 8 a quien todavía no pagó) y otro después del día 10 a los morosos.
 
 ### Decisiones a confirmar con el club

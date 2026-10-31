@@ -110,6 +110,7 @@ internal class BillingService(
                         holder?.FirstName ?? string.Empty,
                         holder?.Email ?? string.Empty,
                         holder?.PhoneNumber,
+                        holder?.WhatsAppConsent ?? false,
                         d.OverdueCount,
                         d.OverdueAmount,
                         d.OldestDueDate,

@@ -17,6 +17,7 @@ public interface IUserDirectory
 }
 
 /// <param name="PhoneNumber">Teléfono en formato E.164 (p. ej. para que un entrenador contacte a la familia de un jugador).</param>
+/// <param name="WhatsAppConsent">Aceptó recibir avisos por WhatsApp.</param>
 public record UserSummaryDto(
     Guid Id,
     string FirstName,
@@ -24,4 +25,5 @@ public record UserSummaryDto(
     string Email,
     DateOnly BirthDate,
     Gender Gender,
-    string? PhoneNumber = null);
+    string? PhoneNumber = null,
+    bool WhatsAppConsent = false);

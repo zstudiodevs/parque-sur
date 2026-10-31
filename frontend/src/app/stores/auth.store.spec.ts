@@ -46,6 +46,7 @@ describe('AuthStore', () => {
       birthDate: '1990-01-01',
       gender: 'Female',
       phoneNumber: '+34600000000',
+      whatsAppConsentAt: null,
     });
 
     store.clear();

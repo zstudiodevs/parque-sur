@@ -33,4 +33,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Payment {PaymentId} voided")]
     internal static partial void LogPaymentVoided(this ILogger logger, Guid paymentId);
+
+    [LoggerMessage(
+        EventId = 13006,
+        Level = LogLevel.Information,
+        Message = "{Count} charges marked as reminded")]
+    internal static partial void LogChargesReminded(this ILogger logger, int count);
 }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using ParqueSur.API.Realtime;
 using ParqueSur.Members.Contracts.Dtos;
+using ParqueSur.Notifications.Contracts.Channels;
 using ParqueSur.Notifications.Contracts.Dtos;
 using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Shared.Pagination;
@@ -26,6 +27,16 @@ public class NotificationEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
     /// <summary>Solicitud de afiliación pendiente del socio.</summary>
     private static async Task<MembershipDto> RequestMembership(Session member, Guid planId) =>
         await Read<MembershipDto>(await member.Client.PostAsJsonAsync("/api/Memberships/me", new RequestMembershipRequest(planId), Json, Ct));
+
+    [Fact]
+    public async Task Channels_AreTheServerConfiguration()
+    {
+        var juana = await SignIn("juana@parquesur.test");
+
+        // La fixture activa los dos (apagados es lo que trae la configuración por defecto)
+        Assert.Equal(new NotificationChannels(Email: true, WhatsApp: true),
+            await Read<NotificationChannels>(await juana.Client.GetAsync("/api/Notifications/channels", Ct)));
+    }
 
     [Fact]
     public async Task ApproveMembership_NotifiesHolderOnly()

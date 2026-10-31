@@ -75,4 +75,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Password reset for user Id: {UserId}")]
     internal static partial void LogPasswordReset(this ILogger logger, Guid userId);
+
+    [LoggerMessage(
+        EventId = 1013,
+        Level = LogLevel.Information,
+        Message = "WhatsApp consent set to {Consent} for user Id: {UserId}")]
+    internal static partial void LogWhatsAppConsentChanged(this ILogger logger, Guid userId, bool consent);
 }

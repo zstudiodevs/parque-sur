@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ParqueSur.API.Extensions;
+using ParqueSur.Notifications.Contracts.Channels;
 using ParqueSur.Notifications.Contracts.Dtos;
 using ParqueSur.Notifications.Contracts.Services;
 using ParqueSur.Shared.Pagination;
@@ -25,6 +26,11 @@ public class NotificationsController(INotificationsService notificationsService)
         var result = await notificationsService.GetMineAsync(userId, unreadOnly, page, pageSize, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
+
+    /// <summary>Por qué canales salen los avisos además de la app (la configuración del servidor).</summary>
+    [HttpGet("channels")]
+    [ProducesResponseType<NotificationChannels>(StatusCodes.Status200OK)]
+    public IActionResult GetChannels([FromServices] NotificationChannels channels) => Ok(channels);
 
     [HttpGet("unread-count")]
     [ProducesResponseType<UnreadCountDto>(StatusCodes.Status200OK)]

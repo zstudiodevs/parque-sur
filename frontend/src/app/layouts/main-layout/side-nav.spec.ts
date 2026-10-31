@@ -37,6 +37,7 @@ async function render(admin: boolean, coach = false) {
     birthDate: '1990-01-01',
     gender: 'Female',
     phoneNumber: '+5493410000000',
+    whatsAppConsentAt: null,
   });
   const fixture = TestBed.createComponent(Host);
   fixture.componentInstance.isCoach = coach;

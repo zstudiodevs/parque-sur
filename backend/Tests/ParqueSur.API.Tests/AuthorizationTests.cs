@@ -13,6 +13,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "POST", "/api/Auth/change-password" },
         { "GET", "/api/Auth/me" },
         { "PUT", "/api/Users/me" },
+        { "PUT", "/api/Users/me/whatsapp-consent" },
         { "GET", "/api/Sports" },
         { "GET", $"/api/Sports/{Id}" },
         { "GET", "/api/Plans" },
@@ -27,6 +28,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "GET", $"/api/Coaches/me/categories/{Id}/players" },
         { "GET", "/api/Notifications" },
         { "GET", "/api/Notifications/unread-count" },
+        { "GET", "/api/Notifications/channels" },
         { "POST", $"/api/Notifications/{Id}/read" },
         { "POST", "/api/Notifications/read-all" },
         { "GET", "/api/Matches/me" },
@@ -142,6 +144,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
     [InlineData("/api/Coaches/me")]
     [InlineData("/api/Notifications")]
     [InlineData("/api/Notifications/unread-count")]
+    [InlineData("/api/Notifications/channels")]
     [InlineData("/api/Matches/me")]
     [InlineData("/api/Trainings/me")]
     public async Task MemberEndpoint_WithSession_ReturnsOk(string url)

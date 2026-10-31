@@ -38,6 +38,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
     {
         await Fixture.ResetAsync();
         Fixture.Emails.Clear();
+        Fixture.WhatsApp.Clear();
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

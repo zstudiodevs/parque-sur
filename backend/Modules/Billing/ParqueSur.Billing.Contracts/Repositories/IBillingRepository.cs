@@ -36,4 +36,13 @@ public interface IBillingRepository
         int minOverdueCount, IReadOnlyCollection<Guid>? holderUserIds, int page, int pageSize, CancellationToken cancellationToken);
 
     Task<BillingStatsDto> GetStats(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Las cuotas de <paramref name="month"/> con saldo que todavía no se avisaron ni vencieron (al <paramref name="today"/>),
+    /// cada una con las cuotas anteriores de su afiliación que siguen con saldo.
+    /// </summary>
+    Task<IReadOnlyList<DuesReminderDto>> GetDueReminders(DateOnly month, DateOnly today, CancellationToken cancellationToken);
+
+    /// <summary>Marca las cuotas como avisadas: no se vuelven a avisar aunque se reinicie la API.</summary>
+    Task MarkReminded(IReadOnlyCollection<Guid> chargeIds, CancellationToken cancellationToken);
 }

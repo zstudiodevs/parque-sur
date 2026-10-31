@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using ParqueSur.Billing.Application.Extensions;
 using ParqueSur.Billing.Contracts.Dtos;
@@ -72,6 +73,50 @@ internal class BillingNotifier(ILogger<BillingNotifier> logger, INotificationPub
         {
             logger.LogNotificationsFailed(nameof(PaymentVoidedAsync), ex);
         }
+    }
+
+    /// <summary>
+    /// El aviso de la cuota del mes a cada titular: monto, vencimiento y, si debe meses anteriores, el detalle por mes y el
+    /// total. Por WhatsApp si se puede y, si no, por email (lo resuelve Notifications según los canales activos). Un fallo
+    /// solo se registra.
+    /// </summary>
+    public async Task DuesRemindersAsync(IReadOnlyList<DuesReminderDto> reminders, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var year = clock.Today.Year;
+            NewNotification[] notifications = [.. reminders
+                .Where(r => r.HolderUserId != Guid.Empty)
+                .Select(r => new NewNotification(
+                    r.HolderUserId,
+                    NotificationType.DuesReminder,
+                    Trim(DuesReminderTitle(r, year), NotificationLimits.TitleMaxLength),
+                    Trim(DuesReminderBody(r, year), NotificationLimits.BodyMaxLength),
+                    AccountLink,
+                    SendEmail: true,
+                    SendWhatsApp: true))];
+            await publisher.PublishAsync(notifications, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogNotificationsFailed(nameof(DuesRemindersAsync), ex);
+        }
+    }
+
+    /// <summary>"Cuota de noviembre: $ 45.000".</summary>
+    internal static string DuesReminderTitle(DuesReminderDto reminder, int year) =>
+        $"Cuota de {BillingTexts.Month(reminder.Month, year)}: {BillingTexts.Money(reminder.Balance)}";
+
+    /// <summary>"Vence el 10/11. Además tenés pendiente: septiembre $ 42.000, octubre $ 42.000. Total a pagar: $ 129.000."</summary>
+    internal static string DuesReminderBody(DuesReminderDto reminder, int year)
+    {
+        var due = $"Vence el {reminder.DueDate.ToString("dd/MM", CultureInfo.InvariantCulture)}.";
+        if (reminder.PreviousCharges.Count == 0)
+            return due;
+
+        var previous = string.Join(", ", reminder.PreviousCharges.Select(c => $"{BillingTexts.Month(c.Month, year)} {BillingTexts.Money(c.Balance)}"));
+        var total = reminder.Balance + reminder.PreviousCharges.Sum(c => c.Balance);
+        return $"{due} Además tenés pendiente: {previous}. Total a pagar: {BillingTexts.Money(total)}.";
     }
 
     private static string Trim(string text, int maxLength) =>
