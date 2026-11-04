@@ -1,0 +1,12 @@
+# Variante liviana sin Elastic Stack (Elasticsearch, Kibana y APM Server, ~2 GB de RAM): la API no espera a
+# apm-server ni exporta OTLP. La usa demo.ps1 salvo con -ConObservabilidad:
+#   docker compose -f docker-compose.yml -f docker-compose.sin-observabilidad.yml up -d frontend mailpit
+services:
+  api:
+    depends_on: !override
+      mailpit:
+        condition: service_started
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: ""

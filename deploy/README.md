@@ -13,6 +13,24 @@ observabilidad con OpenTelemetry → Elastic APM Server → Elasticsearch → Ki
 | `db-init` | Crea la base y los logins (`parquesur_app`, `parquesur_tests`) y termina | — |
 | `elasticsearch` / `kibana` / `apm-server` | Logs, trazas y métricas de la API | Kibana: http://localhost:5601 |
 
+## Demo en un paso (`demo.ps1`)
+
+Desde la raíz del repo, en PowerShell (o doble clic en `deploy\demo.cmd`, que no depende de la política de ejecución):
+
+```powershell
+.\deploy\demo.ps1                                    # build + contenedores + abre http://localhost:8080
+.\deploy\demo.ps1 -AdminEmail admin@parquesur.test   # además deja a ese usuario como Admin (si no existe, lo registra)
+.\deploy\demo.ps1 -SinBuild                          # sin reconstruir (sin internet: construir antes, con conexión)
+.\deploy\demo.ps1 -ConObservabilidad                 # también Elasticsearch, Kibana y APM Server
+.\deploy\demo.ps1 -Detener                           # detiene todo, conserva los datos
+```
+
+Arranca Docker Desktop si no está corriendo, crea `deploy/.env` con contraseñas al azar si no existe, construye las
+imágenes, levanta los contenedores, espera a que la API responda a través de nginx y abre el navegador. Sin
+`-ConObservabilidad` usa `docker-compose.sin-observabilidad.yml`, que saca a Elastic Stack (~2 GB de RAM) de las
+dependencias de la API y apaga la exportación OTLP. El build necesita internet (imágenes base, NuGet y npm); levantar
+con `-SinBuild` no, siempre que las imágenes ya estén en la máquina.
+
 ## Arranque
 
 ```bash
