@@ -1,0 +1,45 @@
+# Blueprint de Render (infraestructura como código). Ver ROADMAP-DESPLIEGUE.md.
+# Por ahora solo el frontend (Fase 4); la Fase 5 agrega el web service de la API (Docker) con sus variables.
+# Los secretos nunca van acá: se cargan en el panel de Render (sync: false).
+
+services:
+  # Frontend: Angular compilado como sitio estático (gratis). Habla con la API en otro dominio (CORS).
+  - type: web
+    runtime: static
+    name: parquesur-app
+    rootDir: frontend
+    # Node: frontend/.node-version. La configuración "render" usa environment.render.ts (URL absoluta de la API).
+    buildCommand: npm ci && npm run build -- --configuration render
+    staticPublishPath: dist/parque-sur/browser
+    # Solo reconstruir cuando cambia el frontend
+    buildFilter:
+      paths:
+        - frontend/**
+    pullRequestPreviewsEnabled: false
+    # Rutas de la SPA (/membership, /admin/...): si no hay un archivo con ese nombre, index.html
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # Equivalentes a frontend/nginx.conf
+    headers:
+      # index.html y rutas de la SPA: sin caché, para tomar cada despliegue nuevo
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+      # Archivos con hash en el nombre (outputHashing: all): caché larga
+      - path: /*.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*.css
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY

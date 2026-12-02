@@ -247,17 +247,31 @@ clave de Brevo del club.
 
 ### Fase 4 — Frontend como sitio estático
 
-- [ ] Configuración de build `render` con `environment.render.ts` (`fileReplacements`): `apiUrl` y `hubUrl`
-      absolutos (`https://api.<dominio>/api`, `…/api/hubs/notifications`). `environment.ts` sigue con `/api` para el
-      nginx de `deploy/`. El cliente de SignalR ya usa `withCredentials: false`, así que funciona entre dominios
-      distintos.
-- [ ] Render Static Site: build `npm ci && npm run build -- --configuration render`, publicar
-      `dist/parque-sur/browser`, versión de Node fijada (`NODE_VERSION` o `.node-version`, la que pida Angular 22).
-- [ ] Reescritura `/*` → `/index.html` (rutas de la SPA).
-- [ ] Encabezados equivalentes a `frontend/nginx.conf`: archivos con hash → `Cache-Control: public, max-age=31536000,
-      immutable`; `index.html` → `no-cache`; más los de seguridad que tenga el nginx.
-- [ ] Si la API queda en el plan gratis: mientras `restoreSession` espera, mostrar "Conectando con el servidor…" en
-      vez de una pantalla en blanco durante el arranque en frío.
+> **Hecha el 02/12/2026** (rama `feature/static-frontend`). El build `render`, servido por un nginx sin proxy con la
+> configuración de `render.yaml` (otro origen que la API, como en Render), funcionó contra la API local:
+> - una ruta profunda carga la SPA;
+> - el login pasa por CORS;
+> - la notificación de la afiliación aprobada llegó en tiempo real por el WebSocket.
+
+- [x] Configuración de build `render` con `environment.render.ts` (`fileReplacements`).
+  - `apiUrl`/`hubUrl` absolutos: hoy `https://parquesur-api.onrender.com`, la URL de Render del servicio
+    `parquesur-api`. Cambiarla en la Fase 6.
+  - `environment.ts` sigue con `/api` para el nginx de `deploy/`.
+  - El cliente de SignalR ya usa `withCredentials: false`, así que funciona entre dominios distintos.
+- [x] Render Static Site en **`render.yaml`** (servicio `parquesur-app`):
+  - build `npm ci && npm run build -- --configuration render` en `frontend/`;
+  - publica `dist/parque-sur/browser`;
+  - Node fijado en `frontend/.node-version` (24; Angular 22 pide `^22.22.3 || ^24.15.0 || >=26`).
+- [x] Reescritura `/*` → `/index.html` (rutas de la SPA).
+- [x] Encabezados:
+  - `/*` → `no-cache`; `*.js`/`*.css` (todos con hash) → `public, max-age=31536000, immutable`;
+  - de seguridad: `X-Content-Type-Options`, `Referrer-Policy` y `X-Frame-Options`, también en `frontend/nginx.conf`.
+  - De paso se corrigió la regex de caché de `nginx.conf`, que no cubría los hash con `_` o `-`.
+  - CSP queda para la Fase 7.
+- [x] "Conectando con el servidor…" en `index.html`, dentro de `<app-root>`: lo reemplaza Angular al arrancar.
+  - Aparece a los 1,5 s, solo con CSS, mientras `restoreSession` espera a la API.
+  - Probado con un servidor que no responde.
+  - Sin sesión guardada no se espera a la API: la demora se ve en el botón de login.
 
 **Terminado cuando**: el build `render` pasa los tests y, servido en local contra la API de la Fase 3, se puede
 iniciar sesión y recibir una notificación en tiempo real.
@@ -268,8 +282,9 @@ iniciar sesión y recibir una notificación en tiempo real.
       tests del frontend. Es el pendiente "CI" de `PENDING.md`.
 - [ ] **Despliegue**: Render despliega solo desde `main`, y solo si el CI pasó ("Auto-Deploy: After CI Checks
       Pass", si está disponible; si no, deploy hook llamado desde el workflow).
-- [ ] **`render.yaml`** (Blueprint) con el web service y el static site, región, plan, health check, reescrituras,
-      encabezados y la lista de variables (secretos con `sync: false`).
+- [ ] **`render.yaml`** (Blueprint): ya tiene el static site (Fase 4).
+  - Falta el web service: región, plan y health check.
+  - Falta la lista de variables, con los secretos en `sync: false`.
 - [ ] **Backup nocturno**: workflow programado que corre `pg_dump` (cliente de la misma versión que el servidor) de
       los schemas de la app, lo **cifra** (age o gpg; la clave privada fuera de GitHub) y lo sube al almacenamiento
       elegido. Retención de 30 días. Aviso si falla (los workflows fallidos ya mandan email).
@@ -286,6 +301,12 @@ restaurado con éxito en una base local.
 - [ ] **Render**: aplicar el `render.yaml` (región Virginia), cargar las variables (tabla de abajo) y desplegar.
 - [ ] **Dominio**: `api.<dominio>` → web service y `app.<dominio>` → static site (CNAME; Render emite los
       certificados). Actualizar `App__FrontendUrl` y `Cors__AllowedOrigins__0`.
+  - Actualizar también `frontend/src/environment/environment.render.ts`, que apunta a
+    `parquesur-api.onrender.com`.
+  - Sin dominio: confirmar que Render le dio a la API esa URL. Si el nombre estaba tomado, le agrega un sufijo.
+- [ ] **Encabezados del sitio**: comprobar con `curl -I` que `index.html` llega con `no-cache` y los `.js` con
+      `immutable`. Las dos reglas de `Cache-Control` de `render.yaml` coinciden en los `.js`; si gana la de `/*`, cambiarla
+      por reglas más específicas.
 - [ ] **Email**: verificar el dominio en el proveedor (SPF, DKIM y DMARC en el DNS).
 - [ ] **Monitoreo**: UptimeRobot (o similar) sobre `https://api.<dominio>/health` con aviso por email. En el plan
       gratis también hace de ping para que no se apague.
