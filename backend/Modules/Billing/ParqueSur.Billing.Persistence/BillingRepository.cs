@@ -1,4 +1,3 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParqueSur.Billing.Contracts;
@@ -8,6 +7,7 @@ using ParqueSur.Billing.Contracts.Repositories;
 using ParqueSur.Billing.Domain.Entities;
 using ParqueSur.Billing.Persistence.Exceptions;
 using ParqueSur.Billing.Persistence.Extensions;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.Time;
 
@@ -15,9 +15,6 @@ namespace ParqueSur.Billing.Persistence;
 
 internal class BillingRepository(ILogger<BillingRepository> logger, BillingDbContext dbContext, ClubClock clock) : IBillingRepository
 {
-	// Errores de SQL Server por clave duplicada en un índice único
-	private static readonly int[] UniqueViolationErrors = [2601, 2627];
-
 	/// <summary>Las que tienen algo por pagar (en la BD: sin calcular el saldo).</summary>
 	private static readonly ChargeStatus[] OpenStatuses = [ChargeStatus.Pending, ChargeStatus.PartiallyPaid];
 
@@ -72,7 +69,7 @@ internal class BillingRepository(ILogger<BillingRepository> logger, BillingDbCon
 		{
 			await dbContext.SaveChangesAsync(cancellationToken);
 		}
-		catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
 			// Otro proceso generó el mes (o una cuota) al mismo tiempo: no se genera nada
 			return 0;
@@ -94,7 +91,7 @@ internal class BillingRepository(ILogger<BillingRepository> logger, BillingDbCon
 		{
 			await dbContext.SaveChangesAsync(cancellationToken);
 		}
-		catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
 			throw new ChargeAlreadyExistsException(month);
 		}
@@ -285,9 +282,6 @@ internal class BillingRepository(ILogger<BillingRepository> logger, BillingDbCon
 	private static MonthlyCharge Create(DateOnly month, NewChargeDto charge, Guid? createdByUserId) =>
 		MonthlyCharge.Create(
 			charge.MembershipId, charge.HolderUserId, month, charge.Lines.Select(l => (l.Kind, l.Description, l.Amount)), createdByUserId);
-
-	private static bool IsUniqueViolation(DbUpdateException ex) =>
-		ex.InnerException is SqlException sql && UniqueViolationErrors.Contains(sql.Number);
 
 	private static ChargeDto ToDto(MonthlyCharge charge, DateOnly today) => new(
 		charge.Id,

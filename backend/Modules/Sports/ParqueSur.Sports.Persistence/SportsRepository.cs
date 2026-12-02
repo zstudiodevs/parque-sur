@@ -1,4 +1,3 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ParqueSur.Sports.Contracts.Dtos;
@@ -7,6 +6,7 @@ using ParqueSur.Sports.Domain.Entities;
 using ParqueSur.Sports.Persistence.Exceptions;
 using ParqueSur.Sports.Persistence.Extensions;
 using ParqueSur.Sports.Persistence.Mappings;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Shared.Time;
 
 namespace ParqueSur.Sports.Persistence;
@@ -16,9 +16,6 @@ internal class SportsRepository(
 	SportsDbContext dbContext,
 	ClubClock clock) : ISportsRepository
 {
-	// Errores de SQL Server por clave duplicada en un índice único
-	private static readonly int[] UniqueViolationErrors = [2601, 2627];
-
 	public async Task<IReadOnlyList<SportDto>> GetSports(bool includeInactive, CancellationToken cancellationToken)
 	{
 		var sports = await SportsWithChildren()
@@ -155,7 +152,7 @@ internal class SportsRepository(
 
 	private async Task EnsureUniqueName(string name, Guid sportId, CancellationToken cancellationToken)
 	{
-		// La collation de la BD no distingue mayúsculas: "Hockey" y "hockey" chocan
+		// Name es citext (no distingue mayúsculas): "Hockey" y "hockey" chocan
 		if (await dbContext.Sports.AnyAsync(s => s.Name == name && s.Id != sportId, cancellationToken))
 			throw new SportNameAlreadyExistsException(name);
 	}
@@ -166,9 +163,9 @@ internal class SportsRepository(
 		{
 			await dbContext.SaveChangesAsync(cancellationToken);
 		}
-		catch (DbUpdateException ex) when (ex.InnerException is SqlException sql && UniqueViolationErrors.Contains(sql.Number))
+		catch (DbUpdateException ex) when (ex.IsUniqueViolation())
 		{
-			throw new SportsUniqueConstraintException(sql);
+			throw new SportsUniqueConstraintException(ex.InnerException!);
 		}
 	}
 }

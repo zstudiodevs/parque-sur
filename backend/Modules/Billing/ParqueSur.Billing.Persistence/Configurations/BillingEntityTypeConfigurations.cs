@@ -64,7 +64,7 @@ internal class MonthlyChargeEntityTypeConfiguration : IEntityTypeConfiguration<M
         // Una cuota viva por afiliación y mes (una anulada se puede volver a generar)
         builder.HasIndex(c => new { c.MembershipId, c.Month })
             .IsUnique()
-            .HasFilter("[Status] <> 'Voided'");
+            .HasFilter("\"Status\" <> 'Voided'");
         // Deuda: las cuotas impagas por vencimiento
         builder.HasIndex(c => new { c.Status, c.DueDate });
         builder.HasIndex(c => c.Month);

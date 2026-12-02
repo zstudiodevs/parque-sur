@@ -1,24 +1,24 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Xunit;
 
 namespace ParqueSur.Testing;
 
 /// <summary>
-/// Base de SQL Server propia de un proyecto de tests (<c>ParqueSur_Tests_&lt;Nombre&gt;</c>): se recrea con las
+/// Base de PostgreSQL propia de un proyecto de tests (<c>parquesur_tests_&lt;nombre&gt;</c>): se recrea con las
 /// migraciones reales de cada DbContext registrado en <see cref="AddServices"/> al empezar y se borra al terminar. Los
 /// servicios se registran con los <c>Add&lt;Módulo&gt;Persistence</c> reales, así que también se prueba el registro de DI.
 /// </summary>
 /// <remarks>
-/// Servidor: la variable de entorno <see cref="ServerVariable"/> o, si no está, el SQL Server de <c>localhost</c> con
-/// autenticación de Windows. Nunca toca la base de desarrollo.
+/// Servidor: la variable de entorno <see cref="ServerVariable"/> o, si no está, el PostgreSQL local de
+/// <c>deploy/docker-compose.dev.yml</c>. Nunca toca la base de desarrollo.
 /// </remarks>
 public abstract class DatabaseFixture : IAsyncLifetime
 {
-    public const string ServerVariable = "PARQUESUR_TEST_SQLSERVER";
-    private const string DefaultServer = "Server=localhost;Trusted_Connection=True;TrustServerCertificate=True";
+    public const string ServerVariable = "PARQUESUR_TEST_POSTGRES";
+    private const string DefaultServer = "Host=localhost;Port=5432;Username=postgres;Password=postgres";
 
     private readonly string[] tablesInDeleteOrder;
     private Type[] contextTypes = [];
@@ -29,7 +29,7 @@ public abstract class DatabaseFixture : IAsyncLifetime
     protected DatabaseFixture(string name, params string[] tablesInDeleteOrder)
     {
         this.tablesInDeleteOrder = tablesInDeleteOrder;
-        ConnectionString = BuildConnectionString($"ParqueSur_Tests_{name}");
+        ConnectionString = BuildConnectionString($"parquesur_tests_{name.ToLowerInvariant()}");
     }
 
     public string ConnectionString { get; }
@@ -46,9 +46,9 @@ public abstract class DatabaseFixture : IAsyncLifetime
             .Build();
 
     public static string BuildConnectionString(string database) =>
-        new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ServerVariable) ?? DefaultServer)
+        new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable(ServerVariable) ?? DefaultServer)
         {
-            InitialCatalog = database,
+            Database = database,
         }.ConnectionString;
 
     /// <summary>Registra los servicios de persistencia (los <c>Add&lt;Módulo&gt;Persistence</c>).</summary>
@@ -85,7 +85,9 @@ public abstract class DatabaseFixture : IAsyncLifetime
     /// <summary>Schemas de todas las tablas de la base (incluida la de historial de migraciones).</summary>
     public Task<List<string>> GetTableSchemas() =>
         RunContext(context => context.Database
-            .SqlQueryRaw<string>("SELECT DISTINCT TABLE_SCHEMA AS [Value] FROM INFORMATION_SCHEMA.TABLES")
+            .SqlQueryRaw<string>(
+                "SELECT DISTINCT table_schema AS \"Value\" FROM information_schema.tables " +
+                "WHERE table_schema NOT IN ('pg_catalog', 'information_schema')")
             .ToListAsync());
 
     /// <summary>Vacía las tablas indicadas (las secuencias no se reinician) y vuelve el reloj a su inicio.</summary>
@@ -122,11 +124,11 @@ public abstract class DatabaseFixture : IAsyncLifetime
             foreach (var contextType in contextTypes)
                 await Context(scope, contextType).Database.MigrateAsync();
         }
-        catch (SqlException ex)
+        catch (NpgsqlException ex)
         {
             throw new InvalidOperationException(
-                $"Could not prepare the test database on SQL Server ({ex.Message}). " +
-                $"Start the local SQL Server or set {ServerVariable} to another server's connection string.", ex);
+                $"Could not prepare the test database on PostgreSQL ({ex.Message}). " +
+                $"Start it with 'docker compose -f deploy/docker-compose.dev.yml up -d' or set {ServerVariable} to another server's connection string.", ex);
         }
     }
 

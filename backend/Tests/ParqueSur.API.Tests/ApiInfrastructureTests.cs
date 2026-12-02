@@ -17,7 +17,7 @@ public class ApiInfrastructureTests(ApiFixture fixture) : ApiTest(fixture)
         var userId = await Register(NewUser("juana@parquesur.test"));
 
         var stored = await Fixture.RunContext(context => context.Database
-            .SqlQuery<Guid>($"SELECT [Id] AS [Value] FROM [Users].[AspNetUsers]")
+            .SqlQuery<Guid>($"""SELECT "Id" AS "Value" FROM "Users"."AspNetUsers" """)
             .ToListAsync(Ct));
 
         Assert.Equal([userId], stored);
@@ -27,7 +27,7 @@ public class ApiInfrastructureTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task Startup_SeedsRoles()
     {
         var roles = await Fixture.RunContext(context => context.Database
-            .SqlQueryRaw<string>("SELECT [Name] AS [Value] FROM [Users].[AspNetRoles]")
+            .SqlQueryRaw<string>("""SELECT "Name" AS "Value" FROM "Users"."AspNetRoles" """)
             .ToListAsync(Ct));
 
         Assert.Equal(Roles.All.Order(), roles.Order());

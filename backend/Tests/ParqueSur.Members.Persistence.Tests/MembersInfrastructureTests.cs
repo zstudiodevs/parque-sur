@@ -31,10 +31,22 @@ public class MembersInfrastructureTests(MembersDatabaseFixture fixture) : Member
     {
         var sequences = await Fixture.RunContext(context => context.Database
             .SqlQueryRaw<string>(
-                "SELECT SCHEMA_NAME(schema_id) + '.' + name AS [Value] FROM sys.sequences")
+                "SELECT sequence_schema || '.' || sequence_name AS \"Value\" FROM information_schema.sequences")
             .ToListAsync());
 
         Assert.Equal([$"Members.{MembersDbContext.MemberNumberSequence}"], sequences);
+    }
+
+    [Fact]
+    public async Task PlanName_IsCaseInsensitiveText()
+    {
+        // citext: la migración crea la extensión y el nombre único del plan no distingue mayúsculas
+        var columns = await Fixture.RunContext(context => context.Database
+            .SqlQueryRaw<string>(
+                "SELECT table_name || '.' || column_name AS \"Value\" FROM information_schema.columns WHERE udt_name = 'citext'")
+            .ToListAsync());
+
+        Assert.Equal(["Plans.Name"], columns);
     }
 
     [Fact]

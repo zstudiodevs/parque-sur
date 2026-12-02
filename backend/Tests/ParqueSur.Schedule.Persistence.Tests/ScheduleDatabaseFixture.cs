@@ -14,10 +14,10 @@ namespace ParqueSur.Schedule.Persistence.Tests;
 
 public class ScheduleDatabaseFixture() : DatabaseFixture(
     "Schedule",
-    "[Schedule].[TrainingCancellations]",
-    "[Schedule].[TrainingSlots]",
-    "[Schedule].[MatchCallups]",
-    "[Schedule].[Matches]")
+    "\"Schedule\".\"TrainingCancellations\"",
+    "\"Schedule\".\"TrainingSlots\"",
+    "\"Schedule\".\"MatchCallups\"",
+    "\"Schedule\".\"Matches\"")
 {
     protected override void AddServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddSchedulePersistence(configuration);

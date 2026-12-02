@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Persistence.Configurations;
 
@@ -19,6 +20,7 @@ internal class MembersDbContext(DbContextOptions<MembersDbContext> options) : Db
     {
         base.OnModelCreating(builder);
         builder.HasDefaultSchema(DependencyInjection.Schema);
+        builder.HasPostgresExtension(PostgresExtensions.CaseInsensitiveText);
         builder.HasSequence<long>(MemberNumberSequence)
             .StartsAt(1)
             .IncrementsBy(1);

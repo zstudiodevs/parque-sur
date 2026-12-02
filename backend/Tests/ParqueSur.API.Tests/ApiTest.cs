@@ -86,7 +86,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
     /// <summary>Asigna el rol Admin como <c>sql/assign-roles.sql</c> (el rol aparece en el JWT del siguiente login).</summary>
     protected Task GrantAdmin(Guid userId) =>
         Fixture.RunContext(context => context.Database.ExecuteSqlInterpolatedAsync(
-            $"INSERT INTO [Users].[AspNetUserRoles] ([UserId], [RoleId]) SELECT {userId}, [Id] FROM [Users].[AspNetRoles] WHERE [Name] = {Roles.Admin}"));
+            $"""INSERT INTO "Users"."AspNetUserRoles" ("UserId", "RoleId") SELECT {userId}, "Id" FROM "Users"."AspNetRoles" WHERE "Name" = {Roles.Admin}"""));
 
     protected sealed record Session(Guid UserId, string Email, AuthTokensResponse Tokens, HttpClient Client);
 

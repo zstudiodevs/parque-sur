@@ -8,6 +8,7 @@ using ParqueSur.Members.Persistence.Exceptions;
 using ParqueSur.Members.Persistence.Extensions;
 using ParqueSur.Members.Persistence.Mappings;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.Time;
 
@@ -20,7 +21,7 @@ internal class MembershipsRepository(
 {
 	private const int MaxPageSize = 100;
 	private const string NextMemberNumberSql =
-		"SELECT NEXT VALUE FOR [" + DependencyInjection.Schema + "].[" + MembersDbContext.MemberNumberSequence + "] AS [Value]";
+		"SELECT nextval('\"" + DependencyInjection.Schema + "\".\"" + MembersDbContext.MemberNumberSequence + "\"') AS \"Value\"";
 
 	private static readonly MemberStatus[] LivingMemberStatuses = [MemberStatus.Pending, MemberStatus.Active];
 
@@ -283,10 +284,12 @@ internal class MembershipsRepository(
 		if (search is not null)
 		{
 			var ids = userIds?.ToArray() ?? [];
+			var pattern = Like.Contains(search);
+			// ILike: PostgreSQL distingue mayúsculas al comparar (nombres de los menores sin cuenta)
 			query = query.Where(ms => ms.Members.Any(m =>
 				(m.UserId != null && ids.Contains(m.UserId.Value))
-				|| m.FirstName!.Contains(search)
-				|| m.LastName!.Contains(search)));
+				|| EF.Functions.ILike(m.FirstName!, pattern)
+				|| EF.Functions.ILike(m.LastName!, pattern)));
 		}
 
 		var total = await query.CountAsync(cancellationToken);
@@ -607,8 +610,8 @@ internal class MembershipsRepository(
 			.ThenBy(m => m.JoinedAt);
 		foreach (var member in unnumbered)
 		{
-			// ToListAsync y no SingleAsync: los operadores LINQ envuelven el SQL en una subconsulta,
-			// y SQL Server no admite NEXT VALUE FOR dentro de una (error 11719)
+			// ToListAsync y no SingleAsync: los operadores LINQ envuelven el SQL en una subconsulta, y nextval
+			// dentro de una subconsulta podría evaluarse de más (gastaría números de la secuencia)
 			var numbers = await dbContext.Database
 				.SqlQueryRaw<long>(NextMemberNumberSql)
 				.ToListAsync(cancellationToken);

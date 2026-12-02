@@ -19,11 +19,15 @@ public class EnrollmentSuspensionTests(MembersDatabaseFixture fixture) : Members
         return (membership, hockey, football);
     }
 
-    private Task<List<(EnrollmentStatus Status, EnrollmentStatus? From)>> StoredEnrollments() =>
-        Db(db => db.Enrollments.AsNoTracking()
+    // Tipo anónimo y no tupla: Npgsql traduce una tupla a un ROW(...) de PostgreSQL, que no lee como ValueTuple
+    private async Task<List<(EnrollmentStatus Status, EnrollmentStatus? From)>> StoredEnrollments()
+    {
+        var stored = await Db(db => db.Enrollments.AsNoTracking()
             .OrderBy(e => e.RequestedAt)
-            .Select(e => ValueTuple.Create(e.Status, e.SuspendedFromStatus))
+            .Select(e => new { e.Status, e.SuspendedFromStatus })
             .ToListAsync());
+        return [.. stored.Select(e => (e.Status, e.SuspendedFromStatus))];
+    }
 
     [Fact]
     public async Task Suspend_PersistsSuspendedEnrollmentsWithPreviousStatus()

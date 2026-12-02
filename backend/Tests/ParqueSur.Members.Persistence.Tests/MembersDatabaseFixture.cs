@@ -14,12 +14,12 @@ namespace ParqueSur.Members.Persistence.Tests;
 
 public class MembersDatabaseFixture() : DatabaseFixture(
     "Members",
-    "[Members].[CoachAssignments]",
-    "[Members].[Enrollments]",
-    "[Members].[Members]",
-    "[Members].[Memberships]",
-    "[Members].[PlanFees]",
-    "[Members].[Plans]")
+    "\"Members\".\"CoachAssignments\"",
+    "\"Members\".\"Enrollments\"",
+    "\"Members\".\"Members\"",
+    "\"Members\".\"Memberships\"",
+    "\"Members\".\"PlanFees\"",
+    "\"Members\".\"Plans\"")
 {
     protected override void AddServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddMembersPersistence(configuration);

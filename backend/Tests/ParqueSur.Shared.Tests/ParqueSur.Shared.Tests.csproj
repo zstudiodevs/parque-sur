@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <!-- Configuración en memoria para los tests de los procesos periódicos -->
-    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>

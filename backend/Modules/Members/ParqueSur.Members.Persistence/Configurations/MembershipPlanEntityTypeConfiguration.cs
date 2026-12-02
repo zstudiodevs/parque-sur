@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Entities;
+using ParqueSur.Shared.Infrastructure.Persistence;
 
 namespace ParqueSur.Members.Persistence.Configurations;
 
@@ -16,7 +17,7 @@ internal class MembershipPlanEntityTypeConfiguration : IEntityTypeConfiguration<
             .ValueGeneratedNever();
         builder.Property(p => p.Name)
             .IsRequired()
-            .HasMaxLength(PlanConstants.NameMaxLength);
+            .IsCaseInsensitive();
         builder.Property(p => p.Kind)
             .IsRequired()
             .HasConversion<string>()

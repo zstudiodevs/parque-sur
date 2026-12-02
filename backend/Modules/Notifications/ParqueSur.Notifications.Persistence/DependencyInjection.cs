@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ParqueSur.Notifications.Contracts.Repositories;
 using ParqueSur.Shared.Infrastructure;
+using ParqueSur.Shared.Infrastructure.Persistence;
 
 namespace ParqueSur.Notifications.Persistence;
 
@@ -18,9 +19,7 @@ public static class DependencyInjection
 
         services.AddSharedInfrastructure(configuration);
         services.AddDbContext<NotificationsDbContext>((sp, options) =>
-            options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
-                .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
+            options.UsePostgres(connectionString, Schema, sp));
 
         services.AddScoped<INotificationsRepository, NotificationsRepository>();
 

@@ -24,6 +24,18 @@ public class SportsInfrastructureTests(SportsDatabaseFixture fixture) : SportsTe
         Assert.False(await Fixture.RunContext(context => Task.FromResult(context.Database.HasPendingModelChanges())));
 
     [Fact]
+    public async Task UniqueNames_AreCaseInsensitiveText()
+    {
+        // citext: la migración crea la extensión y los nombres únicos no distinguen mayúsculas (como en SQL Server)
+        var columns = await Fixture.RunContext(context => context.Database
+            .SqlQueryRaw<string>(
+                "SELECT table_name || '.' || column_name AS \"Value\" FROM information_schema.columns WHERE udt_name = 'citext' ORDER BY 1")
+            .ToListAsync());
+
+        Assert.Equal(["Categories.Name", "Sports.Name"], columns);
+    }
+
+    [Fact]
     public async Task Tables_LiveInModuleSchema() =>
         Assert.Equal(["Sports"], await Fixture.GetTableSchemas());
 

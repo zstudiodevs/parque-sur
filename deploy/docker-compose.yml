@@ -1,47 +1,46 @@
-# Entorno local que simula producción: SQL Server, API y frontend compilados en Release, y observabilidad con
+# Entorno local que simula producción: PostgreSQL, API y frontend compilados en Release, y observabilidad con
 # OpenTelemetry → Elastic APM Server → Elasticsearch, visible en Kibana.
 #   cd deploy && docker compose up -d --build
-# Orden de arranque: sqlserver (healthy) → db-init (base y logins) → migrator (migraciones) → api → frontend.
+# Orden de arranque: postgres (healthy) → db-init (base y roles) → migrator (migraciones) → api → frontend.
 
 name: parquesur
 
-x-app-connection: &app-connection "Server=sqlserver;Database=ParqueSur;User Id=parquesur_app;Password=${APP_DB_PASSWORD:?Completar deploy/.env};TrustServerCertificate=True"
+x-app-connection: &app-connection "Host=postgres;Database=parquesur;Username=parquesur_app;Password=${APP_DB_PASSWORD:?Completar deploy/.env}"
 
 services:
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2025-latest
+  postgres:
+    # Misma versión mayor que Supabase (producción)
+    image: postgres:17
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Completar deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Completar deploy/.env}
     ports:
-      # Para los tests y herramientas locales (1433 queda para el SQL Server de la máquina)
-      - "${SQLSERVER_PORT:-14333}:1433"
+      # Para los tests y herramientas locales (5432 queda para el PostgreSQL de desarrollo, docker-compose.dev.yml)
+      - "${POSTGRES_PORT:-15432}:5432"
     volumes:
-      - sqlserver-data:/var/opt/mssql
+      - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -b -Q \"SELECT 1\" > /dev/null"]
-      interval: 10s
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 20s
+      start_period: 10s
     restart: unless-stopped
 
   db-init:
-    image: mcr.microsoft.com/mssql/server:2025-latest
+    image: postgres:17
     depends_on:
-      sqlserver:
+      postgres:
         condition: service_healthy
     environment:
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Completar deploy/.env}
       TESTS_DB_PASSWORD: ${TESTS_DB_PASSWORD:?Completar deploy/.env}
     volumes:
-      - ./sqlserver/init.sql:/init/init.sql:ro
+      - ./postgres/init.sql:/init/init.sql:ro
     entrypoint:
       - /bin/bash
       - -c
-      - /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P "$$MSSQL_SA_PASSWORD" -C -b -i /init/init.sql -v APP_DB_PASSWORD="$$APP_DB_PASSWORD" TESTS_DB_PASSWORD="$$TESTS_DB_PASSWORD"
+      - psql -h postgres -U postgres -d postgres -q -f /init/init.sql -v app_password="$$APP_DB_PASSWORD" -v tests_password="$$TESTS_DB_PASSWORD"
     restart: "no"
 
   migrator:
@@ -153,5 +152,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  sqlserver-data:
+  postgres-data:
   elasticsearch-data:

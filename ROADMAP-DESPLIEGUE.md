@@ -1,0 +1,356 @@
+# Roadmap de despliegue — Render + Supabase (piloto de hockey)
+
+Plan para llevar Parque Sur a producción en **Render** (API y frontend) con **Supabase** (PostgreSQL) para el piloto
+acotado a hockey. Reemplaza la opción "VPS con Docker + SQL Server Express" de la sección *Piloto de hockey →
+Infraestructura* de `PENDING.md`; el resto de esa sección (decisiones del club, carga de datos, legal) sigue vigente.
+
+Cómo usarlo: las fases van en orden y cada una tiene su **criterio de terminado**. Al cerrar una tarea, marcarla con
+`[x]` y la fecha; al tomar una decisión, anotarla en "Decisiones". Redactado el 01/12/2026.
+
+> Los límites de los planes gratuitos cambian seguido: lo que figura acá es lo conocido a fines de 2026 y hay que
+> **confirmarlo en las páginas de precios de Render y Supabase en la Fase 0**.
+
+---
+
+## 1. Arquitectura objetivo
+
+```
+                 ┌───────────────────────────────┐
+ navegador ────► │ Render · Static Site (gratis) │  app.<dominio>   Angular (dist/parque-sur/browser)
+     │           └───────────────────────────────┘
+     │  HTTPS + WebSocket (SignalR), CORS
+     ▼
+ ┌──────────────────────────────────────┐        ┌───────────────────────────────────────┐
+ │ Render · Web Service (Docker)        │  SSL   │ Supabase · PostgreSQL                 │
+ │ api.<dominio>  ParqueSur.API         │ ─────► │ pooler en modo sesión (IPv4, :5432)   │
+ │ región Virginia (US East)            │        │ región us-east-1 (N. Virginia)        │
+ │ jobs periódicos + SignalR + /health  │        │ un schema por módulo                  │
+ └──────────────────────────────────────┘        └───────────────────────────────────────┘
+        │ HTTPS                                           ▲
+        ▼                                                 │ pg_dump nocturno
+ proveedor de email (API HTTP)                   GitHub Actions → almacenamiento externo cifrado
+```
+
+- **Un solo servicio de API** (una instancia): los procesos periódicos y SignalR asumen una sola instancia.
+- **Frontend y API en la misma cuenta de Render.** Los Static Sites son gratis y no tienen límite; **no hace falta
+  (ni conviene) una segunda cuenta**: abrir cuentas para esquivar los límites del plan gratis va contra los términos
+  de Render.
+- **API y base en la misma región** (Render no tiene región en Sudamérica). Si la API queda en EE.UU. y la base en
+  São Paulo, cada consulta suma más de 100 ms y una pantalla hace varias.
+- **Infraestructura como código**: `render.yaml` (Blueprint) en el repo con los dos servicios; los secretos se cargan
+  en el panel de Render (`sync: false`), nunca en el repo.
+
+## 2. Restricciones de los planes gratuitos y cómo las resolvemos
+
+| Servicio | Restricción | Impacto en Parque Sur | Respuesta |
+|---|---|---|---|
+| Render Web Service free | Se apaga tras ~15 min sin tráfico; arranca en ~1 min | Sin la API encendida no corren los procesos periódicos (recordatorios de partidos cada 15 min, aviso de cuota cada hora). Las cuotas del mes se recuperan al arrancar. El primer usuario espera un minuto. | **Recomendado: plan Starter (~US$7/mes)**. Si no: ping externo a `/health` cada 10 min (cron-job.org/UptimeRobot) y pantalla de espera en el frontend (Fase 4). |
+| Render Web Service free | 750 h/mes por cuenta | Alcanza para **un** servicio encendido todo el mes (744 h). | Un solo servicio de API. |
+| Render Web Service free | SMTP saliente bloqueado (25/465/587) | No salen los emails de avisos ni el de recuperar la contraseña. | Transporte de email por **API HTTP** (Fase 3). Sirve igual en el plan pago. |
+| Render Web Service free | 512 MB de RAM, CPU compartida | Alcanza para el tráfico de una disciplina. | GC de estación de trabajo y sin exportar telemetría (Fase 3). |
+| Render (cualquier plan) | Disco efímero; cada despliegue reinicia la instancia | Se pierden los `.eml`/`.txt` de `PickupDirectory` y lo encolado en memoria (emails, WhatsApp). | Nada en disco; la outbox durable queda para después del piloto (ver "Riesgos"). |
+| Render free | Sin *pre-deploy command* | El `ParqueSur.Migrator` no tiene dónde correr. | Migrar al arrancar la API con una opción (Fase 3). |
+| Supabase free | 500 MB de base, 2 proyectos | Sobra para el piloto. | Revisar el tamaño en la Fase 7. |
+| Supabase free | Se pausa tras 7 días sin actividad | Con la API consultando cada 15 min no debería pasar. | Monitorear; con el plan gratis de Render sin ping, podría pausarse. |
+| Supabase free | **Sin copias de seguridad descargables** | Hay pagos y datos de menores: perder la base no es aceptable. | `pg_dump` nocturno propio, cifrado y fuera de Supabase, con restauración probada (Fase 5). |
+| Supabase | La conexión directa es solo IPv6; Render no sale por IPv6 | La API no podría conectarse directo. | Usar el **pooler (Supavisor) en modo sesión**, puerto 5432 (IPv4). No usar el modo transacción (6543): rompe los prepared statements de Npgsql. |
+| Supabase | Expone una Data API (PostgREST) | Nuestras tablas están en schemas propios, no en `public`, pero conviene cerrar la puerta. | Desactivar la Data API del proyecto (Fase 6). |
+
+## 3. Decisiones
+
+Recomendación propuesta; marcar la que se tome.
+
+- [ ] **Plan de la API**: Starter (~US$7/mes, sin apagarse) **(recomendado)** o free con ping externo. ¿Quién paga?
+- [ ] **Base**: Supabase **(propuesto por infraestructura)** o Neon (equivalente: solo Postgres, conexión IPv4
+      directa). El plan está escrito para Supabase; con Neon cambian solo la Fase 6 y la cadena de conexión.
+- [ ] **Abandonar SQL Server por completo** **(recomendado)**: un solo motor en desarrollo, tests, `deploy/` y
+      producción. Mantener los dos proveedores duplica las migraciones y los tests.
+- [ ] **Proveedor de email**: Brevo (gratis, ~300 emails/día) **(recomendado)** o Resend (gratis, 100/día y
+      3.000/mes). El aviso de cuota sale el día 1 a todos los titulares a la vez: con más de 100 titulares, Resend
+      gratis no alcanza ese día.
+- [ ] **Dominio del club** (p. ej. `app.parquesur.com.ar` y `api.parquesur.com.ar`): hace falta para el email
+      (SPF/DKIM) y es lo deseable para los enlaces. Sin dominio se puede arrancar con `*.onrender.com`, pero el email
+      tendría mala entregabilidad.
+- [ ] **Dónde guardar los backups**: Cloudflare R2 o Backblaze B2 (capa gratis) **(recomendado)**, o una carpeta
+      de Google Drive del club. Siempre cifrados (datos de menores).
+- [ ] **Usuario de la base**: el `postgres` del proyecto para el piloto **(recomendado, más simple)** o un rol propio
+      con permisos solo sobre los schemas de la app.
+
+---
+
+## 4. Fases
+
+| Fase | Contenido | Estimación |
+|---|---|---|
+| 0 | Preparación y decisiones | trámites (club) |
+| 1 | Backend en PostgreSQL (código y tests) | 2–3 días |
+| 2 | Entorno local, `deploy/` y scripts en PostgreSQL | ½ día |
+| 3 | Adaptar la API a Render | 1–1½ días |
+| 4 | Frontend como sitio estático | ½–1 día |
+| 5 | CI, despliegue automático y backups | 1 día |
+| 6 | Crear la infraestructura y primer despliegue | ½ día |
+| 7 | Endurecer y validar antes de abrir | 1–2 días |
+| 8 | Puesta en marcha del piloto | según el club |
+
+Las fases 1–5 se desarrollan y prueban en local; recién la 6 crea cosas en Render y Supabase. La 4 se puede hacer en
+paralelo con la 1–3.
+
+### Fase 0 — Preparación y decisiones
+
+- [ ] Tomar las decisiones de la sección 3.
+- [ ] Confirmar en las páginas de precios los límites de la sección 2 (Render free/Starter, Supabase free, proveedor
+      de email).
+- [ ] Crear las cuentas a nombre del club (o con un email del club), con 2FA: Render, Supabase, proveedor de email y
+      almacenamiento de backups. Que no dependan de una cuenta personal.
+- [ ] Dominio: quién lo administra y acceso a su DNS.
+- [ ] Gestor de contraseñas compartido para los secretos de producción (no por chat ni email).
+
+**Terminado cuando**: las decisiones están anotadas y existen las cuentas.
+
+### Fase 1 — Backend en PostgreSQL
+
+Es la fase más grande. El objetivo es que **los 1343 tests del backend pasen contra PostgreSQL**.
+
+> **Hecha el 02/12/2026** (rama `feature/postgresql`): los 1343 tests + 10 nuevos pasan contra `postgres:17`. Cambios
+> respecto de lo planeado: los nombres únicos usan **`citext`** (extensión "trusted", disponible en Supabase) en lugar
+> de una collation ICU no determinística; es más simple y la comparación de los repositorios también deja de
+> distinguir mayúsculas. `ResetAsync` siguió con `DELETE` en orden (con tablas chicas es más rápido que `TRUNCATE`).
+> Npgsql 10.0.4 exige EF Core 10.0.15 (todos los paquetes de EF subieron de 10.0.12). Las consultas no pueden
+> proyectar a tuplas (Npgsql las traduce a `ROW(...)`). Queda abierto el orden alfabético (ver 1.4).
+
+**1.1 Proveedor**
+- [x] Cambiar `Microsoft.EntityFrameworkCore.SqlServer` por `Npgsql.EntityFrameworkCore.PostgreSQL` (versión 10.x)
+      en los 6 proyectos de Persistence, `ParqueSur.API`, `ParqueSur.Migrator` y `ParqueSur.Testing`.
+- [x] `UseSqlServer(...)` → `UseNpgsql(...)` en los 6 `DependencyInjection.cs`, conservando
+      `MigrationsHistoryTable("__EFMigrationsHistory", Schema)` y el interceptor de auditoría.
+- [x] Mantener los nombres en PascalCase (sin convención snake_case): menos cambios y el SQL a mano sigue siendo
+      reconocible. En PostgreSQL hay que escribirlos entre comillas dobles (`"Members"."Members"`).
+- [x] Reintentos ante fallos transitorios (`EnableRetryOnFailure`): la base está en otra red. No hay
+      `BeginTransaction` explícitos en los repositorios, así que no hace falta envolver nada con
+      `CreateExecutionStrategy`; revisarlo si aparece alguno.
+
+**1.2 Migraciones**
+- [x] Borrar las 14 migraciones de SQL Server (y sus snapshots) y generar una `InitialCreate` por `DbContext` (6).
+      El piloto arranca con la base vacía, así que no hay datos que conservar.
+- [x] Revisar las migraciones generadas: tipos (`varchar(n)`, `timestamp with time zone`, `date`, `time`,
+      `numeric(18,2)`), schemas, índices y la secuencia.
+
+**1.3 SQL propio de SQL Server**
+- [x] **Índices filtrados** → índices parciales, con comillas dobles en lugar de corchetes (6):
+  - `Billing` `BillingEntityTypeConfigurations.cs:67`: `"Status" <> 'Voided'`.
+  - `Members` `CoachAssignmentEntityTypeConfiguration.cs:41`: `"To" IS NULL`.
+  - `Members` `MemberEntityTypeConfiguration.cs:53` y `:56`: miembros vivos y `"MemberNumber" IS NOT NULL`.
+  - `Members` `SportEnrollmentEntityTypeConfiguration.cs:49`: inscripciones vivas.
+  - `Notifications` `NotificationEntityTypeConfiguration.cs:51`: `"ReadAt" IS NULL`.
+- [x] **Secuencia del número de socio**: `NEXT VALUE FOR` (`MembershipsRepository.cs:23`) →
+      `SELECT nextval('"Members"."MemberNumbers"') AS "Value"`. Actualizar el comentario de la línea ~611 (el límite
+      de las subconsultas era de SQL Server).
+- [x] **Violaciones de unicidad**: `SqlException` con los números 2601/2627 → `PostgresException` con
+      `SqlState == PostgresErrorCodes.UniqueViolation` (`23505`) en `BillingRepository.cs`, `SportsRepository.cs` y
+      `Members/.../Extensions/DbContextExtensions.cs`. Son los respaldos de reglas como "una sola afiliación viva".
+- [x] `ParqueSur.Migrator/Program.cs`: reintentar ante `NpgsqlException` en lugar de `SqlException`.
+
+**1.4 Diferencias de comportamiento (lo más fácil de pasar por alto)**
+- [x] **Mayúsculas y minúsculas.** SQL Server compara sin distinguirlas; PostgreSQL sí las distingue.
+  - *Unicidad de nombres*: `SportsRepository.cs:159` (`s.Name == name`) y `PlansRepository.cs:117` dejarían crear
+    "Hockey" y "hockey", y los índices únicos de `Sport.Name`, `MembershipPlan.Name` y
+    `Category (SportId, Name, Gender)` también. ~~Solución: una *collation* ICU no determinística~~ Hecho con
+    columnas `citext` (`IsCaseInsensitive()` de `Shared.Infrastructure`).
+  - *Búsquedas*: `UserDirectory.cs:44` (`Contains` sobre nombre, apellido y email; la usan deudores y afiliaciones)
+    → `EF.Functions.ILike(..., $"%{texto}%")`, escapando `%` y `_`. Antes de PostgreSQL 18, `LIKE` no funciona con
+    collations no determinísticas, por eso acá se usa `ILike` y no la collation.
+  - Identity no se ve afectado: busca por `NormalizedEmail`/`NormalizedUserName`.
+- [x] **Fechas.** Npgsql rechaza un `DateTime` que no esté marcado como UTC al escribirlo en
+      `timestamp with time zone`. La app ya trabaja en UTC (`ClubClock`), pero los tests van a mostrar si queda algún
+      `DateTime` sin marcar (p. ej. armado con `new DateTime(...)` o `ToDateTime(...)`). Los value converters que
+      "leen como UTC" se pueden quitar o dejar: Npgsql ya devuelve `Kind = Utc`.
+- [ ] **Orden alfabético** (24 `OrderBy`/`ThenBy` por nombre): verificar que "Álvarez" y "Ñañez" queden bien
+      ordenados con la collation de la base de Supabase; si no, collation ICU `es-AR-x-icu` en esas columnas.
+      En el `postgres:17` local (`en_US.utf8`) las tildes se ordenan bien, pero la Ñ va junto con la N ("Ñañez" antes
+      que "Nuñez"). Detalle menor: revisarlo en la Fase 6, con la base de Supabase.
+- [x] **SQL a mano con alias `[Value]`** (`SqlQueryRaw`): pasar a `"Value"`.
+
+**1.5 Tests**
+- [x] `ParqueSur.Testing/DatabaseFixture`: conexión a un PostgreSQL local (variable de entorno
+      `PARQUESUR_TEST_POSTGRES`, por defecto `Host=localhost;Port=5432;Username=postgres;Password=…`), crear y borrar
+      `parquesur_tests_<módulo>` (`DROP DATABASE … WITH (FORCE)`).
+- [x] ~~`ResetAsync`: `TRUNCATE "Schema"."Tabla", … CASCADE` en una sola sentencia~~ Se quedó con `DELETE FROM` en
+      orden (más rápido con tablas chicas). Las secuencias siguen sin reiniciarse.
+- [x] `GetTableSchemas`: `information_schema.tables` sin los schemas del sistema (`pg_catalog`,
+      `information_schema`, `public`).
+- [x] `MembersInfrastructureTests.MemberNumberSequence_ExistsInModuleSchema`: `sys.sequences` →
+      `information_schema.sequences`.
+- [x] `ApiTest` (`ExecuteSqlInterpolatedAsync` para dar el rol Admin), `ApiInfrastructureTests` y cualquier otro SQL
+      de los tests: sintaxis de PostgreSQL.
+- [x] Tests nuevos para lo que cambia de comportamiento: crear "hockey" con "Hockey" existente → 409; buscar "garcía"
+      encuentra "García".
+- [x] Actualizar la sección "Tests del backend" de `CLAUDE.md`.
+
+**Terminado cuando**: `dotnet test --solution backend.slnx` pasa completo contra PostgreSQL, sin referencias a
+`SqlServer`/`SqlClient` en el código (`grep -ri "sqlserver\|sqlclient" backend` solo en documentación histórica).
+
+### Fase 2 — Entorno local, `deploy/` y scripts en PostgreSQL
+
+- [x] Desarrollo: PostgreSQL 17 (la versión de Supabase) en Docker
+      (`docker compose -f deploy/docker-compose.dev.yml up -d`, en `127.0.0.1:5432`) y la connection string en
+      los user-secrets de `ParqueSur.API`. Los datos de prueba de la base de desarrollo actual se pierden; volver a
+      crearlos con el flujo normal o con un script de semilla.
+- [x] `deploy/docker-compose.yml`: el servicio `sqlserver` y `db-init` pasan a `postgres:17` con su script de
+      inicio (`deploy/postgres/init.sql`, que ejecuta `db-init` con `psql` en cada arranque, idempotente: base
+      `parquesur`, rol de la app y rol de tests). Actualizar `.env.example`,
+      `demo.ps1` y `deploy/README.md`.
+- [x] `sql/assign-roles.sql` → versión PostgreSQL (mismo comportamiento: valida usuario y roles, idempotente).
+      Es como se crea el primer Admin en producción.
+- [x] `CLAUDE.md`: "Configuración", "Tests del backend", "Despliegue en Docker" y las notas de SQL Server.
+
+**Terminado cuando**: `deploy/demo.ps1` levanta todo con PostgreSQL y la app funciona en `http://localhost:8080`.
+
+### Fase 3 — Adaptar la API a Render
+
+- [ ] **Dockerfile**: el target `api` no es la última etapa (es `migrator`) y Render construye la última si no se le
+      indica otra. Mover `api` al final o agregar un `Dockerfile` propio para Render. Verificar que Render acepte el
+      `RUN --mount=type=cache` (BuildKit); si no, quitarlo de esa variante.
+- [ ] **Migrar al arrancar**: opción `Database:MigrateOnStartup` (falso por defecto; verdadero en Render) que aplica
+      las migraciones de los `DbContext` registrados antes de atender pedidos, reutilizando la lógica del Migrator
+      (moverla a Shared.Infrastructure para no duplicarla). Si falla, la API no arranca y Render mantiene la versión
+      anterior.
+- [ ] **Email por API HTTP**: un `IEmailTransport` nuevo (`HttpEmailTransport`, con `HttpClient`) para el proveedor
+      elegido, activado por configuración (`Email:Provider`, `Email:ApiKey`). Mismos reintentos del
+      `EmailDispatcher`. Tests con un `HttpMessageHandler` falso. SMTP y `PickupDirectory` siguen para desarrollo y
+      `deploy/`.
+- [ ] **Puerto**: la imagen escucha en 8080 (`ASPNETCORE_HTTP_PORTS`); en Render, variable `PORT=8080` o el puerto
+      configurado en el servicio.
+- [ ] **Health check** de Render en `/health` (ya existe, anónimo y sin logs).
+- [ ] **Memoria**: `DOTNET_gcServer=0` (GC de estación de trabajo, usa menos memoria) y revisar el consumo en la
+      Fase 7.
+- [ ] **Logs**: consola en JSON (como en `deploy/`); Render los muestra en su panel. OpenTelemetry sigue apagado sin
+      `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- [ ] **DataProtection**: no lo usamos (JWT y tokens propios), pero ASP.NET avisa al arrancar que las claves son
+      efímeras. Confirmar que es solo un aviso.
+- [ ] **Despliegues con dos instancias a la vez**: durante unos segundos conviven la versión vieja y la nueva, y los
+      procesos periódicos podrían correr en las dos. `MonthlyChargesJob` está protegido (`Billing.Periods`);
+      revisar `DuesRemindersJob` y `MatchRemindersJob` (marcan después de publicar: en el peor caso, un aviso
+      duplicado). Aceptable para el piloto; anotarlo.
+
+**Terminado cuando**: la imagen de la API arranca contra una base PostgreSQL vacía, la migra sola, responde `/health`
+y manda un email real de prueba (recuperar la contraseña) por el proveedor HTTP.
+
+### Fase 4 — Frontend como sitio estático
+
+- [ ] Configuración de build `render` con `environment.render.ts` (`fileReplacements`): `apiUrl` y `hubUrl`
+      absolutos (`https://api.<dominio>/api`, `…/api/hubs/notifications`). `environment.ts` sigue con `/api` para el
+      nginx de `deploy/`. El cliente de SignalR ya usa `withCredentials: false`, así que funciona entre dominios
+      distintos.
+- [ ] Render Static Site: build `npm ci && npm run build -- --configuration render`, publicar
+      `dist/parque-sur/browser`, versión de Node fijada (`NODE_VERSION` o `.node-version`, la que pida Angular 22).
+- [ ] Reescritura `/*` → `/index.html` (rutas de la SPA).
+- [ ] Encabezados equivalentes a `frontend/nginx.conf`: archivos con hash → `Cache-Control: public, max-age=31536000,
+      immutable`; `index.html` → `no-cache`; más los de seguridad que tenga el nginx.
+- [ ] Si la API queda en el plan gratis: mientras `restoreSession` espera, mostrar "Conectando con el servidor…" en
+      vez de una pantalla en blanco durante el arranque en frío.
+
+**Terminado cuando**: el build `render` pasa los tests y, servido en local contra la API de la Fase 3, se puede
+iniciar sesión y recibir una notificación en tiempo real.
+
+### Fase 5 — CI, despliegue automático y backups
+
+- [ ] **CI (GitHub Actions)** en cada push y PR: build y tests del backend con un servicio `postgres:17` y build y
+      tests del frontend. Es el pendiente "CI" de `PENDING.md`.
+- [ ] **Despliegue**: Render despliega solo desde `main`, y solo si el CI pasó ("Auto-Deploy: After CI Checks
+      Pass", si está disponible; si no, deploy hook llamado desde el workflow).
+- [ ] **`render.yaml`** (Blueprint) con el web service y el static site, región, plan, health check, reescrituras,
+      encabezados y la lista de variables (secretos con `sync: false`).
+- [ ] **Backup nocturno**: workflow programado que corre `pg_dump` (cliente de la misma versión que el servidor) de
+      los schemas de la app, lo **cifra** (age o gpg; la clave privada fuera de GitHub) y lo sube al almacenamiento
+      elegido. Retención de 30 días. Aviso si falla (los workflows fallidos ya mandan email).
+- [ ] **Procedimiento de restauración** escrito (en `deploy/README.md`): bajar, descifrar, `pg_restore` en una base
+      vacía.
+
+**Terminado cuando**: un push a `main` con los tests en verde termina desplegado, y existe al menos un backup
+restaurado con éxito en una base local.
+
+### Fase 6 — Crear la infraestructura y primer despliegue
+
+- [ ] **Supabase**: proyecto en `us-east-1`, contraseña fuerte, **Data API desactivada**, SSL obligatorio. Tomar la
+      cadena del pooler en modo sesión.
+- [ ] **Render**: aplicar el `render.yaml` (región Virginia), cargar las variables (tabla de abajo) y desplegar.
+- [ ] **Dominio**: `api.<dominio>` → web service y `app.<dominio>` → static site (CNAME; Render emite los
+      certificados). Actualizar `App__FrontendUrl` y `Cors__AllowedOrigins__0`.
+- [ ] **Email**: verificar el dominio en el proveedor (SPF, DKIM y DMARC en el DNS).
+- [ ] **Monitoreo**: UptimeRobot (o similar) sobre `https://api.<dominio>/health` con aviso por email. En el plan
+      gratis también hace de ping para que no se apague.
+- [ ] Crear la primera cuenta y darle el rol Admin con `sql/assign-roles.sql` (versión PostgreSQL) desde el editor
+      SQL de Supabase.
+
+**Variables de entorno de la API**
+
+| Variable | Valor |
+|---|---|
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `PORT` | `8080` |
+| `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true` |
+| `ConnectionStrings__DefaultConnection` | `Host=<pooler>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=…;SSL Mode=Require;Maximum Pool Size=10` (secreto) |
+| `Database__MigrateOnStartup` | `true` |
+| `Jwt__Key` | nueva, ≥ 32 caracteres (secreto) |
+| `Cors__AllowedOrigins__0` | `https://app.<dominio>` |
+| `App__FrontendUrl` | `https://app.<dominio>` |
+| `Email__From` | `Parque Sur <avisos@<dominio>>` |
+| `Email__Provider` / `Email__ApiKey` | proveedor elegido / clave (secreto) |
+| `Notifications__EmailEnabled` | `true` |
+| `Notifications__WhatsAppEnabled` | `false` (hasta tener Meta) |
+| `Jobs__Enabled` | `true` |
+| `DOTNET_gcServer` | `0` |
+
+`Club__TimeZone` y la sección `Jwt` (issuer, audience, vencimientos) quedan con los valores por defecto.
+
+**Terminado cuando**: `https://app.<dominio>` abre, permite registrarse e iniciar sesión, y el Admin ve el panel.
+
+### Fase 7 — Endurecer y validar antes de abrir
+
+Con la app en internet, estos pendientes de `PENDING.md` pasan a ser **requisito**:
+
+- [ ] **Rate limiting** en `login`, `register` y `forgot-password` (`Microsoft.AspNetCore.RateLimiting`, por IP; con
+      los encabezados reenviados la IP es la real) y **lockout** por intentos fallidos.
+- [ ] Limpieza periódica de refresh tokens vencidos o revocados (un `IRecurringJob` más).
+- [ ] HSTS en la API (Render ya fuerza HTTPS).
+- [ ] **Prueba de punta a punta en producción** con cuentas de prueba (que se borran después): registro, afiliación,
+      inscripción a hockey, aprobación, entrenador con plantel, partido con citación y respuesta, notificación en
+      tiempo real, email recibido (y que no caiga en spam), generar cuota y registrar pago.
+- [ ] Probar la **restauración** del último backup (Fase 5) contra una base nueva.
+- [ ] Revisar el consumo: memoria de la API en Render, tamaño de la base y conexiones en Supabase.
+- [ ] Borrar los datos de la prueba y dejar la base limpia.
+
+**Terminado cuando**: la prueba de punta a punta pasa y hay un backup restaurado de la base de producción.
+
+### Fase 8 — Puesta en marcha del piloto
+
+Lo detalla `PENDING.md` (*Piloto de hockey*: decisiones del club, datos, legal y comunicación). Resumen del orden:
+
+- [ ] Carga inicial: deporte Hockey con categorías y aranceles reales, planes y cuotas.
+- [ ] Admins definitivos y entrenadores asignados.
+- [ ] Política de privacidad y términos visibles en el registro (hay datos de menores).
+- [ ] Alta de los socios (registro propio o importación) y, si se cobra desde la app, el mes desde el que se generan
+      cuotas.
+- [ ] Guía corta para socios, entrenadores y Admins, y canal para reportar problemas.
+
+---
+
+## 5. Riesgos
+
+| Riesgo | Mitigación |
+|---|---|
+| Una diferencia de comportamiento de PostgreSQL que los tests no cubren (mayúsculas, orden, fechas) | Fase 1.4 explícita, tests nuevos de esos casos y la prueba de punta a punta de la Fase 7. |
+| Perder datos (Supabase free no da backups) | Backup nocturno propio, cifrado y probado (Fases 5 y 7). |
+| Avisos perdidos al reiniciar (cola en memoria) | Aceptado para el piloto. La outbox durable (`PENDING.md`, "Técnico") es lo siguiente si los avisos de cuota se vuelven críticos. |
+| La API gratis se apaga y no corren los procesos periódicos | Plan Starter, o ping externo + monitoreo. |
+| Un cambio en los planes gratuitos de Render o Supabase | Todo es estándar (Docker y PostgreSQL): mudarse a otro proveedor (Railway, Fly.io, Neon, un VPS) es cambiar configuración, no código. |
+| Datos de menores en servidores de EE.UU. | Mencionarlo en la política de privacidad (transferencia internacional, Ley 25.326) y consultarlo con el club. |
+| Credenciales en manos de una sola persona | Cuentas del club con 2FA y gestor de contraseñas compartido (Fase 0). |
+
+## 6. Costos
+
+| Escenario | Render | Supabase | Email | Total aprox. |
+|---|---|---|---|---|
+| Todo gratis | API free + static site | free | free | **US$0** + dominio, con las limitaciones de la sección 2 |
+| **Recomendado para el piloto** | API Starter + static site | free | free | **~US$7/mes** + dominio |
+| Crecimiento (todo el club) | Starter o Standard | Pro (backups diarios, sin pausa) | plan pago si se superan los límites | ~US$32/mes o más |

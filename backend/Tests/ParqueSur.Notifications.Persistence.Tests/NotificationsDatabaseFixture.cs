@@ -14,7 +14,7 @@ namespace ParqueSur.Notifications.Persistence.Tests;
 
 public class NotificationsDatabaseFixture() : DatabaseFixture(
     "Notifications",
-    "[Notifications].[Notifications]")
+    "\"Notifications\".\"Notifications\"")
 {
     protected override void AddServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddNotificationsPersistence(configuration);

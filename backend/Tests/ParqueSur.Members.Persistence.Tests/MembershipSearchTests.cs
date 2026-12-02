@@ -99,7 +99,8 @@ public class MembershipSearchTests(MembersDatabaseFixture fixture) : MembersTest
     [Theory]
     [InlineData("Fernán")]
     [InlineData(" lucía ")]
-    public async Task Search_ByMinorName(string search)
+    [InlineData("FERNÁNDEZ")]
+    public async Task Search_ByMinorName_IgnoresCase(string search)
     {
         var data = await CreateDataset();
 
@@ -117,6 +118,17 @@ public class MembershipSearchTests(MembersDatabaseFixture fixture) : MembersTest
 
         Assert.Equal(0, result.Total);
         Assert.Empty(result.Items);
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("Luc_a")]
+    public async Task Search_WildcardsAreLiteral(string search)
+    {
+        await CreateDataset();
+
+        Assert.Equal(0, (await Search(userIds: [], search: search)).Total);
     }
 
     [Fact]

@@ -46,7 +46,7 @@ internal class SportEnrollmentEntityTypeConfiguration : IEntityTypeConfiguration
         // Respaldo de "una sola inscripción viva por socio y deporte" (las suspendidas siguen reservando el deporte)
         builder.HasIndex(e => new { e.MemberId, e.SportId })
             .IsUnique()
-            .HasFilter("[Status] IN ('Pending', 'Active', 'Suspended')");
+            .HasFilter("\"Status\" IN ('Pending', 'Active', 'Suspended')");
         builder.HasIndex(e => new { e.SportId, e.CategoryId });
         builder.HasIndex(e => e.Status);
     }

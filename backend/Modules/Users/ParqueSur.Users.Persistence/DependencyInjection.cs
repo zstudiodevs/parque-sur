@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ParqueSur.Shared.Infrastructure;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Constants;
@@ -23,9 +24,7 @@ public static class DependencyInjection
 
         services.AddSharedInfrastructure(configuration);
         services.AddDbContext<UsersDbContext>((sp, options) =>
-            options.UseSqlServer(connectionString, sql =>
-                sql.MigrationsHistoryTable("__EFMigrationsHistory", Schema))
-                .AddInterceptors(sp.GetRequiredService<AuditTimestampsInterceptor>()));
+            options.UsePostgres(connectionString, Schema, sp));
 
         services.AddIdentityCore<User>(options =>
         {

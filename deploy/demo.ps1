@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-    Construye y levanta Parque Sur en Docker (SQL Server, API, frontend y correo de prueba) listo para una demo.
+    Construye y levanta Parque Sur en Docker (PostgreSQL, API, frontend y correo de prueba) listo para una demo.
 
 .DESCRIPTION
     1. Comprueba Docker y, si Docker Desktop no está corriendo, lo arranca y espera al motor.
-    2. Si falta deploy/.env, lo crea con contraseñas y clave JWT al azar.
+    2. Si falta deploy/.env, lo crea con contraseñas y clave JWT al azar (y completa las claves que le falten).
     3. Construye las imágenes del backend (API + migrador, Release) y del frontend (build de producción).
-    4. Levanta los contenedores: SQL Server → base y logins → migraciones → API → frontend (+ mailpit).
+    4. Levanta los contenedores: PostgreSQL → base y roles → migraciones → API → frontend (+ mailpit).
     5. Espera a que la API responda a través del frontend y abre el navegador.
     6. Con -AdminEmail, deja a ese usuario como Admin (si no existe, lo registra).
 
@@ -89,7 +89,8 @@ function Read-EnvFile([string] $Path) {
     return $values
 }
 
-# Contraseña que cumple la política de SQL Server, sin caracteres que rompan la connection string, el .env o el shell.
+# Contraseña al azar (mayúsculas, minúsculas, dígitos y símbolos), sin caracteres que rompan la connection string, el
+# .env o el shell.
 function New-Secret([int] $Length = 24) {
     $sets = @('ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789', '-_.')
     $all = -join $sets
@@ -103,7 +104,7 @@ function New-Secret([int] $Length = 24) {
     $chars = @($sets | ForEach-Object { & $pick $_ })
     while ($chars.Count -lt $Length) { $chars += & $pick $all }
     # Mezclar para que los obligatorios no queden siempre al principio; que empiece con letra (un "-" inicial
-    # se tomaría como opción en el "sqlcmd -P …" de db-init)
+    # se tomaría como opción en la línea de comandos de db-init)
     $shuffled = -join ($chars | Sort-Object { $rng.GetBytes($bytes); [BitConverter]::ToUInt32($bytes, 0) })
     return "$(& $pick $sets[0])$shuffled"
 }
@@ -165,27 +166,38 @@ if ($Detener) {
 # --- Configuración (deploy/.env) ------------------------------------------------------------------
 
 Write-Step 'Configuración'
+$generated = [ordered]@{
+    POSTGRES_PASSWORD = New-Secret
+    APP_DB_PASSWORD   = New-Secret
+    TESTS_DB_PASSWORD = New-Secret
+    JWT_KEY           = New-Secret 48
+}
+# UTF-8 sin BOM: docker compose no espera el BOM en el .env
+$utf8 = New-Object System.Text.UTF8Encoding $false
 if (-not (Test-Path -LiteralPath $EnvFile)) {
     $template = Get-Content -LiteralPath (Join-Path $DeployDir '.env.example') -Encoding UTF8
-    $generated = @{
-        MSSQL_SA_PASSWORD = New-Secret
-        APP_DB_PASSWORD   = New-Secret
-        TESTS_DB_PASSWORD = New-Secret
-        JWT_KEY           = New-Secret 48
-    }
     $content = foreach ($line in $template) {
-        if ($line -match '^([A-Z_]+)=\s*$' -and $generated.ContainsKey($Matches[1])) { "$($Matches[1])=$($generated[$Matches[1]])" }
+        if ($line -match '^([A-Z_]+)=\s*$' -and $generated.Contains($Matches[1])) { "$($Matches[1])=$($generated[$Matches[1]])" }
         else { $line }
     }
-    # UTF-8 sin BOM: docker compose no espera el BOM en el .env
-    [System.IO.File]::WriteAllLines($EnvFile, [string[]] $content, (New-Object System.Text.UTF8Encoding $false))
+    [System.IO.File]::WriteAllLines($EnvFile, [string[]] $content, $utf8)
     Write-Ok 'Creado deploy/.env con contraseñas al azar (no se versiona).'
 } else {
-    Write-Ok 'Usando deploy/.env existente.'
+    # Un .env anterior (p. ej. de cuando la base era SQL Server) puede no tener las claves nuevas: se agregan al azar
+    $existing = Read-EnvFile $EnvFile
+    $added = @($generated.Keys | Where-Object { [string]::IsNullOrWhiteSpace($existing[$_]) })
+    if ($added) {
+        $lines = @(Get-Content -LiteralPath $EnvFile -Encoding UTF8 | Where-Object { $_ -notmatch "^($($added -join '|'))=\s*$" })
+        $lines += $added | ForEach-Object { "$_=$($generated[$_])" }
+        [System.IO.File]::WriteAllLines($EnvFile, [string[]] $lines, $utf8)
+        Write-Ok "Usando deploy/.env existente; se agregaron: $($added -join ', ')."
+    } else {
+        Write-Ok 'Usando deploy/.env existente.'
+    }
 }
 
 $envValues = Read-EnvFile $EnvFile
-$missing = @('MSSQL_SA_PASSWORD', 'APP_DB_PASSWORD', 'TESTS_DB_PASSWORD', 'JWT_KEY') |
+$missing = @('POSTGRES_PASSWORD', 'APP_DB_PASSWORD', 'TESTS_DB_PASSWORD', 'JWT_KEY') |
     Where-Object { [string]::IsNullOrWhiteSpace($envValues[$_]) }
 if ($missing) { Stop-WithError "Faltan valores en deploy/.env: $($missing -join ', ')." }
 if ($envValues['JWT_KEY'].Length -lt 32) { Stop-WithError 'JWT_KEY de deploy/.env debe tener al menos 32 caracteres.' }
@@ -208,7 +220,7 @@ if ($SinBuild) {
 
 # --- Contenedores ---------------------------------------------------------------------------------
 
-Write-Step 'Levantando los contenedores (SQL Server → migraciones → API → frontend)'
+Write-Step 'Levantando los contenedores (PostgreSQL → migraciones → API → frontend)'
 $services = if ($ConObservabilidad) { @() } else { @('frontend', 'mailpit') }
 # Sin --build: el build ya se hizo (o se pidió no hacerlo). up espera a que db-init y migrator terminen bien.
 if ((Invoke-Native { docker @ComposeArgs up -d --remove-orphans @services }) -ne 0) {
@@ -237,14 +249,13 @@ Write-Ok 'API y frontend respondiendo.'
 # --- Admin ----------------------------------------------------------------------------------------
 
 function Invoke-Sql([string] $Query) {
-    $sa = $envValues['MSSQL_SA_PASSWORD']
     $output = & {
         $ErrorActionPreference = 'Continue'
-        # La contraseña por variable de entorno (SQLCMDPASSWORD), no con -P
-        docker @ComposeArgs exec -T -e "SQLCMDPASSWORD=$sa" sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C `
-            -d ParqueSur -b -h -1 -W -Q "SET NOCOUNT ON; $Query" 2>&1
+        # La consulta por stdin (no como argumento: las comillas dobles de los identificadores no sobreviven al
+        # paso por docker en Windows). Dentro del contenedor, postgres entra sin contraseña (socket local).
+        $Query | docker @ComposeArgs exec -T postgres psql -U postgres -d parquesur -v ON_ERROR_STOP=1 -q -tA 2>&1
     }
-    if ($LASTEXITCODE -ne 0) { Stop-WithError "Falló la consulta a SQL Server: $output" }
+    if ($LASTEXITCODE -ne 0) { Stop-WithError "Falló la consulta a PostgreSQL: $output" }
     return ($output | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) -join "`n"
 }
 
@@ -254,7 +265,7 @@ if ($AdminEmail) {
     if ($AdminEmail -notmatch '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$') { Stop-WithError 'Email inválido.' }
     $normalized = $AdminEmail.ToUpperInvariant()
 
-    $exists = Invoke-Sql "SELECT COUNT(*) FROM [Users].[AspNetUsers] WHERE [NormalizedEmail] = N'$normalized' AND [DeletedAt] IS NULL;"
+    $exists = Invoke-Sql "SELECT COUNT(*) FROM ""Users"".""AspNetUsers"" WHERE ""NormalizedEmail"" = '$normalized' AND ""DeletedAt"" IS NULL;"
     if ($exists -eq '0') {
         if (-not $AdminPassword) {
             $secure = Read-Host 'Contraseña para el Admin nuevo (8+ caracteres, mayúscula, minúscula, dígito y símbolo)' -AsSecureString
@@ -286,12 +297,16 @@ if ($AdminEmail) {
 
     # IdentitySeeder crea los roles al arrancar la API: ya respondió, así que el rol existe
     $assigned = Invoke-Sql @"
-DECLARE @UserId UNIQUEIDENTIFIER = (SELECT [Id] FROM [Users].[AspNetUsers] WHERE [NormalizedEmail] = N'$normalized' AND [DeletedAt] IS NULL);
-DECLARE @RoleId UNIQUEIDENTIFIER = (SELECT [Id] FROM [Users].[AspNetRoles] WHERE [NormalizedName] = N'ADMIN');
-IF @UserId IS NULL OR @RoleId IS NULL BEGIN RAISERROR(N'Falta el usuario o el rol Admin.', 16, 1); RETURN; END;
-IF NOT EXISTS (SELECT 1 FROM [Users].[AspNetUserRoles] WHERE [UserId] = @UserId AND [RoleId] = @RoleId)
-    INSERT INTO [Users].[AspNetUserRoles] ([UserId], [RoleId]) VALUES (@UserId, @RoleId);
-SELECT COUNT(*) FROM [Users].[AspNetUserRoles] WHERE [UserId] = @UserId AND [RoleId] = @RoleId;
+INSERT INTO "Users"."AspNetUserRoles" ("UserId", "RoleId")
+SELECT u."Id", r."Id"
+FROM "Users"."AspNetUsers" u, "Users"."AspNetRoles" r
+WHERE u."NormalizedEmail" = '$normalized' AND u."DeletedAt" IS NULL AND r."NormalizedName" = 'ADMIN'
+ON CONFLICT DO NOTHING;
+SELECT COUNT(*)
+FROM "Users"."AspNetUserRoles" ur
+JOIN "Users"."AspNetUsers" u ON u."Id" = ur."UserId"
+JOIN "Users"."AspNetRoles" r ON r."Id" = ur."RoleId"
+WHERE u."NormalizedEmail" = '$normalized' AND u."DeletedAt" IS NULL AND r."NormalizedName" = 'ADMIN';
 "@
     if ($assigned -ne '1') { Stop-WithError 'No se pudo asignar el rol Admin.' }
     Write-Ok 'Tiene el rol Admin (si ya tenía la sesión abierta, cerrarla y volver a entrar).'

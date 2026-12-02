@@ -14,11 +14,11 @@ namespace ParqueSur.Billing.Persistence.Tests;
 
 public class BillingDatabaseFixture() : DatabaseFixture(
     "Billing",
-    "[Billing].[PaymentAllocations]",
-    "[Billing].[Payments]",
-    "[Billing].[ChargeLines]",
-    "[Billing].[Charges]",
-    "[Billing].[Periods]")
+    "\"Billing\".\"PaymentAllocations\"",
+    "\"Billing\".\"Payments\"",
+    "\"Billing\".\"ChargeLines\"",
+    "\"Billing\".\"Charges\"",
+    "\"Billing\".\"Periods\"")
 {
     protected override void AddServices(IServiceCollection services, IConfiguration configuration) =>
         services.AddBillingPersistence(configuration);

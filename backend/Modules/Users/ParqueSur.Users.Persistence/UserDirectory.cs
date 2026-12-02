@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Domain.Entities;
 
@@ -40,8 +41,12 @@ internal class UserDirectory(UsersDbContext dbContext) : IUserDirectory
 		if (text.Length == 0)
 			return [];
 
+		// ILike: PostgreSQL distingue mayúsculas al comparar
+		var pattern = Like.Contains(text);
 		return await ActiveUsers()
-			.Where(u => u.FirstName.Contains(text) || u.LastName.Contains(text) || u.Email!.Contains(text))
+			.Where(u => EF.Functions.ILike(u.FirstName, pattern)
+				|| EF.Functions.ILike(u.LastName, pattern)
+				|| EF.Functions.ILike(u.Email!, pattern))
 			.OrderBy(u => u.LastName)
 			.Select(u => u.Id)
 			.Take(limit)

@@ -92,6 +92,26 @@ public class UserDirectoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtur
     }
 
     [Fact]
+    public async Task SearchIds_IgnoresCaseInNamesAndEmail()
+    {
+        var garcia = await CreateUser("Juana.Garcia@parquesur.test", "Juana", "García");
+
+        Assert.Equal([garcia], await Directory(d => d.SearchIds("garcía", 10, CancellationToken.None)));
+        Assert.Equal([garcia], await Directory(d => d.SearchIds("JUANA.GARCIA@", 10, CancellationToken.None)));
+    }
+
+    [Theory]
+    [InlineData("%")]
+    [InlineData("_")]
+    [InlineData("G_mez")]
+    public async Task SearchIds_WildcardsAreLiteral(string text)
+    {
+        await CreateUser("ana@parquesur.test", "Ana", "Gomez");
+
+        Assert.Empty(await Directory(d => d.SearchIds(text, 10, CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task SearchIds_ExcludesDeleted()
     {
         var id = await CreateUser("ana@parquesur.test", "Ana", "Gomez");

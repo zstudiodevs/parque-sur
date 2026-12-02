@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -42,9 +42,9 @@ foreach (var contextType in contextTypes)
             await context.Database.MigrateAsync();
             break;
         }
-        catch (SqlException ex) when (attempt < maxAttempts)
+        catch (NpgsqlException ex) when (attempt < maxAttempts)
         {
-            // SQL Server puede tardar en aceptar conexiones aunque el contenedor ya esté arriba
+            // PostgreSQL puede tardar en aceptar conexiones aunque el contenedor ya esté arriba
             logger.LogWarning(ex, "{Context}: database not ready (attempt {Attempt}/{Max})", contextType.Name, attempt, maxAttempts);
             await Task.Delay(TimeSpan.FromSeconds(3));
         }

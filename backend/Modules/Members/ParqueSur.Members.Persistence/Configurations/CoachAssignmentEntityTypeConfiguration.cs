@@ -38,7 +38,7 @@ internal class CoachAssignmentEntityTypeConfiguration : IEntityTypeConfiguration
         // Respaldo de "no asignar dos veces al mismo entrenador a la categoría" (las terminadas tienen To)
         builder.HasIndex(c => new { c.MemberId, c.CategoryId })
             .IsUnique()
-            .HasFilter("[To] IS NULL");
+            .HasFilter("\"To\" IS NULL");
         builder.HasIndex(c => new { c.SportId, c.CategoryId });
     }
 }

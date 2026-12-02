@@ -2,16 +2,77 @@
 
 Plan de desarrollo de lo que falta, para llevar el registro entre sesiones. Al terminar algo, marcarlo con `[x]` y la fecha; al decidir algo, anotarlo en su sección. El detalle de lo que ya está hecho vive en `CLAUDE.md`.
 
-Última revisión: 23/10/2026.
+Última revisión: 18/11/2026.
+
+## Estado con el club
+
+- **Demo del MVP hecha** (antes del 18/11/2026) con gente del club: resultado satisfactorio.
+- **Próximo paso del club**: hablar con el presidente para avanzar con un **despliegue mínimo a futuro, solo para el área de hockey** (piloto). Si sale bien, se extiende al resto del club. Sin fecha ni alcance confirmados todavía.
 
 ## Prioridades
 
 Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los socios estén al día con la cuota**, con un aviso automático por **WhatsApp** (para los socios, por encima del email; dirigentes y entrenadores no lo necesitan tanto). El resto sigue el orden de la encuesta del club del 27/09/2026.
 
-1. Fase 0 — Preparar la demo del MVP
-2. Fase 1 — Cuotas, deuda y aviso de cuota por WhatsApp
-3. Fase 2 — Resto de lo prioritario para el club
-4. Más adelante / técnico
+1. Fase 0 — Preparar la demo del MVP (hecha)
+2. **Piloto de hockey — puesta en producción** (nuevo, noviembre 2026)
+3. Fase 1 — Cuotas, deuda y aviso de cuota por WhatsApp
+4. Fase 2 — Resto de lo prioritario para el club
+5. Más adelante / técnico
+
+---
+
+## Piloto de hockey — puesta en producción
+
+**Objetivo**: que el área de hockey use la app con socios reales, de forma estable y segura, y que extenderla al resto del club sea solo cargar datos. Lo marcado **(club)** depende de una decisión o un trámite del club; el resto se puede avanzar ya.
+
+### Decisiones del club
+
+- [ ] (club) **Alcance**: ¿solo inscriptos de hockey y sus familias, o todos los socios con solo hockey cargado? ¿Entran los entrenadores de todas las categorías de hockey?
+- [ ] (club) **Cuotas**: ¿la app cobra la cuota completa del club o solo el arancel de hockey? Si es solo hockey, ¿un plan "Hockey" con cuota social 0 alcanza, o los socios siguen pagando la cuota social por fuera? Hasta decidirlo, se puede usar sin Billing (sin generar cuotas).
+- [ ] (club) Quiénes son los **Admin** (y si hace falta un rol de tesorería) y quién responde las consultas de los socios.
+- [ ] (club) **Dominio** (p. ej. `app.parquesur.com.ar`) y quién paga el hosting.
+- [ ] (club) Fecha tentativa y si se arranca con un grupo chico (una o dos categorías) antes de abrir a todo hockey.
+
+### Infraestructura
+
+> **01/12/2026**: infraestructura de la empresa del usuario propone **Render** (API y frontend) + **Supabase**
+> (PostgreSQL), lo que implica migrar de SQL Server a PostgreSQL. El plan por fases está en
+> **`ROADMAP-DESPLIEGUE.md`** y reemplaza las dos tareas tachadas de abajo; HTTPS, backups, monitoreo, email, CI y
+> lockout/rate limiting están cubiertos allí.
+
+- [ ] ~~**Hosting**: elegir entre un VPS con el `docker compose` de `deploy/` (lo más barato y ya probado) o servicios administrados (App Service + Azure SQL, etc.). Recomendación para el piloto: VPS chico con Docker.~~ → Render + Supabase (`ROADMAP-DESPLIEGUE.md`).
+- [ ] ~~**SQL Server en producción**: la edición Developer de `deploy/` **no tiene licencia para producción**. Opciones: SQL Server Express (gratis, hasta 10 GB por base: sobra para el piloto) o Azure SQL. Cambiar la imagen/`MSSQL_PID` en un `docker-compose.prod.yml`.~~ → migración a PostgreSQL (Fase 1 del roadmap).
+- [ ] **HTTPS**: proxy delante del frontend (Caddy o Traefik con Let's Encrypt) y dominio apuntando al servidor. La API ya confía en `X-Forwarded-*` (`ASPNETCORE_FORWARDEDHEADERS_ENABLED`); revisar HSTS. No exponer el puerto de SQL Server.
+- [ ] **Copias de seguridad**: backup diario automático de la base a un lugar fuera del servidor, con retención (p. ej. 30 días), y **probar una restauración** antes de arrancar.
+- [ ] **Compose de producción**: sin `mailpit`, sin Elastic (o con observabilidad liviana), sin el login `parquesur_tests`, imágenes con versión (no `:local`/`latest`) y `.env` de producción con secretos nuevos.
+- [ ] **Monitoreo mínimo**: chequeo externo de `/health` con aviso (p. ej. UptimeRobot) y logs de la API rotados.
+
+### Configuración y avisos
+
+- [ ] `App:FrontendUrl`, `Cors:AllowedOrigins` y `Email:From` con el dominio real; `Jwt:Key` nueva.
+- [ ] **Email real**: SMTP de un proveedor transaccional (Brevo, Mailgun, SES…) con SPF/DKIM en el dominio para no caer en spam. Activar `Notifications:EmailEnabled`.
+- [ ] **WhatsApp**: hasta tener Meta (ver Fase 1.2), dejar `WhatsAppEnabled` apagado y usar el botón "Avisar por WhatsApp" de deudores.
+
+### Robustez y seguridad
+
+- [ ] **Salida durable** de emails y WhatsApp (outbox en la base): con socios reales, perder avisos al reiniciar ya importa (también en "Técnico").
+- [ ] **Lockout** por intentos fallidos en el login y **rate limiting** en `login`, `register` y `forgot-password`.
+- [ ] **CI**: build y tests del backend y frontend en cada push; despliegue a mano con un script (`deploy/publish.ps1` o similar) mientras sea un solo servidor.
+- [ ] Limpieza periódica de refresh tokens vencidos o revocados.
+
+### Datos y puesta en marcha
+
+- [ ] **Base limpia** de producción (sin los datos de prueba de desarrollo): solo migraciones.
+- [ ] **Carga inicial**: deporte Hockey con sus categorías reales, aranceles y planes; primer Admin con `sql/assign-roles.sql`.
+- [ ] **Alta de socios**: decidir entre que cada socio se registre y pida la afiliación (más lento, pero cada uno carga sus datos) o una importación desde una planilla del club (afiliaciones ya aprobadas, menores incluidos). Para los que no tengan cuenta todavía, el Admin puede dar el alta en ventanilla.
+- [ ] Si se cobra desde la app: **deudas iniciales** (hoy no hay carga de deuda anterior) y mes desde el que empieza a generar cuotas.
+- [ ] **Asignar entrenadores** a sus categorías.
+
+### Legal y comunicación
+
+- [ ] **Política de privacidad y términos** (Ley 25.326 de datos personales: hay datos de menores y teléfonos), visibles en el registro, y registro de la base ante la AAIP si corresponde (consultar con el club).
+- [ ] **Guía corta** para socios (registrarse, pedir la afiliación, contestar la citación) y para entrenadores y Admin.
+- [ ] Canal para reportar problemas durante el piloto y criterio de "salió bien" para extenderlo al resto del club.
 
 ---
 
@@ -19,8 +80,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 
 - [x] Recorrer en el navegador, con un Admin real, el panel de administración (`/admin` y sus `…/stats*`): cifras coherentes entre secciones y tarjetas que enlazan al listado filtrado (30/10/2026, con `claude-admin@parquesur.test`; ver `qa/00-preparacion/datos-de-prueba.md`).
 - [x] Recorrer los flujos del entrenador: asignarlo desde el detalle del deporte, aterrizaje en `/coach`, plantel con contactos, partido con citación, horario de entrenamiento (valida fin > inicio) y suspensión con motivo; inicio con partido y entrenamiento suspendido; avisos a los jugadores (30/10/2026). Sin probar en el navegador: contestar la citación como jugador, editar/suspender el partido y "Restablecer".
-- [ ] Base de demo limpia: script o seed con datos creíbles (deportes y categorías reales del club, planes con cuotas, algunas familias con menores, un entrenador, partidos y entrenamientos próximos) en lugar de los datos de prueba mezclados de la base de desarrollo.
-- [ ] Guion de la demo (qué se muestra y con qué usuario).
+- [x] Demo con gente del club, satisfactoria (antes del 18/11/2026). La base de demo limpia y el guion quedaron sin hacer; si hace falta otra demo (p. ej. para el presidente), retomarlos.
 
 ---
 
@@ -110,7 +170,7 @@ Autorizaciones de viaje para menores, reglas por deuda (p. ej. no citar a quien 
 
 ## Técnico
 
-- [ ] **CI** (build + tests del backend con el SQL Server de `deploy/`, tests del frontend).
+- [ ] **CI** (build + tests del backend con un servicio `postgres:17` y `PARQUESUR_TEST_POSTGRES`, tests del frontend).
 - [ ] **Salida durable** de emails y WhatsApp (tabla outbox en lugar de la cola en memoria): con los avisos de cuota, perder mensajes al reiniciar la API ya importa.
 - [ ] Gestión de roles desde la API (hoy solo con `sql/assign-roles.sql`).
 - [ ] Registro con confirmación por email; cambio de email del usuario; borrado lógico desde la API; `Status` inicial del usuario (se crea con `None` y el login no lo comprueba).

@@ -6,8 +6,12 @@ namespace ParqueSur.Sports.Persistence.Tests;
 /// <summary>Auditoría con el reloj del club y vigencias según el día en Argentina (no en UTC).</summary>
 public class ClockTests(SportsDatabaseFixture fixture) : SportsTest(fixture)
 {
-    private Task<(DateTime CreatedAt, DateTime UpdatedAt)> Audit(Guid sportId) =>
-        Db(db => db.Sports.Where(s => s.Id == sportId).Select(s => ValueTuple.Create(s.CreatedAt, s.UpdatedAt)).SingleAsync());
+    // Tipo anónimo y no tupla: Npgsql traduce una tupla a un ROW(...) de PostgreSQL, que no lee como ValueTuple
+    private async Task<(DateTime CreatedAt, DateTime UpdatedAt)> Audit(Guid sportId)
+    {
+        var audit = await Db(db => db.Sports.Where(s => s.Id == sportId).Select(s => new { s.CreatedAt, s.UpdatedAt }).SingleAsync());
+        return (audit.CreatedAt, audit.UpdatedAt);
+    }
 
     [Fact]
     public async Task Create_StampsCreatedAndUpdatedAtWithTheClock()

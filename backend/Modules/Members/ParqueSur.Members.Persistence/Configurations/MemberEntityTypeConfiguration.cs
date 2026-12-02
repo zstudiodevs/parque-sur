@@ -50,10 +50,10 @@ internal class MemberEntityTypeConfiguration : IEntityTypeConfiguration<Member>
         // (al terminar la afiliación pasan a Ended)
         builder.HasIndex(m => m.UserId)
             .IsUnique()
-            .HasFilter("[UserId] IS NOT NULL AND [Status] IN ('Pending', 'Active')");
+            .HasFilter("\"UserId\" IS NOT NULL AND \"Status\" IN ('Pending', 'Active')");
         builder.HasIndex(m => m.MemberNumber)
             .IsUnique()
-            .HasFilter("[MemberNumber] IS NOT NULL");
+            .HasFilter("\"MemberNumber\" IS NOT NULL");
 
         builder.HasMany(m => m.Enrollments)
             .WithOne()

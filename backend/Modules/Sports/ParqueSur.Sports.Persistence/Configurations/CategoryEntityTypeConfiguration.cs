@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParqueSur.Sports.Domain.Constants;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Sports.Domain.Entities;
 
 namespace ParqueSur.Sports.Persistence.Configurations;
@@ -15,7 +16,7 @@ internal class CategoryEntityTypeConfiguration : IEntityTypeConfiguration<Catego
             .ValueGeneratedNever();
         builder.Property(c => c.Name)
             .IsRequired()
-            .HasMaxLength(CategoryConstants.NameMaxLength);
+            .IsCaseInsensitive();
         builder.Property(c => c.Gender)
             .IsRequired()
             .HasConversion<string>()

@@ -1,0 +1,26 @@
+# PostgreSQL local para desarrollo (dotnet run) y para los tests del backend. Solo escucha en 127.0.0.1.
+#   docker compose -f deploy/docker-compose.dev.yml up -d
+# Base de la API: parquesur (la crean las migraciones). Los tests crean y borran sus propias bases parquesur_tests_*.
+# Usuario postgres / contraseña postgres: solo para esta máquina, nunca en otro entorno.
+
+name: parquesur-dev
+
+services:
+  postgres:
+    # Misma versión mayor que Supabase
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-dev-data:

@@ -1,14 +1,11 @@
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using ParqueSur.Members.Persistence.Exceptions;
+using ParqueSur.Shared.Infrastructure.Persistence;
 
 namespace ParqueSur.Members.Persistence.Extensions;
 
 internal static class DbContextExtensions
 {
-    // Errores de SQL Server por clave duplicada en un índice único
-    private static readonly int[] UniqueViolationErrors = [2601, 2627];
-
     /// <summary>SaveChanges que traduce las violaciones de índices únicos a un conflicto (409).</summary>
     public static async Task SaveChangesChecked(this MembersDbContext dbContext, CancellationToken cancellationToken)
     {
@@ -16,9 +13,9 @@ internal static class DbContextExtensions
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException sql && UniqueViolationErrors.Contains(sql.Number))
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
         {
-            throw new MembersUniqueConstraintException(sql);
+            throw new MembersUniqueConstraintException(ex.InnerException!);
         }
     }
 }

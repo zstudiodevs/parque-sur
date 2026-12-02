@@ -48,7 +48,7 @@ internal class NotificationEntityTypeConfiguration : IEntityTypeConfiguration<No
         // Listado del usuario (más recientes primero) y contador de no leídas
         builder.HasIndex(n => new { n.UserId, n.CreatedAt });
         builder.HasIndex(n => n.UserId)
-            .HasFilter("[ReadAt] IS NULL")
+            .HasFilter("\"ReadAt\" IS NULL")
             .HasDatabaseName("IX_Notifications_UserId_Unread");
     }
 }

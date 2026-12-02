@@ -1,62 +1,53 @@
 /*
-    Asigna roles de Identity a un usuario.
+    Asigna roles de Identity a un usuario (PostgreSQL).
 
-    Uso: completar @UserId y los roles de @Roles, y ejecutar contra la base de datos de la API.
+    Uso: completar user_id y la lista roles (al principio del bloque) y ejecutar contra la base de la API: con psql
+    (psql -d parquesur -f sql/assign-roles.sql) o pegándolo en el editor SQL de Supabase.
     - Los roles deben existir: los crea IdentitySeeder al arrancar la API (lista en Users.Contracts/Authorization/Roles.cs).
     - Es idempotente: los roles que el usuario ya tiene se ignoran.
+    - Todo o nada: si algo no valida, no se asigna ningún rol.
     - El rol aparece en el JWT a partir del siguiente login o refresh del usuario.
+    - Para buscar el Id por email: SELECT "Id" FROM "Users"."AspNetUsers" WHERE "NormalizedEmail" = UPPER('admin@club.com');
 */
-SET NOCOUNT ON;
-SET XACT_ABORT ON;
+DO $$
+DECLARE
+    user_id  uuid   := '00000000-0000-0000-0000-000000000000';
+    roles    text[] := ARRAY['Admin'];
 
-DECLARE @UserId UNIQUEIDENTIFIER = '00000000-0000-0000-0000-000000000000';
-
-DECLARE @Roles TABLE (Name NVARCHAR(256) NOT NULL PRIMARY KEY);
-INSERT INTO @Roles (Name) VALUES
-    (N'Admin');
-
--- Validaciones ------------------------------------------------------------------------------------
-
-IF NOT EXISTS (SELECT 1 FROM [Users].[AspNetUsers] WHERE [Id] = @UserId AND [DeletedAt] IS NULL)
+    unknown  text;
+    assigned integer;
+    current  text;
 BEGIN
-    -- RAISERROR no acepta uniqueidentifier como parámetro
-    DECLARE @UserIdText NVARCHAR(36) = CONVERT(NVARCHAR(36), @UserId);
-    RAISERROR(N'No existe un usuario activo con Id %s.', 16, 1, @UserIdText);
-    RETURN;
-END;
+    -- Validaciones ---------------------------------------------------------------------------------
 
-DECLARE @UnknownRoles NVARCHAR(MAX) = (
-    SELECT STRING_AGG(r.[Name], N', ')
-    FROM @Roles r
-    WHERE NOT EXISTS (SELECT 1 FROM [Users].[AspNetRoles] ar WHERE ar.[NormalizedName] = UPPER(r.[Name]))
-);
+    IF NOT EXISTS (SELECT 1 FROM "Users"."AspNetUsers" WHERE "Id" = user_id AND "DeletedAt" IS NULL) THEN
+        RAISE EXCEPTION 'No existe un usuario activo con Id %.', user_id;
+    END IF;
 
-IF @UnknownRoles IS NOT NULL
-BEGIN
-    RAISERROR(N'Roles inexistentes: %s. Revisa el nombre o arranca la API para que se creen.', 16, 1, @UnknownRoles);
-    RETURN;
-END;
+    SELECT string_agg(r.name, ', ')
+    INTO unknown
+    FROM unnest(roles) AS r(name)
+    WHERE NOT EXISTS (SELECT 1 FROM "Users"."AspNetRoles" ar WHERE ar."NormalizedName" = UPPER(r.name));
 
--- Asignación --------------------------------------------------------------------------------------
+    IF unknown IS NOT NULL THEN
+        RAISE EXCEPTION 'Roles inexistentes: %. Revisa el nombre o arranca la API para que se creen.', unknown;
+    END IF;
 
-BEGIN TRANSACTION;
+    -- Asignación -----------------------------------------------------------------------------------
 
-INSERT INTO [Users].[AspNetUserRoles] ([UserId], [RoleId])
-SELECT @UserId, ar.[Id]
-FROM @Roles r
-JOIN [Users].[AspNetRoles] ar ON ar.[NormalizedName] = UPPER(r.[Name])
-WHERE NOT EXISTS (
-    SELECT 1 FROM [Users].[AspNetUserRoles] ur WHERE ur.[UserId] = @UserId AND ur.[RoleId] = ar.[Id]
-);
+    INSERT INTO "Users"."AspNetUserRoles" ("UserId", "RoleId")
+    SELECT user_id, ar."Id"
+    FROM unnest(roles) AS r(name)
+    JOIN "Users"."AspNetRoles" ar ON ar."NormalizedName" = UPPER(r.name)
+    ON CONFLICT DO NOTHING;
+    GET DIAGNOSTICS assigned = ROW_COUNT;
 
-PRINT CONCAT(@@ROWCOUNT, N' rol(es) asignado(s).');
+    -- Roles actuales del usuario
+    SELECT string_agg(ar."Name", ', ' ORDER BY ar."Name")
+    INTO current
+    FROM "Users"."AspNetUserRoles" ur
+    JOIN "Users"."AspNetRoles" ar ON ar."Id" = ur."RoleId"
+    WHERE ur."UserId" = user_id;
 
-COMMIT TRANSACTION;
-
--- Roles actuales del usuario
-SELECT u.[Email], ar.[Name] AS [Role]
-FROM [Users].[AspNetUserRoles] ur
-JOIN [Users].[AspNetUsers] u ON u.[Id] = ur.[UserId]
-JOIN [Users].[AspNetRoles] ar ON ar.[Id] = ur.[RoleId]
-WHERE ur.[UserId] = @UserId
-ORDER BY ar.[Name];
+    RAISE NOTICE '% rol(es) asignado(s). Roles actuales: %.', assigned, current;
+END $$;

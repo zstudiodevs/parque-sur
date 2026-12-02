@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ParqueSur.Sports.Domain.Constants;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Sports.Domain.Entities;
 
 namespace ParqueSur.Sports.Persistence.Configurations;
@@ -16,7 +17,7 @@ internal class SportEntityTypeConfiguration : IEntityTypeConfiguration<Sport>
             .ValueGeneratedNever();
         builder.Property(s => s.Name)
             .IsRequired()
-            .HasMaxLength(SportConstants.NameMaxLength);
+            .IsCaseInsensitive();
         builder.Property(s => s.IsActive)
             .IsRequired();
         builder.Property(s => s.CreatedAt)

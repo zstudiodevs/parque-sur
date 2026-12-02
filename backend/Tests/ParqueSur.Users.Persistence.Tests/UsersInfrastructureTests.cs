@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 using ParqueSur.Testing;
 using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Directory;
@@ -73,13 +73,13 @@ public class UsersInfrastructureTests(UsersDatabaseFixture fixture) : UsersTest(
     [Fact]
     public async Task Seeder_WithUnreachableDatabase_DoesNotThrow()
     {
-        var connectionString = new SqlConnectionStringBuilder
+        var connectionString = new NpgsqlConnectionStringBuilder
         {
-            DataSource = "tcp:127.0.0.1,1",
-            InitialCatalog = "ParqueSur_Unreachable",
-            IntegratedSecurity = true,
-            ConnectTimeout = 1,
-            ConnectRetryCount = 0,
+            Host = "127.0.0.1",
+            Port = 1,
+            Database = "parquesur_unreachable",
+            Username = "postgres",
+            Timeout = 1,
         }.ConnectionString;
         ServiceCollection services = new();
         services.AddLogging();

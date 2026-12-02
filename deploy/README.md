@@ -1,6 +1,7 @@
 # Entorno Docker (simulación de producción)
 
-API y frontend compilados en Release, SQL Server con la base de "producción" y un login para los tests, y
+API y frontend compilados en Release, PostgreSQL 17 (la versión de Supabase) con la base de "producción" y un rol
+para los tests, y
 observabilidad con OpenTelemetry → Elastic APM Server → Elasticsearch → Kibana.
 
 | Servicio | Qué es | Acceso desde la máquina |
@@ -9,8 +10,11 @@ observabilidad con OpenTelemetry → Elastic APM Server → Elasticsearch → Ki
 | `api` | ASP.NET Core en Release (`Production`), solo accesible a través de nginx | — |
 | `migrator` | Aplica las migraciones de todos los módulos y termina | — |
 | `mailpit` | Servidor de correo de prueba: recibe los emails de la API (recuperar contraseña, avisos) sin mandarlos | http://localhost:8025 |
-| `sqlserver` | SQL Server 2025 Developer: base `ParqueSur` + bases de los tests | `localhost,14333` |
-| `db-init` | Crea la base y los logins (`parquesur_app`, `parquesur_tests`) y termina | — |
+| `postgres` | PostgreSQL 17: base `parquesur` + bases de los tests | `localhost:15432` |
+| `db-init` | Crea (o actualiza) los roles `parquesur_app` y `parquesur_tests` y la base, y termina | — |
+
+Para desarrollar no hace falta todo esto: `docker-compose.dev.yml` levanta solo un PostgreSQL en `localhost:5432` para
+`dotnet run` y los tests (`docker compose -f deploy/docker-compose.dev.yml up -d`).
 | `elasticsearch` / `kibana` / `apm-server` | Logs, trazas y métricas de la API | Kibana: http://localhost:5601 |
 
 ## Demo en un paso (`demo.ps1`)
@@ -39,20 +43,22 @@ cp .env.example .env   # completar contraseñas y JWT_KEY
 docker compose up -d --build
 ```
 
-Orden: `sqlserver` (healthy) → `db-init` → `migrator` → `api` → `frontend`. Un despliegue nuevo del código es el
+Orden: `postgres` (healthy) → `db-init` → `migrator` → `api` → `frontend`. Un despliegue nuevo del código es el
 mismo comando: reconstruye las imágenes, el migrador aplica lo pendiente y la API se reinicia. `docker compose down`
-para todo; `down -v` además borra los datos (SQL Server y Elasticsearch).
+para todo; `down -v` además borra los datos (PostgreSQL y Elasticsearch).
+
+Si `.env` es de antes del paso a PostgreSQL, `demo.ps1` le agrega las claves que falten (`POSTGRES_PASSWORD`, …); a mano,
+copiarlas de `.env.example`. El volumen viejo `parquesur_sqlserver-data` ya no se usa y se puede borrar
+(`docker volume rm parquesur_sqlserver-data`).
 
 ## Primer Admin
 
-Registrarse desde el frontend y asignar el rol con `sql/assign-roles.sql` (completar `@UserId`) contra la base del
-contenedor, por ejemplo:
+Lo más simple: `.\deploy\demo.ps1 -AdminEmail …`. A mano: registrarse desde el frontend y asignar el rol con
+`sql/assign-roles.sql` (completar `user_id`) contra la base del contenedor:
 
 ```bash
-MSYS_NO_PATHCONV=1 docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "<MSSQL_SA_PASSWORD>" -C -d ParqueSur -b -i /dev/stdin < ../sql/assign-roles.sql
+docker compose exec -T postgres psql -U postgres -d parquesur -v ON_ERROR_STOP=1 < ../sql/assign-roles.sql
 ```
-
-(`MSYS_NO_PATHCONV=1` solo hace falta en Git Bash de Windows, que si no convierte `/opt/...` en una ruta de Windows.)
 
 El rol aparece en el token a partir del siguiente login.
 
@@ -62,13 +68,13 @@ La API manda los emails por SMTP a `mailpit`, que los guarda sin enviarlos: se v
 ejemplo, el enlace de "¿Olvidaste tu contraseña?"). Los enlaces apuntan a `App__FrontendUrl`. Para un servidor real,
 cambiar `Email__Smtp__Host`/`Port`/`EnableSsl` y agregar `Email__Smtp__User`/`Password` y `Email__From`.
 
-## Tests contra este SQL Server
+## Tests contra este PostgreSQL
 
-Los tests de persistencia y de la API crean y borran sus propias bases (`ParqueSur_Tests_<Nombre>`) con el login
-`parquesur_tests` (rol `dbcreator`: no puede tocar la base de producción):
+Los tests de persistencia y de la API crean y borran sus propias bases (`parquesur_tests_<nombre>`) con el rol
+`parquesur_tests` (`CREATEDB`: no puede conectarse a la base de producción):
 
 ```bash
-PARQUESUR_TEST_SQLSERVER="Server=localhost,14333;User Id=parquesur_tests;Password=<TESTS_DB_PASSWORD>;TrustServerCertificate=True" dotnet test --solution backend.slnx
+PARQUESUR_TEST_POSTGRES="Host=localhost;Port=15432;Username=parquesur_tests;Password=<TESTS_DB_PASSWORD>" dotnet test --solution backend.slnx
 ```
 
 ## Observabilidad
