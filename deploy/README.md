@@ -68,6 +68,10 @@ La API manda los emails por SMTP a `mailpit`, que los guarda sin enviarlos: se v
 ejemplo, el enlace de "¿Olvidaste tu contraseña?"). Los enlaces apuntan a `App__FrontendUrl`. Para un servidor real,
 cambiar `Email__Smtp__Host`/`Port`/`EnableSsl` y agregar `Email__Smtp__User`/`Password` y `Email__From`.
 
+Producción (Render) manda por la API HTTP de Brevo, porque Render bloquea SMTP. Para probarlo acá, en el servicio
+`api`, agregar las variables `Email__Provider: Brevo` y `Email__ApiKey: <clave de la API de Brevo>`, y quitar las
+de SMTP: con `Provider`, SMTP se ignora. `Email__From` tiene que ser un remitente verificado en Brevo.
+
 ## Tests contra este PostgreSQL
 
 Los tests de persistencia y de la API crean y borran sus propias bases (`parquesur_tests_<nombre>`) con el rol

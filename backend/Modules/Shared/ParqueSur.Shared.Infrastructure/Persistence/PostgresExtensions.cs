@@ -29,11 +29,24 @@ public static class PostgresExtensions
     public static DbContextOptionsBuilder UsePostgres(
         this DbContextOptionsBuilder options, string connectionString, string schema, IServiceProvider services) =>
         options
-            .UseNpgsql(connectionString, npgsql => npgsql
+            .UseNpgsql(WithoutGssEncryption(connectionString), npgsql => npgsql
                 .MigrationsHistoryTable(MigrationsHistoryTable, schema)
                 // Pocos reintentos y cortos: un corte breve se recupera, una base caída falla rápido
                 .EnableRetryOnFailure(MaxRetryCount, MaxRetryDelay, errorCodesToAdd: null))
             .AddInterceptors(services.GetRequiredService<AuditTimestampsInterceptor>());
+
+    /// <summary>
+    /// Sin cifrado GSS (Kerberos), salvo que la connection string diga otra cosa: no lo usamos (usuario y contraseña con
+    /// SSL; el pooler de Supabase no lo admite) y, por defecto, Npgsql lo intenta en cada conexión nueva, lo que en las
+    /// imágenes de .NET sin <c>libgssapi_krb5</c> deja "Cannot load library" en la consola.
+    /// </summary>
+    internal static string WithoutGssEncryption(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        if (!connectionString.Contains("GSS", StringComparison.OrdinalIgnoreCase))
+            builder.GssEncryptionMode = GssEncryptionMode.Disable;
+        return builder.ConnectionString;
+    }
 
     /// <summary>El guardado chocó con un índice único (clave duplicada).</summary>
     public static bool IsUniqueViolation(this DbUpdateException exception) =>

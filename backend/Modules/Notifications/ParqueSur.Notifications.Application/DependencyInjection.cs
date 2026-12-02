@@ -22,7 +22,7 @@ public static class DependencyInjection
     /// Registrar antes que los módulos que publican notificaciones (Members, Schedule, Billing) o mandan emails (Users). El
     /// envío en tiempo real lo registra la API (<see cref="INotificationPusher"/>); si no hay ninguno, se usa uno que no
     /// hace nada. Los avisos salen además por email y WhatsApp solo con esos canales activos (<see cref="NotificationChannels"/>).
-    /// El transporte de los emails sale de la sección <c>Email</c> (SMTP, carpeta de .eml o solo el log) y el de WhatsApp
+    /// El transporte de los emails sale de la sección <c>Email</c> (Brevo, SMTP, carpeta de .eml o solo el log) y el de WhatsApp
     /// de <c>WhatsApp</c> (carpeta o solo el log); los tests pueden registrar otro transporte antes.
     /// </summary>
     public static IServiceCollection AddNotificationsApplication(this IServiceCollection services, IConfiguration configuration)
@@ -42,7 +42,16 @@ public static class DependencyInjection
         services.AddSingleton(emailOptions);
         services.AddSingleton<EmailQueue>();
         services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<EmailQueue>());
-        if (emailOptions.SmtpHost is not null || emailOptions.PickupDirectory is not null)
+        if (emailOptions.UsesBrevo)
+        {
+            services.AddHttpClient(BrevoEmailTransport.HttpClientName, client =>
+            {
+                client.BaseAddress = BrevoEmailTransport.BaseAddress;
+                client.Timeout = TimeSpan.FromSeconds(30);
+            });
+            services.TryAddSingleton<IEmailTransport, BrevoEmailTransport>();
+        }
+        else if (emailOptions.SmtpHost is not null || emailOptions.PickupDirectory is not null)
             services.TryAddSingleton<IEmailTransport, SmtpEmailTransport>();
         else
             services.TryAddSingleton<IEmailTransport, LogEmailTransport>();

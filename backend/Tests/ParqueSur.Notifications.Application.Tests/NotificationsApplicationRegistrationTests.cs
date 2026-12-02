@@ -79,6 +79,41 @@ public class NotificationsApplicationRegistrationTests
         Assert.IsType<SmtpEmailTransport>(provider.GetRequiredService<IEmailTransport>());
     }
 
+    [Theory]
+    [InlineData("Brevo")]
+    [InlineData(" brevo ")]
+    public void Email_WithBrevo_UsesItsApiEvenWithSmtp(string provider)
+    {
+        using var services = Build(settings: new()
+        {
+            ["Email:Provider"] = provider,
+            ["Email:ApiKey"] = "clave-de-prueba",
+            ["Email:Smtp:Host"] = "smtp.parquesur.test",
+        });
+
+        Assert.IsType<BrevoEmailTransport>(services.GetRequiredService<IEmailTransport>());
+    }
+
+    [Fact]
+    public void Email_BrevoWithoutApiKey_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Build(settings: new() { ["Email:Provider"] = "Brevo" }));
+
+        Assert.Contains("Email:ApiKey", ex.Message);
+    }
+
+    [Fact]
+    public void Email_UnknownProvider_Throws()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => Build(settings: new()
+        {
+            ["Email:Provider"] = "Resend",
+            ["Email:ApiKey"] = "clave-de-prueba",
+        }));
+
+        Assert.Contains("Resend", ex.Message);
+    }
+
     [Fact]
     public void Email_TransportRegisteredBefore_IsKept()
     {

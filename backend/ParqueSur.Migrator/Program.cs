@@ -1,5 +1,3 @@
-using Npgsql;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -7,6 +5,7 @@ using ParqueSur.Billing.Persistence;
 using ParqueSur.Members.Persistence;
 using ParqueSur.Notifications.Persistence;
 using ParqueSur.Schedule.Persistence;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Users.Persistence;
 
@@ -19,36 +18,8 @@ builder.Services.AddMembersPersistence(builder.Configuration);
 builder.Services.AddNotificationsPersistence(builder.Configuration);
 builder.Services.AddSchedulePersistence(builder.Configuration);
 builder.Services.AddBillingPersistence(builder.Configuration);
-var contextTypes = builder.Services
-    .Select(d => d.ServiceType)
-    .Where(t => typeof(DbContext).IsAssignableFrom(t))
-    .Distinct()
-    .ToList();
+var contextTypes = DatabaseMigrator.DbContextTypes(builder.Services);
 
 using var host = builder.Build();
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ParqueSur.Migrator");
-
-const int maxAttempts = 10;
-foreach (var contextType in contextTypes)
-{
-    for (var attempt = 1; ; attempt++)
-    {
-        try
-        {
-            using var scope = host.Services.CreateScope();
-            var context = (DbContext)scope.ServiceProvider.GetRequiredService(contextType);
-            var pending = (await context.Database.GetPendingMigrationsAsync()).ToList();
-            logger.LogInformation("{Context}: {Count} pending migrations {Migrations}", contextType.Name, pending.Count, pending);
-            await context.Database.MigrateAsync();
-            break;
-        }
-        catch (NpgsqlException ex) when (attempt < maxAttempts)
-        {
-            // PostgreSQL puede tardar en aceptar conexiones aunque el contenedor ya esté arriba
-            logger.LogWarning(ex, "{Context}: database not ready (attempt {Attempt}/{Max})", contextType.Name, attempt, maxAttempts);
-            await Task.Delay(TimeSpan.FromSeconds(3));
-        }
-    }
-}
-
-logger.LogInformation("Migrations applied for {Count} contexts", contextTypes.Count);
+await DatabaseMigrator.MigrateAsync(host.Services, contextTypes, logger, CancellationToken.None);

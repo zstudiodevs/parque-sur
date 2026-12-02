@@ -11,6 +11,7 @@ using ParqueSur.Members.Application;
 using ParqueSur.Notifications.Application;
 using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Schedule.Application;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Sports.Application;
 using ParqueSur.Users.Application;
 using ParqueSur.Users.Application.Authentication;
@@ -23,7 +24,7 @@ namespace ParqueSur.API
         private const string FrontendCorsPolicy = "Frontend";
         private const string HubsPath = "/api/hubs";
 
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
             builder.AddObservability();
@@ -99,8 +100,16 @@ namespace ParqueSur.API
             // Errores no controlados como ProblemDetails (500), sin detalles internos fuera de Development
             builder.Services.AddProblemDetails();
             builder.Services.AddHealthChecks();
+            var contextTypes = DatabaseMigrator.DbContextTypes(builder.Services);
 
             var app = builder.Build();
+
+            // Render no tiene un paso previo al despliegue para el Migrator: la API migra antes de atender pedidos y
+            // de arrancar los procesos en segundo plano. Si falla, no arranca (y Render conserva la versión anterior).
+            if (app.Configuration.GetValue<bool>(DatabaseMigrator.MigrateOnStartupKey))
+                await DatabaseMigrator.MigrateAsync(
+                    app.Services, contextTypes, app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("ParqueSur.API.Migrations"),
+                    app.Lifetime.ApplicationStopping);
 
             // Configure the HTTP request pipeline.
             // Primero: CorrelationId e IP en todos los logs del request (también los de la autenticación)
@@ -125,7 +134,7 @@ namespace ParqueSur.API
             // Con el access token vencido se corta la conexión: el cliente reconecta con uno nuevo
             app.MapHub<NotificationsHub>(NotificationsHub.Path, options => options.CloseOnAuthenticationExpiration = true);
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }

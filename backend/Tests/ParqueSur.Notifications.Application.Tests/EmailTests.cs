@@ -114,6 +114,30 @@ public class EmailTests
     }
 
     [Fact]
+    public void Options_ReadsTheProviderNormalized()
+    {
+        var options = EmailOptions.Read(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Email:Provider"] = " BREVO ",
+            ["Email:ApiKey"] = " clave-de-prueba ",
+        }).Build());
+
+        Assert.Equal((EmailOptions.BrevoProvider, "clave-de-prueba", true), (options.Provider, options.ApiKey, options.UsesBrevo));
+    }
+
+    [Fact]
+    public void Options_ToString_HidesSecrets()
+    {
+        var options = new EmailOptions(EmailOptions.DefaultFrom, "smtp", 587, "usuario", "clave-smtp", true, null, EmailOptions.BrevoProvider, "clave-api");
+
+        var text = options.ToString();
+
+        Assert.DoesNotContain("clave-smtp", text);
+        Assert.DoesNotContain("clave-api", text);
+        Assert.Contains("Brevo", text);
+    }
+
+    [Fact]
     public async Task PickupTransport_WritesAnEmlFile()
     {
         var folder = Path.Combine(Path.GetTempPath(), $"parquesur-emails-{Guid.NewGuid():N}");

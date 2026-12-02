@@ -82,7 +82,7 @@ services:
       Notifications__WhatsAppEnabled: "false"
       # Detrás de nginx: IP real del cliente y esquema original desde X-Forwarded-*
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
-      Logging__Console__FormatterName: json
+      # Los logs de consola en JSON vienen de appsettings.Production.json
       OTEL_SERVICE_NAME: parquesur-api
       OTEL_EXPORTER_OTLP_ENDPOINT: http://apm-server:8200
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc

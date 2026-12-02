@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using Xunit;
 
 namespace ParqueSur.Testing;
@@ -111,18 +113,18 @@ public abstract class DatabaseFixture : IAsyncLifetime
         // Antes que los módulos: su AddSharedInfrastructure solo registra el reloj del sistema si no hay otro
         collection.AddSingleton<TimeProvider>(Clock.Time);
         AddServices(collection, CreateConfiguration(ConnectionString));
-        contextTypes = [.. collection.Select(d => d.ServiceType).Where(t => typeof(DbContext).IsAssignableFrom(t)).Distinct()];
+        contextTypes = [.. DatabaseMigrator.DbContextTypes(collection)];
         if (contextTypes.Length == 0)
             throw new InvalidOperationException($"{GetType().Name} does not register any DbContext.");
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
         try
         {
-            await using var scope = CreateScope();
-            await Context(scope, contextTypes[0]).Database.EnsureDeletedAsync();
-            // Cada módulo tiene su schema y su historial de migraciones: se migran uno por uno sobre la misma base
-            foreach (var contextType in contextTypes)
-                await Context(scope, contextType).Database.MigrateAsync();
+            await using (var scope = CreateScope())
+                await Context(scope, contextTypes[0]).Database.EnsureDeletedAsync();
+            // Cada módulo tiene su schema y su historial de migraciones: se migran uno por uno sobre la misma base, como
+            // en producción. Sin reintentos: si el servidor no responde, el error lo explica enseguida.
+            await DatabaseMigrator.MigrateAsync(services, contextTypes, NullLogger.Instance, CancellationToken.None, maxAttempts: 1);
         }
         catch (NpgsqlException ex)
         {

@@ -65,7 +65,7 @@ Recomendación propuesta; marcar la que se tome.
       directa). El plan está escrito para Supabase; con Neon cambian solo la Fase 6 y la cadena de conexión.
 - [ ] **Abandonar SQL Server por completo** **(recomendado)**: un solo motor en desarrollo, tests, `deploy/` y
       producción. Mantener los dos proveedores duplica las migraciones y los tests.
-- [ ] **Proveedor de email**: Brevo (gratis, ~300 emails/día) **(recomendado)** o Resend (gratis, 100/día y
+- [x] **Proveedor de email** (02/12/2026: **Brevo**, implementado en la Fase 3): Brevo (gratis, ~300 emails/día) **(recomendado)** o Resend (gratis, 100/día y
       3.000/mes). El aviso de cuota sale el día 1 a todos los titulares a la vez: con más de 100 titulares, Resend
       gratis no alcanza ese día.
 - [ ] **Dominio del club** (p. ej. `app.parquesur.com.ar` y `api.parquesur.com.ar`): hace falta para el email
@@ -207,33 +207,43 @@ Es la fase más grande. El objetivo es que **los 1343 tests del backend pasen co
 
 ### Fase 3 — Adaptar la API a Render
 
-- [ ] **Dockerfile**: el target `api` no es la última etapa (es `migrator`) y Render construye la última si no se le
-      indica otra. Mover `api` al final o agregar un `Dockerfile` propio para Render. Verificar que Render acepte el
-      `RUN --mount=type=cache` (BuildKit); si no, quitarlo de esa variante.
-- [ ] **Migrar al arrancar**: opción `Database:MigrateOnStartup` (falso por defecto; verdadero en Render) que aplica
-      las migraciones de los `DbContext` registrados antes de atender pedidos, reutilizando la lógica del Migrator
-      (moverla a Shared.Infrastructure para no duplicarla). Si falla, la API no arranca y Render mantiene la versión
-      anterior.
-- [ ] **Email por API HTTP**: un `IEmailTransport` nuevo (`HttpEmailTransport`, con `HttpClient`) para el proveedor
-      elegido, activado por configuración (`Email:Provider`, `Email:ApiKey`). Mismos reintentos del
-      `EmailDispatcher`. Tests con un `HttpMessageHandler` falso. SMTP y `PickupDirectory` siguen para desarrollo y
-      `deploy/`.
-- [ ] **Puerto**: la imagen escucha en 8080 (`ASPNETCORE_HTTP_PORTS`); en Render, variable `PORT=8080` o el puerto
-      configurado en el servicio.
-- [ ] **Health check** de Render en `/health` (ya existe, anónimo y sin logs).
-- [ ] **Memoria**: `DOTNET_gcServer=0` (GC de estación de trabajo, usa menos memoria) y revisar el consumo en la
-      Fase 7.
-- [ ] **Logs**: consola en JSON (como en `deploy/`); Render los muestra en su panel. OpenTelemetry sigue apagado sin
-      `OTEL_EXPORTER_OTLP_ENDPOINT`.
-- [ ] **DataProtection**: no lo usamos (JWT y tokens propios), pero ASP.NET avisa al arrancar que las claves son
-      efímeras. Confirmar que es solo un aviso.
-- [ ] **Despliegues con dos instancias a la vez**: durante unos segundos conviven la versión vieja y la nueva, y los
-      procesos periódicos podrían correr en las dos. `MonthlyChargesJob` está protegido (`Billing.Periods`);
-      revisar `DuesRemindersJob` y `MatchRemindersJob` (marcan después de publicar: en el peor caso, un aviso
-      duplicado). Aceptable para el piloto; anotarlo.
+> **Hecha el 02/12/2026** (rama `feature/render-api`), salvo el email real: falta la cuenta de Brevo del club
+> (Fase 0). La imagen construida sin `--target` arrancó contra una base vacía:
+> - migró los 6 módulos, creó los roles y respondió `/health`;
+> - en recuperar la contraseña hizo 3 intentos contra `api.brevo.com` (401 con una clave falsa), sin la clave en los
+>   logs;
+> - usó ~85 MB de memoria recién arrancada.
+>
+> Además se apagó el cifrado GSS de Npgsql (`GSS Encryption Mode=Disable`): sin eso, cada conexión nueva intentaba
+> Kerberos y dejaba "Cannot load library libgssapi_krb5" en la consola.
+
+- [x] **Dockerfile**: `api` pasó a ser la última etapa (Render construye la última si no se le indica otra). Queda
+      verificar en la Fase 6 que Render acepte el `RUN --mount=type=cache` (BuildKit); si no, quitarlo.
+- [x] **Migrar al arrancar**: opción `Database:MigrateOnStartup` (falso por defecto; verdadero en Render).
+  - Aplica las migraciones de los `DbContext` registrados antes de atender pedidos y de arrancar los procesos en
+    segundo plano.
+  - La lógica está en `DatabaseMigrator` (Shared.Infrastructure) y la comparten el Migrator y los tests.
+  - Si falla, la API no arranca y Render mantiene la versión anterior.
+  - En una base vacía EF registra como `fail` la consulta al historial de cada módulo, que todavía no existe: es
+    normal.
+- [x] **Email por API HTTP**: `BrevoEmailTransport`, con `Email:Provider=Brevo` y `Email:ApiKey`.
+  - Usa los mismos reintentos del `EmailDispatcher`.
+  - Sin la clave o con otro proveedor, la API no arranca.
+  - Tests con un `HttpMessageHandler` falso.
+  - SMTP y `PickupDirectory` siguen para desarrollo y `deploy/`.
+- [x] **Puerto**: la imagen escucha en 8080 (`ASPNETCORE_HTTP_PORTS`); en Render, variable `PORT=8080`.
+- [x] **Health check** de Render en `/health` (ya existía, anónimo y sin logs).
+- [x] **Memoria**: `DOTNET_gcServer=0` en la imagen. Revisar el consumo con uso real en la Fase 7.
+- [x] **Logs**: consola en JSON con `appsettings.Production.json` (Render y `deploy/`). OpenTelemetry sigue apagado
+      sin `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- [x] **DataProtection**: al arrancar salen dos avisos (claves en un directorio del contenedor y sin cifrar). No lo
+      usamos (JWT y tokens propios), así que son solo avisos. También avisa que no sabe el puerto HTTPS para
+      redirigir: detrás del proxy de Render llega `X-Forwarded-Proto: https`, así que no redirige.
+- [x] **Despliegues con dos instancias a la vez**: anotado en "Riesgos".
 
 **Terminado cuando**: la imagen de la API arranca contra una base PostgreSQL vacía, la migra sola, responde `/health`
-y manda un email real de prueba (recuperar la contraseña) por el proveedor HTTP.
+y manda un email real de prueba (recuperar la contraseña) por el proveedor HTTP. **Pendiente**: el email real, con la
+clave de Brevo del club.
 
 ### Fase 4 — Frontend como sitio estático
 
@@ -295,7 +305,7 @@ restaurado con éxito en una base local.
 | `Cors__AllowedOrigins__0` | `https://app.<dominio>` |
 | `App__FrontendUrl` | `https://app.<dominio>` |
 | `Email__From` | `Parque Sur <avisos@<dominio>>` |
-| `Email__Provider` / `Email__ApiKey` | proveedor elegido / clave (secreto) |
+| `Email__Provider` / `Email__ApiKey` | `Brevo` / clave de la API de Brevo (secreto) |
 | `Notifications__EmailEnabled` | `true` |
 | `Notifications__WhatsAppEnabled` | `false` (hasta tener Meta) |
 | `Jobs__Enabled` | `true` |
@@ -343,6 +353,7 @@ Lo detalla `PENDING.md` (*Piloto de hockey*: decisiones del club, datos, legal y
 | Perder datos (Supabase free no da backups) | Backup nocturno propio, cifrado y probado (Fases 5 y 7). |
 | Avisos perdidos al reiniciar (cola en memoria) | Aceptado para el piloto. La outbox durable (`PENDING.md`, "Técnico") es lo siguiente si los avisos de cuota se vuelven críticos. |
 | La API gratis se apaga y no corren los procesos periódicos | Plan Starter, o ping externo + monitoreo. |
+| Durante un despliegue conviven unos segundos la versión vieja y la nueva, y los procesos periódicos pueden correr en las dos | `MonthlyChargesJob` está protegido (`Billing.Periods`). `DuesRemindersJob` y `MatchRemindersJob` marcan después de publicar: en el peor caso sale un aviso duplicado. Aceptado para el piloto. |
 | Un cambio en los planes gratuitos de Render o Supabase | Todo es estándar (Docker y PostgreSQL): mudarse a otro proveedor (Railway, Fly.io, Neon, un VPS) es cambiar configuración, no código. |
 | Datos de menores en servidores de EE.UU. | Mencionarlo en la política de privacidad (transferencia internacional, Ley 25.326) y consultarlo con el club. |
 | Credenciales en manos de una sola persona | Cuentas del club con 2FA y gestor de contraseñas compartido (Fase 0). |

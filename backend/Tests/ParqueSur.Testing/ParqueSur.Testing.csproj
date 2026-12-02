@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Apoyo para los tests de persistencia: bases de SQL Server de test y DI con el registro real de cada módulo. -->
+  <!-- Apoyo para los tests de persistencia: bases de PostgreSQL de test y DI con el registro real de cada módulo. -->
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.15" />
@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- ClubClock -->
     <ProjectReference Include="..\..\Modules\Shared\ParqueSur.Shared\ParqueSur.Shared.csproj" />
+    <!-- DatabaseMigrator: los tests migran como en producción -->
+    <ProjectReference Include="..\..\Modules\Shared\ParqueSur.Shared.Infrastructure\ParqueSur.Shared.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

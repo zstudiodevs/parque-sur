@@ -14,6 +14,7 @@ using ParqueSur.Notifications.Contracts.WhatsApp;
 using ParqueSur.Notifications.Persistence;
 using ParqueSur.Schedule.Persistence;
 using ParqueSur.Shared.Infrastructure.Jobs;
+using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Sports.Persistence;
 using ParqueSur.Testing;
 using ParqueSur.Users.Persistence;
@@ -101,6 +102,8 @@ public class ApiFixture() : DatabaseFixture(
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             // Los procesos periódicos (recordatorios, limpieza) no corren solos: se prueban llamando al job
             .UseSetting(RecurringJobExtensions.EnabledKey, "false")
+            // La base ya está migrada: no cambia nada, pero recorre el arranque de producción (Render)
+            .UseSetting(DatabaseMigrator.MigrateOnStartupKey, "true")
             // Los avisos salen por todos los canales, capturados (apagados es la configuración por defecto)
             .UseSetting(NotificationChannels.EmailKey, "true")
             .UseSetting(NotificationChannels.WhatsAppKey, "true")
