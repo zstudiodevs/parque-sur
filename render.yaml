@@ -1,12 +1,71 @@
-# Blueprint de Render (infraestructura como código). Ver ROADMAP-DESPLIEGUE.md.
-# Por ahora solo el frontend (Fase 4); la Fase 5 agrega el web service de la API (Docker) con sus variables.
-# Los secretos nunca van acá: se cargan en el panel de Render (sync: false).
+# Blueprint de Render (infraestructura como código). Ver ROADMAP-DESPLIEGUE.md (Fases 5 y 6).
+# Se aplica una vez desde el panel de Render: New → Blueprint → este repo. Después, cada push a main que pase el CI
+# (.github/workflows/ci.yml) se despliega solo (autoDeployTrigger: checksPass).
+# Los secretos nunca van acá: las variables con `sync: false` se cargan en el panel al aplicar el Blueprint.
 
 services:
+  # API: ASP.NET Core en Docker (última etapa de backend/Dockerfile). Migra la base al arrancar.
+  - type: web
+    runtime: docker
+    name: parquesur-api
+    # Misma región que la base (Supabase us-east-1)
+    region: virginia
+    # Free: se apaga tras ~15 min sin tráfico (ping externo a /health, Fase 6). Starter (~US$7/mes) no se apaga.
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerContext: backend
+    dockerfilePath: backend/Dockerfile
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - backend/**
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: PORT
+        value: "8080"
+      # Detrás del proxy de Render: IP real del cliente y esquema https desde X-Forwarded-*
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
+      # Render free no tiene pre-deploy command: la API aplica las migraciones antes de arrancar
+      - key: Database__MigrateOnStartup
+        value: "true"
+      - key: Email__Provider
+        value: Brevo
+      - key: Notifications__EmailEnabled
+        value: "true"
+      # Hasta tener la cuenta de Meta
+      - key: Notifications__WhatsAppEnabled
+        value: "false"
+      - key: Jobs__Enabled
+        value: "true"
+      - key: DOTNET_gcServer
+        value: "0"
+      # Secretos y valores que dependen del dominio: se cargan en el panel
+      # Pooler de Supabase en modo sesión (:5432), SSL Mode=Require, Maximum Pool Size=10
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      # ≥ 32 caracteres, nueva para producción
+      - key: Jwt__Key
+        sync: false
+      - key: Email__ApiKey
+        sync: false
+      # Remitente verificado en Brevo, p. ej. "Parque Sur <avisos@dominio>"
+      - key: Email__From
+        sync: false
+      # URL del frontend (https://parquesur-app.onrender.com o https://app.<dominio>)
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: App__FrontendUrl
+        sync: false
+
   # Frontend: Angular compilado como sitio estático (gratis). Habla con la API en otro dominio (CORS).
   - type: web
     runtime: static
     name: parquesur-app
+    branch: main
+    autoDeployTrigger: checksPass
     rootDir: frontend
     # Node: frontend/.node-version. La configuración "render" usa environment.render.ts (URL absoluta de la API).
     buildCommand: npm ci && npm run build -- --configuration render

@@ -1,0 +1,2 @@
+# Scripts que corren en Linux (workflows, contenedores): siempre con LF, aunque se editen en Windows
+*.sh text eol=lf

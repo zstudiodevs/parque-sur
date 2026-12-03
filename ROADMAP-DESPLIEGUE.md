@@ -60,7 +60,8 @@ Cómo usarlo: las fases van en orden y cada una tiene su **criterio de terminado
 
 Recomendación propuesta; marcar la que se tome.
 
-- [ ] **Plan de la API**: Starter (~US$7/mes, sin apagarse) **(recomendado)** o free con ping externo. ¿Quién paga?
+- [x] **Plan de la API** (02/12/2026: **Free**, con ping externo a `/health` y la pantalla de espera del frontend;
+      se pasa a Starter desde el panel si hace falta): Starter (~US$7/mes, sin apagarse) o free con ping externo.
 - [ ] **Base**: Supabase **(propuesto por infraestructura)** o Neon (equivalente: solo Postgres, conexión IPv4
       directa). El plan está escrito para Supabase; con Neon cambian solo la Fase 6 y la cadena de conexión.
 - [ ] **Abandonar SQL Server por completo** **(recomendado)**: un solo motor en desarrollo, tests, `deploy/` y
@@ -71,8 +72,9 @@ Recomendación propuesta; marcar la que se tome.
 - [ ] **Dominio del club** (p. ej. `app.parquesur.com.ar` y `api.parquesur.com.ar`): hace falta para el email
       (SPF/DKIM) y es lo deseable para los enlaces. Sin dominio se puede arrancar con `*.onrender.com`, pero el email
       tendría mala entregabilidad.
-- [ ] **Dónde guardar los backups**: Cloudflare R2 o Backblaze B2 (capa gratis) **(recomendado)**, o una carpeta
-      de Google Drive del club. Siempre cifrados (datos de menores).
+- [x] **Dónde guardar los backups** (02/12/2026: **artifacts de GitHub Actions**, 30 días, cifrados con `age`; sin
+      otra cuenta): Cloudflare R2 o Backblaze B2 (capa gratis), una carpeta de Google Drive del club o artifacts de
+      GitHub. Siempre cifrados (datos de menores).
 - [ ] **Usuario de la base**: el `postgres` del proyecto para el piloto **(recomendado, más simple)** o un rol propio
       con permisos solo sobre los schemas de la app.
 
@@ -168,6 +170,10 @@ Es la fase más grande. El objetivo es que **los 1343 tests del backend pasen co
       ordenados con la collation de la base de Supabase; si no, collation ICU `es-AR-x-icu` en esas columnas.
       En el `postgres:17` local (`en_US.utf8`) las tildes se ordenan bien, pero la Ñ va junto con la N ("Ñañez" antes
       que "Nuñez"). Detalle menor: revisarlo en la Fase 6, con la base de Supabase.
+      **03/12/2026, base de Supabase**: PostgreSQL 17.12 con `en_US.UTF-8`, mismo resultado ("Ñañez" antes que
+      "Nava"). La collation `es-x-icu` (y `es-AR-x-icu`) está disponible y ordena bien
+      (`Nava < Nuñez < Ñañez < Ortiz`): ponerla en las columnas de nombres (`UseCollation`, con migración) o en los
+      `OrderBy` (`EF.Functions.Collate`).
 - [x] **SQL a mano con alias `[Value]`** (`SqlQueryRaw`): pasar a `"Value"`.
 
 **1.5 Tests**
@@ -278,18 +284,32 @@ iniciar sesión y recibir una notificación en tiempo real.
 
 ### Fase 5 — CI, despliegue automático y backups
 
-- [ ] **CI (GitHub Actions)** en cada push y PR: build y tests del backend con un servicio `postgres:17` y build y
-      tests del frontend. Es el pendiente "CI" de `PENDING.md`.
-- [ ] **Despliegue**: Render despliega solo desde `main`, y solo si el CI pasó ("Auto-Deploy: After CI Checks
-      Pass", si está disponible; si no, deploy hook llamado desde el workflow).
-- [ ] **`render.yaml`** (Blueprint): ya tiene el static site (Fase 4).
-  - Falta el web service: región, plan y health check.
-  - Falta la lista de variables, con los secretos en `sync: false`.
-- [ ] **Backup nocturno**: workflow programado que corre `pg_dump` (cliente de la misma versión que el servidor) de
-      los schemas de la app, lo **cifra** (age o gpg; la clave privada fuera de GitHub) y lo sube al almacenamiento
-      elegido. Retención de 30 días. Aviso si falla (los workflows fallidos ya mandan email).
-- [ ] **Procedimiento de restauración** escrito (en `deploy/README.md`): bajar, descifrar, `pg_restore` en una base
-      vacía.
+> **Hecha el 02/12/2026** (rama `feature/ci-backups`), salvo ver el CI y el backup corriendo en GitHub y el
+> despliegue real (Fase 6). Backup y restauración probados en local contra la base de desarrollo:
+> - el `.dump.age` no se puede leer sin la clave;
+> - la base restaurada tiene las mismas filas y la secuencia de socios;
+> - la API arranca sobre ella sin migraciones pendientes y un usuario restaurado inicia sesión.
+>
+> actionlint no marca errores en los workflows.
+
+- [x] **CI (GitHub Actions)**: `.github/workflows/ci.yml`, en cada push y PR, con tres jobs:
+  - backend: tests contra un servicio `postgres:17`;
+  - frontend: tests y build `render`;
+  - imagen de la API sin `--target`, como Render, con BuildKit.
+- [x] **Despliegue**: `branch: main` + `autoDeployTrigger: checksPass` en los dos servicios de `render.yaml`. Render
+      despliega solo cuando los checks de GitHub del commit pasaron.
+- [x] **`render.yaml`** (Blueprint):
+  - web service `parquesur-api`: Docker, Virginia, plan free, `/health`, `buildFilter: backend/**`;
+  - static site;
+  - las variables de la tabla de la Fase 6, con los secretos y lo que depende del dominio en `sync: false`.
+- [x] **Backup nocturno**: `.github/workflows/backup.yml`, a las 06:00 UTC y a mano con "Run workflow".
+  - Corre `deploy/backup/backup.sh` en la imagen `postgres:17`: `pg_dump` de los 6 schemas, cifrado con `age` en un
+    pipe.
+  - Lo sube como artifact por 30 días.
+  - Sin el secreto `BACKUP_DATABASE_URL` o la variable `BACKUP_AGE_RECIPIENT` termina con un aviso, sin fallar.
+  - Si falla, GitHub avisa por email.
+- [x] **Procedimiento de restauración**: `deploy/backup/restore.sh` (crea `citext`, descifra y `pg_restore`) y la
+      sección "Backups y restauración" de `deploy/README.md`.
 
 **Terminado cuando**: un push a `main` con los tests en verde termina desplegado, y existe al menos un backup
 restaurado con éxito en una base local.
@@ -298,7 +318,12 @@ restaurado con éxito en una base local.
 
 - [ ] **Supabase**: proyecto en `us-east-1`, contraseña fuerte, **Data API desactivada**, SSL obligatorio. Tomar la
       cadena del pooler en modo sesión.
-- [ ] **Render**: aplicar el `render.yaml` (región Virginia), cargar las variables (tabla de abajo) y desplegar.
+- [ ] **Render**: aplicar el `render.yaml` (New → Blueprint), cargar las variables `sync: false` (tabla de abajo) y
+      desplegar. Revisar que el auto-deploy quede en "After CI Checks Pass" y que acepte el
+      `RUN --mount=type=cache` del Dockerfile.
+- [ ] **Backups**: generar el par de claves de `age` (privada al gestor de contraseñas), cargar en GitHub el secreto
+      `BACKUP_DATABASE_URL` (pooler en modo sesión, formato `postgresql://…?sslmode=require`) y la variable
+      `BACKUP_AGE_RECIPIENT`, correr "Backup" a mano y restaurar el artifact en local (`deploy/README.md`).
 - [ ] **Dominio**: `api.<dominio>` → web service y `app.<dominio>` → static site (CNAME; Render emite los
       certificados). Actualizar `App__FrontendUrl` y `Cors__AllowedOrigins__0`.
   - Actualizar también `frontend/src/environment/environment.render.ts`, que apunta a
@@ -372,6 +397,7 @@ Lo detalla `PENDING.md` (*Piloto de hockey*: decisiones del club, datos, legal y
 |---|---|
 | Una diferencia de comportamiento de PostgreSQL que los tests no cubren (mayúsculas, orden, fechas) | Fase 1.4 explícita, tests nuevos de esos casos y la prueba de punta a punta de la Fase 7. |
 | Perder datos (Supabase free no da backups) | Backup nocturno propio, cifrado y probado (Fases 5 y 7). |
+| Los backups viven en GitHub (artifacts del repo, 30 días) | Cifrados con `age` (la clave privada fuera de GitHub). Si se pierde el acceso al repo se pierden también los backups: bajar uno al mes a un lugar del club, o pasar a R2/B2 cambiando solo el último paso del workflow. |
 | Avisos perdidos al reiniciar (cola en memoria) | Aceptado para el piloto. La outbox durable (`PENDING.md`, "Técnico") es lo siguiente si los avisos de cuota se vuelven críticos. |
 | La API gratis se apaga y no corren los procesos periódicos | Plan Starter, o ping externo + monitoreo. |
 | Durante un despliegue conviven unos segundos la versión vieja y la nueva, y los procesos periódicos pueden correr en las dos | `MonthlyChargesJob` está protegido (`Billing.Periods`). `DuesRemindersJob` y `MatchRemindersJob` marcan después de publicar: en el peor caso sale un aviso duplicado. Aceptado para el piloto. |

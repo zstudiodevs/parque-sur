@@ -1,0 +1,81 @@
+# Build y tests en cada push y PR. Render despliega `main` solo si estos checks pasan (autoDeployTrigger: checksPass
+# en render.yaml).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (build y tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      # Servidor por defecto de DatabaseFixture (Host=localhost;Port=5432;Username=postgres;Password=postgres)
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/**/*.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Tests
+        working-directory: backend
+        # Microsoft.Testing.Platform (backend/global.json): --solution en lugar del argumento posicional
+        run: dotnet test --solution backend.slnx
+
+  frontend:
+    name: Frontend (tests y build de Render)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Tests
+        run: npm test -- --watch=false
+      - name: Build (configuración render)
+        run: npm run build -- --configuration render
+
+  docker:
+    name: Imagen de la API (la que construye Render)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Sin --target: la última etapa del Dockerfile, como Render. Solo construye, no publica.
+      - name: Build
+        run: docker buildx build --load -t parquesur-api:ci backend

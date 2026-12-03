@@ -43,7 +43,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 - [ ] ~~**Hosting**: elegir entre un VPS con el `docker compose` de `deploy/` (lo más barato y ya probado) o servicios administrados (App Service + Azure SQL, etc.). Recomendación para el piloto: VPS chico con Docker.~~ → Render + Supabase (`ROADMAP-DESPLIEGUE.md`).
 - [ ] ~~**SQL Server en producción**: la edición Developer de `deploy/` **no tiene licencia para producción**. Opciones: SQL Server Express (gratis, hasta 10 GB por base: sobra para el piloto) o Azure SQL. Cambiar la imagen/`MSSQL_PID` en un `docker-compose.prod.yml`.~~ → migración a PostgreSQL (Fase 1 del roadmap).
 - [ ] **HTTPS**: proxy delante del frontend (Caddy o Traefik con Let's Encrypt) y dominio apuntando al servidor. La API ya confía en `X-Forwarded-*` (`ASPNETCORE_FORWARDEDHEADERS_ENABLED`); revisar HSTS. No exponer el puerto de SQL Server.
-- [ ] **Copias de seguridad**: backup diario automático de la base a un lugar fuera del servidor, con retención (p. ej. 30 días), y **probar una restauración** antes de arrancar.
+- [x] **Copias de seguridad** (02/12/2026, `.github/workflows/backup.yml`, ver `deploy/README.md`): backup diario automático de la base a un lugar fuera del servidor, con retención (p. ej. 30 días), y **probar una restauración** antes de arrancar.
 - [ ] **Compose de producción**: sin `mailpit`, sin Elastic (o con observabilidad liviana), sin el login `parquesur_tests`, imágenes con versión (no `:local`/`latest`) y `.env` de producción con secretos nuevos.
 - [ ] **Monitoreo mínimo**: chequeo externo de `/health` con aviso (p. ej. UptimeRobot) y logs de la API rotados.
 
@@ -57,7 +57,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 
 - [ ] **Salida durable** de emails y WhatsApp (outbox en la base): con socios reales, perder avisos al reiniciar ya importa (también en "Técnico").
 - [ ] **Lockout** por intentos fallidos en el login y **rate limiting** en `login`, `register` y `forgot-password`.
-- [ ] **CI**: build y tests del backend y frontend en cada push; despliegue a mano con un script (`deploy/publish.ps1` o similar) mientras sea un solo servidor.
+- [x] **CI** (02/12/2026, Fase 5 del roadmap): `.github/workflows/ci.yml` en cada push y PR; Render despliega `main` solo si pasa (`render.yaml`).
 - [ ] Limpieza periódica de refresh tokens vencidos o revocados.
 
 ### Datos y puesta en marcha
@@ -170,7 +170,7 @@ Autorizaciones de viaje para menores, reglas por deuda (p. ej. no citar a quien 
 
 ## Técnico
 
-- [ ] **CI** (build + tests del backend con un servicio `postgres:17` y `PARQUESUR_TEST_POSTGRES`, tests del frontend).
+- [x] **CI** (02/12/2026): `.github/workflows/ci.yml` (backend con un servicio `postgres:17`, frontend con el build `render` y la imagen de la API).
 - [ ] **Salida durable** de emails y WhatsApp (tabla outbox en lugar de la cola en memoria): con los avisos de cuota, perder mensajes al reiniciar la API ya importa.
 - [ ] Gestión de roles desde la API (hoy solo con `sql/assign-roles.sql`).
 - [ ] Registro con confirmación por email; cambio de email del usuario; borrado lógico desde la API; `Status` inicial del usuario (se crea con `None` y el login no lo comprueba).

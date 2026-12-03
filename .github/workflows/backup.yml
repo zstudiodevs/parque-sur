@@ -1,0 +1,59 @@
+# Backup nocturno de la base de producción (Supabase free no da backups descargables).
+# pg_dump de los schemas de la app, cifrado con age (deploy/backup/backup.sh) y guardado como artifact por 30 días.
+# Restauración: deploy/README.md, "Backups y restauración".
+name: Backup
+
+on:
+  schedule:
+    # 06:00 UTC = 03:00 en Argentina
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Backup cifrado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Pooler de Supabase en modo sesión, en formato de libpq (postgresql://…?sslmode=require)
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      # Clave pública de age; la privada está en el gestor de contraseñas del club, nunca en GitHub
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Configuración
+        id: config
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
+            echo "::warning::Sin el secreto BACKUP_DATABASE_URL o la variable BACKUP_AGE_RECIPIENT: no se hace backup (se cargan en la Fase 6)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+
+      # pg_dump 17, la versión de Supabase, desde la imagen oficial; age desde apt
+      - name: Backup
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          docker run --rm --network host \
+            -e BACKUP_DATABASE_URL -e BACKUP_AGE_RECIPIENT -e DEBIAN_FRONTEND=noninteractive \
+            -v "$PWD:/work" -w /work \
+            postgres:17 \
+            bash -c "apt-get update -qq && apt-get install -y -qq age > /dev/null && bash deploy/backup/backup.sh backups"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          name: parquesur-backup-${{ github.run_number }}
+          path: backups/*.dump.age
+          if-no-files-found: error
+          retention-days: 30

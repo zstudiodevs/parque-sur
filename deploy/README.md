@@ -72,6 +72,41 @@ Producción (Render) manda por la API HTTP de Brevo, porque Render bloquea SMTP.
 `api`, agregar las variables `Email__Provider: Brevo` y `Email__ApiKey: <clave de la API de Brevo>`, y quitar las
 de SMTP: con `Provider`, SMTP se ignora. `Email__From` tiene que ser un remitente verificado en Brevo.
 
+## Backups y restauración (producción)
+
+`.github/workflows/backup.yml` corre todas las noches (06:00 UTC) y a mano desde Actions → Backup → Run workflow:
+`deploy/backup/backup.sh` hace `pg_dump` de los 6 schemas de la app (con `pg_dump` 17, en la imagen `postgres:17`),
+lo cifra con [age](https://age-encryption.org) sin dejar el dump en claro en el disco y lo guarda como artifact del
+workflow por 30 días.
+
+**Configuración** (una vez, en la Fase 6):
+
+1. Generar el par de claves: `age-keygen -o clave-backups.txt` (o con Docker, en un contenedor `postgres:17` con
+   `apt-get install age`). La línea `# public key: age1…` es la clave pública. **El archivo es la clave privada:
+   guardarlo en el gestor de contraseñas del club, nunca en GitHub**; sin ella no se puede restaurar.
+2. En GitHub → Settings → Secrets and variables → Actions:
+   - secreto `BACKUP_DATABASE_URL`: el pooler de Supabase en modo sesión, en formato libpq
+     (`postgresql://postgres.<ref>:<contraseña>@<pooler>.pooler.supabase.com:5432/postgres?sslmode=require`);
+   - variable `BACKUP_AGE_RECIPIENT`: la clave pública (`age1…`).
+
+   Sin estos dos, el workflow termina con un aviso y no hace nada.
+
+**Restaurar** en una base vacía (local o nueva):
+
+```bash
+# Bajar el artifact (web de Actions o: gh run download <id> -n parquesur-backup-<n>) y descomprimir el .zip
+docker exec parquesur-dev-postgres-1 psql -U postgres -c "CREATE DATABASE parquesur_restore"
+docker run --rm --network parquesur-dev_default -v "$PWD:/work" -w /work postgres:17 bash -c \
+  "apt-get update -qq && apt-get install -y -qq age >/dev/null && bash deploy/backup/restore.sh \
+   parquesur-AAAAMMDD-HHMMSS.dump.age clave-backups.txt \
+   postgresql://postgres:postgres@parquesur-dev-postgres-1:5432/parquesur_restore"
+```
+
+`restore.sh` crea la extensión `citext` (vive en `public`, fuera del dump), descifra y hace `pg_restore`. Para
+comprobar: levantar la API con esa base (`ConnectionStrings__DefaultConnection=…;Database=parquesur_restore`) y
+`Database__MigrateOnStartup=true`: no debe aplicar migraciones y se puede iniciar sesión con un usuario real. Borrar
+la clave del disco al terminar.
+
 ## Tests contra este PostgreSQL
 
 Los tests de persistencia y de la API crean y borran sus propias bases (`parquesur_tests_<nombre>`) con el rol
