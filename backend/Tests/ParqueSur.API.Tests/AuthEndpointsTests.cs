@@ -30,6 +30,19 @@ public class AuthEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         var me = await Read<UserDto>(await WithToken(tokens.AccessToken).GetAsync("/api/Auth/me", Ct));
 
         Assert.Equal((userId, "juana@parquesur.test", Gender.Female), (me.Id, me.Email, me.Gender));
+        Assert.NotNull(me.PrivacyPolicyAcceptedAt);
+    }
+
+    [Fact]
+    public async Task Register_WithoutAcceptingThePrivacyPolicy_ReturnsBadRequest()
+    {
+        var response = await Anonymous().PostAsJsonAsync(
+            "/api/Auth/register", NewUser("juana@parquesur.test") with { AcceptPrivacyPolicy = false }, Json, Ct);
+
+        var problem = await Problem(response, HttpStatusCode.BadRequest);
+        Assert.Contains("privacy policy", problem.Detail, StringComparison.OrdinalIgnoreCase);
+        await AssertStatus(await Anonymous().PostAsJsonAsync(
+            "/api/Auth/login", new LoginRequest("juana@parquesur.test", Password), Json, Ct), HttpStatusCode.Unauthorized);
     }
 
     [Fact]

@@ -228,4 +228,26 @@ public class UserTests
 
         Assert.Null(user.WhatsAppConsentAt);
     }
+
+    [Fact]
+    public void AcceptPrivacyPolicy_StartsWithoutAcceptance_AndRecordsTheDate()
+    {
+        var user = Create();
+        Assert.Null(user.PrivacyPolicyAcceptedAt);
+
+        user.AcceptPrivacyPolicy(Now);
+
+        Assert.Equal(Now, user.PrivacyPolicyAcceptedAt);
+    }
+
+    [Fact]
+    public void AcceptPrivacyPolicy_AcceptedAgain_KeepsTheFirstDate()
+    {
+        var user = Create();
+        user.AcceptPrivacyPolicy(Now);
+
+        user.AcceptPrivacyPolicy(Now.AddDays(3));
+
+        Assert.Equal(Now, user.PrivacyPolicyAcceptedAt);
+    }
 }

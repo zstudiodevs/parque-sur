@@ -163,3 +163,13 @@ mat-form-field {
     column-gap: var(--space-3);
   }
 }
+
+.privacy-link {
+  margin: var(--space-5) 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+
+  a {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}

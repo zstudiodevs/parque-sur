@@ -104,6 +104,8 @@ paralelo con la 1–3.
       de email).
 - [ ] Crear las cuentas a nombre del club (o con un email del club), con 2FA: Render, Supabase, proveedor de email y
       almacenamiento de backups. Que no dependan de una cuenta personal.
+      **Por ahora** (acordado con el club, 03/12/2026): Render, Supabase y Brevo corren en las cuentas del estudio
+      ZStudio, que desarrolla la app. Pasarlas a cuentas del club si el piloto se extiende.
 - [ ] Dominio: quién lo administra y acceso a su DNS.
 - [ ] Gestor de contraseñas compartido para los secretos de producción (no por chat ni email).
 
@@ -316,12 +318,17 @@ restaurado con éxito en una base local.
 
 ### Fase 6 — Crear la infraestructura y primer despliegue
 
-- [ ] **Supabase**: proyecto en `us-east-1`, contraseña fuerte, **Data API desactivada**, SSL obligatorio. Tomar la
-      cadena del pooler en modo sesión.
-- [ ] **Render**: aplicar el `render.yaml` (New → Blueprint), cargar las variables `sync: false` (tabla de abajo) y
+> **Estado al 03/12/2026**: desplegado sin dominio propio en https://parquesur-app.onrender.com (frontend) y
+> https://parquesur-api.onrender.com (API), con la base en el proyecto Supabase "ParqueSurDemo" (pooler en modo
+> sesión, `us-east-1`). Probado con un Admin y por la comisión del club. Faltan: cambiar la contraseña de la base,
+> los backups en GitHub, el dominio, el monitoreo y la verificación del dominio en Brevo.
+
+- [x] **Supabase**: proyecto en `us-east-1`, SSL obligatorio, cadena del pooler en modo sesión. Pendiente: cambiar la
+      contraseña (se compartió por chat) y desactivar la Data API.
+- [x] **Render**: aplicar el `render.yaml` (New → Blueprint), cargar las variables `sync: false` (tabla de abajo) y
       desplegar. Revisar que el auto-deploy quede en "After CI Checks Pass" y que acepte el
       `RUN --mount=type=cache` del Dockerfile.
-- [ ] **Backups**: generar el par de claves de `age` (privada al gestor de contraseñas), cargar en GitHub el secreto
+- [ ] **Backups**: par de claves de `age` generado (03/12/2026; la privada va al gestor de contraseñas). Falta cargar en GitHub el secreto
       `BACKUP_DATABASE_URL` (pooler en modo sesión, formato `postgresql://…?sslmode=require`) y la variable
       `BACKUP_AGE_RECIPIENT`, correr "Backup" a mano y restaurar el artifact en local (`deploy/README.md`).
 - [ ] **Dominio**: `api.<dominio>` → web service y `app.<dominio>` → static site (CNAME; Render emite los
@@ -329,13 +336,14 @@ restaurado con éxito en una base local.
   - Actualizar también `frontend/src/environment/environment.render.ts`, que apunta a
     `parquesur-api.onrender.com`.
   - Sin dominio: confirmar que Render le dio a la API esa URL. Si el nombre estaba tomado, le agrega un sufijo.
-- [ ] **Encabezados del sitio**: comprobar con `curl -I` que `index.html` llega con `no-cache` y los `.js` con
-      `immutable`. Las dos reglas de `Cache-Control` de `render.yaml` coinciden en los `.js`; si gana la de `/*`, cambiarla
-      por reglas más específicas.
+- [x] **Encabezados del sitio**: comprobado con `curl -I` (03/12/2026). `index.html` y las rutas llegan con
+      `no-cache`. `main-*.js` y `styles-*.css` llegan con `immutable`, pero algunos `chunk-*.js` llegan con `no-cache`:
+      las dos reglas coinciden y Render no siempre aplica la misma. No es un error (se revalidan con un 304); las
+      reglas con glob de Render no permiten separarlos sin arriesgar el `index.html`.
 - [ ] **Email**: verificar el dominio en el proveedor (SPF, DKIM y DMARC en el DNS).
 - [ ] **Monitoreo**: UptimeRobot (o similar) sobre `https://api.<dominio>/health` con aviso por email. En el plan
       gratis también hace de ping para que no se apague.
-- [ ] Crear la primera cuenta y darle el rol Admin con `sql/assign-roles.sql` (versión PostgreSQL) desde el editor
+- [x] Crear la primera cuenta y darle el rol Admin con `sql/assign-roles.sql` (versión PostgreSQL) desde el editor
       SQL de Supabase.
 
 **Variables de entorno de la API**
@@ -384,7 +392,8 @@ Lo detalla `PENDING.md` (*Piloto de hockey*: decisiones del club, datos, legal y
 
 - [ ] Carga inicial: deporte Hockey con categorías y aranceles reales, planes y cuotas.
 - [ ] Admins definitivos y entrenadores asignados.
-- [ ] Política de privacidad y términos visibles en el registro (hay datos de menores).
+- [x] Política de privacidad y términos visibles en el registro (hay datos de menores): página pública `/privacy`
+      y casilla obligatoria en el registro, con la fecha guardada (03/12/2026). Falta que el club revise el texto.
 - [ ] Alta de los socios (registro propio o importación) y, si se cobra desde la app, el mes desde el que se generan
       cuotas.
 - [ ] Guía corta para socios, entrenadores y Admins, y canal para reportar problemas.

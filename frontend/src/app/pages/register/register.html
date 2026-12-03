@@ -216,6 +216,28 @@
           <mat-error>{{ registerForm.city().errors()[0]?.message }}</mat-error>
         </mat-form-field>
 
+        @let privacy = registerForm.acceptPrivacyPolicy();
+        @let privacyError = privacy.touched() ? privacy.errors()[0]?.message : undefined;
+        <div class="consent" [class.invalid]="!!privacyError">
+          <label>
+            <input
+              type="checkbox"
+              [formField]="registerForm.acceptPrivacyPolicy"
+              [attr.aria-describedby]="privacyError ? 'privacy-error' : null"
+              [attr.aria-invalid]="!!privacyError"
+            />
+            <span>
+              Leí y acepto la
+              <a routerLink="/privacy" target="_blank" rel="noopener"
+                >política de privacidad y los términos de uso</a
+              >
+            </span>
+          </label>
+          @if (privacyError) {
+            <p id="privacy-error" class="consent-error">{{ privacyError }}</p>
+          }
+        </div>
+
         <div class="actions">
           <button
             mat-stroked-button

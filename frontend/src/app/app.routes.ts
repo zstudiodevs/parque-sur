@@ -4,6 +4,12 @@ import { adminGuard, authGuard, guestGuard } from './guards/auth.guards';
 // El orden importa: '/' debe encajar primero con el layout con sesión para que el authGuard
 // redirija a /login. Un padre con path '' encaja con la URL vacía aunque ningún hijo lo haga.
 export const routes: Routes = [
+  // Pública: con o sin sesión (la enlaza el registro)
+  {
+    path: 'privacy',
+    title: 'Privacidad y términos · Parque Sur',
+    loadComponent: () => import('./pages/privacy/privacy').then((m) => m.Privacy),
+  },
   {
     path: '',
     canActivate: [authGuard],

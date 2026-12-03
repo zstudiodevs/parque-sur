@@ -39,7 +39,7 @@ describe('Register', () => {
     option!.click();
     fixture.detectChanges();
   };
-  const fillStep2 = () => {
+  const fillStep2 = (acceptPrivacy = true) => {
     selectGender('Femenino');
     setInput('input[autocomplete=given-name]', 'Lucía');
     setInput('input[autocomplete=family-name]', 'Martínez');
@@ -48,6 +48,7 @@ describe('Register', () => {
     setInput('input[autocomplete=tel-local]', '23456789');
     setInput('input[autocomplete=street-address]', 'Calle Mayor 12');
     setInput('input[autocomplete=address-level2]', 'Pamplona');
+    if (acceptPrivacy) el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
   };
   const errorTexts = () => [...el.querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
 
@@ -104,6 +105,7 @@ describe('Register', () => {
       gender: 'Female',
       address: 'Calle Mayor 12',
       city: 'Pamplona',
+      acceptPrivacyPolicy: true,
     });
     expect(authService.login).toHaveBeenCalledWith({
       email: 'lucia@example.com',
@@ -183,5 +185,18 @@ describe('Register', () => {
     await submit();
     expect(errorTexts().some((t) => t?.includes('no puede ser futura'))).toBe(true);
     expect(authService.register).not.toHaveBeenCalled();
+  });
+
+  it('requires accepting the privacy policy, linked from the form', async () => {
+    fillStep1();
+    await submit();
+    fillStep2(false);
+    await submit();
+
+    expect(el.textContent).toContain('Para crear la cuenta tienes que aceptarlas');
+    expect(authService.register).not.toHaveBeenCalled();
+    const link = el.querySelector<HTMLAnchorElement>('.consent a')!;
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.target).toBe('_blank');
   });
 });

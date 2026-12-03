@@ -18,7 +18,29 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
         Assert.Equal(
             new UserDto(id, "Juana", "Pérez", "juana@parquesur.test", "Av. Siempre Viva 742", "Rosario",
                 new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789"),
-            user);
+            user with { PrivacyPolicyAcceptedAt = null });
+    }
+
+    [Fact]
+    public async Task CreateUser_RecordsWhenThePrivacyPolicyWasAccepted()
+    {
+        var id = await CreateUser();
+
+        var user = await Users(r => r.GetUserById(id, CancellationToken.None));
+
+        Assert.NotNull(user.PrivacyPolicyAcceptedAt);
+        Assert.Equal(Fixture.Clock.UtcNow, user.PrivacyPolicyAcceptedAt!.Value, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task CreateUser_PrivacyPolicyNotAccepted_ThrowsAndCreatesNothing()
+    {
+        var request = NewUser() with { AcceptPrivacyPolicy = false };
+
+        await Assert.ThrowsAsync<PrivacyPolicyNotAcceptedException>(
+            () => Users(r => r.CreateUser(request, CancellationToken.None)));
+
+        Assert.Equal(0, await Db(db => db.Users.CountAsync()));
     }
 
     [Fact]
@@ -89,7 +111,7 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
         Assert.Equal(returned, read);
         Assert.Equal(
             new UserDto(id, "Ana", "Gómez", "juana@parquesur.test", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567"),
-            read);
+            read with { PrivacyPolicyAcceptedAt = null });
     }
 
     [Fact]

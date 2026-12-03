@@ -22,6 +22,8 @@ internal partial class User : IdentityUser<Guid>
     public DateTime? LastLoginAt { get; private set; } = null;
     /// <summary>Cuándo aceptó recibir avisos por WhatsApp (<c>null</c>: no aceptó o lo retiró). Lo exige la política de WhatsApp Business.</summary>
     public DateTime? WhatsAppConsentAt { get; private set; } = null;
+    /// <summary>Cuándo aceptó la política de privacidad y los términos (al registrarse; <c>null</c> en las cuentas anteriores a la política).</summary>
+    public DateTime? PrivacyPolicyAcceptedAt { get; private set; } = null;
     public UserStatus Status { get; private set; } = UserStatus.None;
 
     private User() { }
@@ -164,6 +166,12 @@ internal partial class User : IdentityUser<Guid>
     public void SetWhatsAppConsent(bool consent, DateTime now)
     {
         WhatsAppConsentAt = consent ? WhatsAppConsentAt ?? now : null;
+    }
+
+    /// <summary>Registra la aceptación de la política de privacidad; si ya la había aceptado, conserva la primera fecha.</summary>
+    public void AcceptPrivacyPolicy(DateTime now)
+    {
+        PrivacyPolicyAcceptedAt ??= now;
     }
 
     private void EnsureNotDeleted()

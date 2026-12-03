@@ -70,7 +70,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 
 ### Legal y comunicación
 
-- [ ] **Política de privacidad y términos** (Ley 25.326 de datos personales: hay datos de menores y teléfonos), visibles en el registro, y registro de la base ante la AAIP si corresponde (consultar con el club).
+- [x] **Política de privacidad y términos** (Ley 25.326 de datos personales: hay datos de menores y teléfonos), visibles en el registro: `/privacy` y casilla obligatoria, con la fecha guardada en `PrivacyPolicyAcceptedAt` (03/12/2026). Falta: que el club revise el texto y, si corresponde, registrar la base ante la AAIP (consultar con el club).
 - [ ] **Guía corta** para socios (registrarse, pedir la afiliación, contestar la citación) y para entrenadores y Admin.
 - [ ] Canal para reportar problemas durante el piloto y criterio de "salió bien" para extenderlo al resto del club.
 

@@ -12,6 +12,8 @@ export interface LoginRequest {
 
 export type RegisterRequest = Omit<User, 'id' | 'whatsAppConsentAt'> & {
   password: string;
+  /** Aceptó la política de privacidad y los términos (/privacy); la API lo exige. */
+  acceptPrivacyPolicy: boolean;
 };
 
 export interface ChangePasswordRequest {
