@@ -11,4 +11,6 @@ public record CreateUserRequest(
     Gender Gender,
     string Email,
     string PhoneNumber,
-    string Password);
+    string Password,
+    // La API rechaza el registro sin aceptar la política de privacidad y los términos
+    bool AcceptPrivacyPolicy = false);

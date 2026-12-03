@@ -43,6 +43,8 @@ internal class UserEntityTypeConfiguration : IEntityTypeConfiguration<User>
             .IsRequired(false);
         builder.Property(u => u.WhatsAppConsentAt)
             .IsRequired(false);
+        builder.Property(u => u.PrivacyPolicyAcceptedAt)
+            .IsRequired(false);
         builder.Property(u => u.Status)
             .IsRequired()
             .HasConversion<string>()

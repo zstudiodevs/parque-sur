@@ -113,6 +113,7 @@ export class Register {
     city: '',
     birthDate: null,
     gender: '',
+    acceptPrivacyPolicy: false,
   });
 
   protected readonly registerForm = form(this.model, (path) => {
@@ -175,6 +176,12 @@ export class Register {
     maxDate(path.birthDate, this.today, { message: 'La fecha no puede ser futura' });
 
     required(path.gender, { message: 'Elige una opción' });
+
+    validate(path.acceptPrivacyPolicy, ({ value }) =>
+      value()
+        ? undefined
+        : { kind: 'privacyPolicy', message: 'Para crear la cuenta tienes que aceptarlas' },
+    );
   });
 
   protected readonly submitting = computed(() => this.registerForm().submitting());

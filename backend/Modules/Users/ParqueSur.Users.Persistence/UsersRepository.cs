@@ -4,6 +4,7 @@ using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Entities;
+using ParqueSur.Users.Domain.Exceptions;
 using ParqueSur.Users.Persistence.Exceptions;
 using ParqueSur.Users.Persistence.Extensions;
 using ParqueSur.Users.Persistence.Mappings;
@@ -19,6 +20,9 @@ internal class UsersRepository(
     {
 		cancellationToken.ThrowIfCancellationRequested();
 
+		if (!request.AcceptPrivacyPolicy)
+			throw new PrivacyPolicyNotAcceptedException();
+
 		User newUser = User.Create(
 			request.FirstName,
 			request.LastName,
@@ -29,6 +33,7 @@ internal class UsersRepository(
 			request.Email,
 			request.PhoneNumber,
 			clock.Today);
+		newUser.AcceptPrivacyPolicy(clock.UtcNow);
 
 		var result = await userManager.CreateAsync(newUser, request.Password);
 		if (!result.Succeeded)

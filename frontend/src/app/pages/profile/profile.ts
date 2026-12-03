@@ -20,6 +20,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { RouterLink } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom, map } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
@@ -93,6 +94,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
     MatProgressSpinnerModule,
     MatSelectModule,
     MatSlideToggleModule,
+    RouterLink,
   ],
   // Proveedores de fechas a nivel de componente: en la raíz arrastrarían el datepicker al bundle inicial.
   providers: [provideSpanishDates()],

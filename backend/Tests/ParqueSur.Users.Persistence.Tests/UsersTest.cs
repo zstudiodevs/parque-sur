@@ -46,7 +46,7 @@ public abstract class UsersTest(UsersDatabaseFixture fixture) : IAsyncLifetime
 
     protected static CreateUserRequest NewUser(
         string email = "juana@parquesur.test", string firstName = "Juana", string lastName = "Pérez", string password = Password) =>
-        new(firstName, lastName, "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, email, "+5491123456789", password);
+        new(firstName, lastName, "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, email, "+5491123456789", password, AcceptPrivacyPolicy: true);
 
     protected Task<Guid> CreateUser(
         string email = "juana@parquesur.test", string firstName = "Juana", string lastName = "Pérez", string password = Password) =>

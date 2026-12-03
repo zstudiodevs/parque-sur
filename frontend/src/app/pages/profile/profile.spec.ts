@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -70,6 +71,7 @@ describe('Profile', () => {
     await TestBed.configureTestingModule({
       imports: [Profile],
       providers: [
+        provideRouter([]),
         { provide: UsersService, useValue: users },
         { provide: AuthService, useValue: auth },
         { provide: MatSnackBar, useValue: snackBar },
