@@ -9,13 +9,14 @@ import { SideNav } from './side-nav';
 @Component({
   imports: [MatMenuModule, SideNav],
   template: `
-    <app-side-nav [userMenu]="menu" [isCoach]="isCoach" />
+    <app-side-nav [userMenu]="menu" [isCoach]="isCoach" [attentionLink]="attentionLink" />
     <mat-menu #menu="matMenu"><button mat-menu-item>Salir</button></mat-menu>
   `,
 })
 class Host {
   readonly menu = viewChild.required(MatMenu);
   isCoach = false;
+  attentionLink: string | null = null;
 }
 
 function fakeJwt(payload: Record<string, unknown>): string {
@@ -23,7 +24,7 @@ function fakeJwt(payload: Record<string, unknown>): string {
   return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
 }
 
-async function render(admin: boolean, coach = false) {
+async function render(admin: boolean, coach = false, attentionLink: string | null = null) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const store = TestBed.inject(AuthStore);
   if (admin) store.setTokens({ accessToken: fakeJwt({ role: 'Admin' }), refreshToken: 'r' });
@@ -41,6 +42,7 @@ async function render(admin: boolean, coach = false) {
   });
   const fixture = TestBed.createComponent(Host);
   fixture.componentInstance.isCoach = coach;
+  fixture.componentInstance.attentionLink = attentionLink;
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }
@@ -91,5 +93,14 @@ describe('SideNav', () => {
 
     expect(sections(el).map((s) => s.title)).toEqual(['Administración', 'Entrenador', 'Mi cuenta']);
     expect(sections(el)[1].links).toEqual(['Mis categorías']);
+  });
+
+  it('marks the destination with a pending step', async () => {
+    const el = await render(false, false, '/membership');
+
+    const link = el.querySelector('.nav-link[href="/membership"]')!;
+    expect(link.getAttribute('aria-label')).toBe('Mi afiliación: tienes un paso pendiente');
+    expect(link.querySelector('.attention-dot')).not.toBeNull();
+    expect(el.querySelectorAll('.attention-dot')).toHaveLength(1);
   });
 });

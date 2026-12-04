@@ -84,7 +84,7 @@ describe('Register', () => {
     expect(el.textContent).toContain('Las contraseñas no coinciden');
   });
 
-  it('registers, logs in and navigates home', async () => {
+  it('registers, logs in and invites to become a member', async () => {
     authService.register.mockReturnValue(of('new-id'));
     authService.login.mockReturnValue(of({}));
 
@@ -111,7 +111,7 @@ describe('Register', () => {
       email: 'lucia@example.com',
       password: 'Password123!',
     });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/membership?bienvenida=true');
   });
 
   it('returns to step 1 when the email is already registered', async () => {

@@ -23,14 +23,19 @@
 </header>
 
 <!-- Tablet y desktop -->
-<app-side-nav class="side-nav" [userMenu]="userMenu" [isCoach]="isCoach()" />
+<app-side-nav
+  class="side-nav"
+  [userMenu]="userMenu"
+  [isCoach]="isCoach()"
+  [attentionLink]="attentionLink()"
+/>
 
 <main class="content">
   <router-outlet />
 </main>
 
 <!-- Móvil -->
-<app-bottom-bar [isCoach]="isCoach()" />
+<app-bottom-bar [isCoach]="isCoach()" [attentionLink]="attentionLink()" />
 
 <mat-menu #userMenu="matMenu">
   @if (store.user(); as user) {

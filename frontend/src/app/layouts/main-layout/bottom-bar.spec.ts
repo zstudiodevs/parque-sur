@@ -13,7 +13,7 @@ function fakeJwt(payload: Record<string, unknown>): string {
   return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
 }
 
-async function render(url: string, admin: boolean) {
+async function render(url: string, admin: boolean, attentionLink: string | null = null) {
   TestBed.configureTestingModule({
     providers: [provideRouter([{ path: '**', component: Blank }])],
   });
@@ -25,6 +25,7 @@ async function render(url: string, admin: boolean) {
   }
   await TestBed.inject(Router).navigateByUrl(url);
   const fixture = TestBed.createComponent(BottomBar);
+  fixture.componentRef.setInput('attentionLink', attentionLink);
   await fixture.whenStable();
   return fixture.nativeElement as HTMLElement;
 }
@@ -62,5 +63,20 @@ describe('BottomBar', () => {
     const el = await render('/admin/memberships', true);
 
     expect(el.querySelector('.nav-link.active')?.getAttribute('aria-label')).toBe('Afiliaciones');
+  });
+
+  it('marks the destination with a pending step', async () => {
+    const el = await render('/', false, '/membership');
+
+    expect(labels(el)).toEqual(['Inicio', 'Mi afiliación: tienes un paso pendiente', 'Mi perfil']);
+    expect(el.querySelectorAll('.attention-dot')).toHaveLength(1);
+  });
+
+  it('marks "Más" when the destination with a pending step is inside', async () => {
+    const el = await render('/', true, '/membership');
+
+    expect(
+      el.querySelector('[aria-label="Más destinos: hay un paso pendiente"] .attention-dot'),
+    ).not.toBeNull();
   });
 });

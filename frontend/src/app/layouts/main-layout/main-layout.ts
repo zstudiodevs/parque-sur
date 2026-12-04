@@ -12,6 +12,7 @@ import { AuthService } from '../../services/auth.service';
 import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
 import { BottomBar } from './bottom-bar';
 import { initialsOf } from './nav-items';
 import { SideNav } from './side-nav';
@@ -58,6 +59,12 @@ export class MainLayout {
       ),
   });
   protected readonly isCoach = computed(() => this.coach.hasValue() && this.coach.value());
+
+  private readonly onboarding = inject(OnboardingStore);
+  /** "Mi afiliación" lleva un punto mientras falte afiliarse o elegir un deporte. */
+  protected readonly attentionLink = computed(() =>
+    this.onboarding.needsAttention() ? '/membership' : null,
+  );
 
   constructor() {
     // Contador de no leídas y avisos en tiempo real mientras dure la sesión (el store se desconecta al cerrarla)

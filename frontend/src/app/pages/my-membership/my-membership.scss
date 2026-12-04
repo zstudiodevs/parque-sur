@@ -161,3 +161,47 @@
 .breakdown {
   grid-column: 1 / -1;
 }
+
+// Socio sin inscripciones --------------------------------------------------------
+
+.enroll-cta {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--mat-sys-primary-container) 35%, var(--mat-sys-surface));
+}
+
+.enroll-cta-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+
+  h2 {
+    margin: 0 0 var(--space-1);
+    font-size: 1.25rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    max-width: 60ch;
+    margin: 0;
+    line-height: 1.5;
+  }
+}
+
+@media (min-width: 600px) {
+  .enroll-cta {
+    padding: var(--space-5);
+  }
+
+  .enroll-cta-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

@@ -14,6 +14,12 @@ internal static class MembersNotifications
     public const string MembershipLink = "/membership";
     public const string CoachLink = "/coach";
 
+    /// <summary>"Mi afiliación" lista para inscribirse: el próximo paso de quien se acaba de hacer socio.</summary>
+    public const string EnrollLink = "/membership?inscribir=true";
+
+    /// <summary>Lo que se le sugiere a quien se acaba de hacer socio (también va en el email).</summary>
+    public const string EnrollHint = "Ahora puedes inscribirte a un deporte desde Mi afiliación.";
+
     /// <summary>Lo que además se manda por email: los cambios en la afiliación (el resto queda en la app).</summary>
     public static readonly IReadOnlySet<NotificationType> EmailTypes = new HashSet<NotificationType>
     {
@@ -30,18 +36,20 @@ internal static class MembersNotifications
     /// <summary>Alta en ventanilla: nace aprobada.</summary>
     public static IEnumerable<NewNotification> MembershipCreated(MembershipDto membership)
     {
-        yield return ToHolder(membership, NotificationType.MembershipCreated,
+        yield return Create(HolderUserId(membership), NotificationType.MembershipCreated,
             "Ya eres socio de Parque Sur",
-            $"Tu afiliación al plan {membership.Plan.Name} está activa.");
+            $"Tu afiliación al plan {membership.Plan.Name} está activa. {EnrollHint}",
+            EnrollLink);
     }
 
     /// <summary>Al titular y a cada socio con cuenta que se aprobó junto con la afiliación.</summary>
     public static IEnumerable<NewNotification> MembershipApproved(MembershipDto before, MembershipDto after)
     {
         var holder = Holder(after);
-        yield return ToHolder(after, NotificationType.MembershipApproved,
+        yield return Create(HolderUserId(after), NotificationType.MembershipApproved,
             "Tu afiliación fue aprobada",
-            $"Ya eres socio de Parque Sur con el plan {after.Plan.Name}.");
+            $"Ya eres socio de Parque Sur con el plan {after.Plan.Name}. {EnrollHint}",
+            EnrollLink);
 
         var pendingBefore = before.Members.Where(m => m.Status == MemberStatus.Pending).Select(m => m.Id).ToHashSet();
         foreach (var member in after.Members.Where(m =>
@@ -49,7 +57,8 @@ internal static class MembersNotifications
         {
             yield return Create(member.UserId!.Value, NotificationType.MemberApproved,
                 "Ya eres socio de Parque Sur",
-                $"Se aprobó la afiliación de {NameOf(holder)} y ya formas parte del grupo.");
+                $"Se aprobó la afiliación de {NameOf(holder)} y ya formas parte del grupo. {EnrollHint}",
+                EnrollLink);
         }
     }
 
@@ -106,7 +115,8 @@ internal static class MembersNotifications
         {
             yield return Create(userId, NotificationType.MemberApproved,
                 "Ya formas parte del grupo",
-                $"Se aprobó tu incorporación al grupo de {NameOf(holder)}.");
+                $"Se aprobó tu incorporación al grupo de {NameOf(holder)}. {EnrollHint}",
+                EnrollLink);
         }
 
         yield return ToHolder(membership, NotificationType.MemberApproved,

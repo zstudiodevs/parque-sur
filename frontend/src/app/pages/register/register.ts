@@ -227,7 +227,8 @@ export class Register {
         await this.router.navigate(['/login']);
         return undefined;
       }
-      await this.router.navigateByUrl('/');
+      // Recién registrado: el próximo paso es hacerse socio
+      await this.router.navigateByUrl('/membership?bienvenida=true');
       return undefined;
     },
     onInvalid: (field) => {

@@ -5,21 +5,25 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { CallupAnswer, MatchCard } from '../../components/match/match-card';
+import { isGuidedStep, OnboardingCard } from '../../components/onboarding-card/onboarding-card';
 import { MatchesService } from '../../services/matches.service';
+import { SportsService } from '../../services/sports.service';
 import { TrainingsService } from '../../services/trainings.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { formatTrainingDay, shortTime } from '../../utils/training';
 
 /**
- * Inicio: el saludo y el cronograma del socio: los próximos partidos que entrena o en los que está citado él o
- * alguien de su grupo (se contesta la citación ahí mismo) y los entrenamientos de la semana. Se recarga cuando llega
- * un aviso nuevo.
+ * Inicio: el saludo, el próximo paso del recorrido del socio mientras no se haya afiliado e inscripto a un deporte
+ * (`<app-onboarding-card>`), y el cronograma: los próximos partidos que entrena o en los que está citado él o
+ * alguien de su grupo (se contesta la citación ahí mismo) y los entrenamientos de la semana. Sin afiliación (o con
+ * la solicitud en revisión) el cronograma no se muestra: estaría vacío. Se recarga cuando llega un aviso nuevo.
  */
 @Component({
   selector: 'app-home',
-  imports: [MatchCard, MatIconModule, MatProgressSpinnerModule],
+  imports: [MatchCard, MatIconModule, MatProgressSpinnerModule, OnboardingCard],
   templateUrl: './home.html',
   styleUrls: ['../page.scss', './home.scss'],
 })
@@ -29,10 +33,42 @@ export class Home {
   private readonly trainingsService = inject(TrainingsService);
   private readonly notifications = inject(NotificationsStore);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly sportsService = inject(SportsService);
+  protected readonly onboarding = inject(OnboardingStore);
+
+  /** Paso a mostrar en la tarjeta del recorrido, o `null` si no corresponde (ya se inscribió, o "Ahora no"). */
+  protected readonly guidedStep = computed(() => {
+    const step = this.onboarding.step();
+    if (!isGuidedStep(step)) return null;
+    return step === 'enroll' && this.onboarding.enrollDismissed() ? null : step;
+  });
+  protected readonly isFamily = computed(
+    () => this.onboarding.membership()?.plan.kind === 'Family',
+  );
+  /** Sin afiliación o con la solicitud en revisión no hay partidos ni entrenamientos que mostrar. */
+  protected readonly showSchedule = computed(() => {
+    const step = this.onboarding.step();
+    return step !== 'request' && step !== 'pending';
+  });
+
+  /** Deportes del club, para contar qué se puede practicar antes de afiliarse. */
+  private readonly sports = rxResource({
+    params: () => (this.guidedStep() === 'request' ? true : undefined),
+    stream: () => this.sportsService.getSports(),
+  });
+  protected readonly sportNames = computed(() =>
+    this.sports.hasValue()
+      ? this.sports
+          .value()
+          .filter((s) => s.isActive)
+          .map((s) => s.name)
+      : [],
+  );
 
   protected readonly agenda = rxResource({
     // Un aviso nuevo (citación, cambio, suspensión) puede cambiar la agenda
-    params: () => ({ received: this.notifications.lastReceived()?.id }),
+    params: () =>
+      this.showSchedule() ? { received: this.notifications.lastReceived()?.id } : undefined,
     stream: () => this.matchesService.getMine(),
   });
   protected readonly matches = computed(() =>
@@ -43,7 +79,8 @@ export class Home {
   );
   protected readonly trainings = rxResource({
     // Un aviso nuevo (horario, suspensión) puede cambiar la semana
-    params: () => ({ received: this.notifications.lastReceived()?.id }),
+    params: () =>
+      this.showSchedule() ? { received: this.notifications.lastReceived()?.id } : undefined,
     stream: () => this.trainingsService.getMine(7),
   });
   protected readonly week = computed(() =>

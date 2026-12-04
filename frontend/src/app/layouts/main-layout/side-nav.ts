@@ -10,7 +10,14 @@ import {
 } from '../../components/notifications-button/notifications-button';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
-import { ACCOUNT_NAV, ADMIN_NAV, COACH_NAV, initialsOf } from './nav-items';
+import {
+  ACCOUNT_NAV,
+  ADMIN_NAV,
+  attentionLabel,
+  COACH_NAV,
+  initialsOf,
+  NavItem,
+} from './nav-items';
 
 /**
  * Navegación lateral de tablet y desktop: compacta (rail de icono y etiqueta corta) en tablet y expandida (con los
@@ -110,11 +117,14 @@ import { ACCOUNT_NAV, ADMIN_NAV, COACH_NAV, initialsOf } from './nav-items';
         routerLinkActive="active"
         [routerLinkActiveOptions]="{ exact: !!item.exact }"
         ariaCurrentWhenActive="page"
-        [attr.aria-label]="item.label"
+        [attr.aria-label]="navLabel(item)"
       >
         <span class="indicator" aria-hidden="true"
-          ><mat-icon>{{ item.icon }}</mat-icon></span
-        >
+          ><mat-icon>{{ item.icon }}</mat-icon>
+          @if (item.link === attentionLink()) {
+            <span class="attention-dot"></span>
+          }
+        </span>
         <span class="nav-label" aria-hidden="true">
           <span class="label-full">{{ item.label }}</span>
           <span class="label-short">{{ item.shortLabel ?? item.label }}</span>
@@ -129,6 +139,8 @@ export class SideNav {
   readonly userMenu = input.required<MatMenuPanel>();
   /** El usuario entrena alguna categoría (lo resuelve el layout). */
   readonly isCoach = input(false);
+  /** Destino con un paso pendiente (p. ej. "Mi afiliación" sin afiliarse): lleva un punto. */
+  readonly attentionLink = input<string | null>(null);
 
   protected readonly store = inject(AuthStore);
   private readonly notifications = inject(NotificationsStore);
@@ -137,6 +149,9 @@ export class SideNav {
   protected readonly coachNav = COACH_NAV;
   protected readonly initials = computed(() => initialsOf(this.store.user()));
   protected readonly badge = computed(() => formatBadge(this.notifications.unreadCount()));
+  protected navLabel(item: NavItem): string {
+    return item.link === this.attentionLink() ? attentionLabel(item) : item.label;
+  }
   protected readonly notificationsLabel = computed(() =>
     notificationsLabel(this.notifications.unreadCount()),
   );

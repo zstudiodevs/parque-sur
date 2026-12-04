@@ -5,7 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../stores/auth.store';
-import { bottomBarItems, NavItem } from './nav-items';
+import { attentionLabel, bottomBarItems, NavItem } from './nav-items';
 
 /**
  * Barra de navegación inferior (solo móvil). Con más destinos de los que caben (Admin), los que sobran van al
@@ -23,11 +23,14 @@ import { bottomBarItems, NavItem } from './nav-items';
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: !!item.exact }"
           ariaCurrentWhenActive="page"
-          [attr.aria-label]="item.label"
+          [attr.aria-label]="navLabel(item)"
         >
           <span class="indicator" aria-hidden="true"
-            ><mat-icon>{{ item.icon }}</mat-icon></span
-          >
+            ><mat-icon>{{ item.icon }}</mat-icon>
+            @if (item.link === attentionLink()) {
+              <span class="attention-dot"></span>
+            }
+          </span>
           <span class="nav-label" aria-hidden="true">{{ item.shortLabel ?? item.label }}</span>
         </a>
       }
@@ -35,11 +38,18 @@ import { bottomBarItems, NavItem } from './nav-items';
         <button
           class="nav-link"
           type="button"
-          aria-label="Más destinos"
+          [attr.aria-label]="
+            moreAttention() ? 'Más destinos: hay un paso pendiente' : 'Más destinos'
+          "
           [class.active]="moreActive()"
           [matMenuTriggerFor]="moreMenu"
         >
-          <span class="indicator" aria-hidden="true"><mat-icon>menu</mat-icon></span>
+          <span class="indicator" aria-hidden="true"
+            ><mat-icon>menu</mat-icon>
+            @if (moreAttention()) {
+              <span class="attention-dot"></span>
+            }
+          </span>
           <span class="nav-label" aria-hidden="true">Más</span>
         </button>
       }
@@ -56,6 +66,10 @@ import { bottomBarItems, NavItem } from './nav-items';
         >
           <mat-icon>{{ item.icon }}</mat-icon>
           <span>{{ item.label }}</span>
+          @if (item.link === attentionLink()) {
+            <span class="attention-dot inline" aria-hidden="true"></span>
+            <span class="visually-hidden">: tienes un paso pendiente</span>
+          }
         </a>
       }
     </mat-menu>
@@ -68,6 +82,8 @@ export class BottomBar {
 
   /** El usuario entrena alguna categoría (lo resuelve el layout). */
   readonly isCoach = input(false);
+  /** Destino con un paso pendiente (p. ej. "Mi afiliación" sin afiliarse): lleva un punto. */
+  readonly attentionLink = input<string | null>(null);
 
   protected readonly items = computed(() => bottomBarItems(this.store.isAdmin(), this.isCoach()));
 
@@ -82,6 +98,15 @@ export class BottomBar {
     this.url();
     return this.items().more.some((item) => this.isActive(item));
   });
+
+  /** El destino con el paso pendiente quedó dentro de "Más". */
+  protected readonly moreAttention = computed(() =>
+    this.items().more.some((item) => item.link === this.attentionLink()),
+  );
+
+  protected navLabel(item: NavItem): string {
+    return item.link === this.attentionLink() ? attentionLabel(item) : item.label;
+  }
 
   private isActive(item: NavItem): boolean {
     return this.router.isActive(item.link, {
