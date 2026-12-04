@@ -15,6 +15,9 @@ public interface IMembersDirectory
     /// <summary>Categorías que el usuario entrena hoy.</summary>
     Task<IReadOnlyList<Guid>> GetCurrentCoachCategoryIds(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Deportes cuya subcomisión integra hoy el usuario (siempre que siga siendo socio activo).</summary>
+    Task<IReadOnlyList<Guid>> GetCurrentCommitteeSportIds(Guid userId, CancellationToken cancellationToken);
+
     /// <summary>Miembros con inscripción activa en la categoría (los que se pueden citar).</summary>
     Task<IReadOnlyList<Guid>> GetActivePlayerMemberIds(Guid categoryId, CancellationToken cancellationToken);
 

@@ -55,18 +55,35 @@ export const COACH_NAV: readonly NavItem[] = [
   { label: 'Mis categorías', shortLabel: 'Categorías', icon: 'sports_score', link: '/coach' },
 ];
 
+/** Destinos de quien integra la subcomisión de algún deporte (asignación vigente, no un rol). */
+export const COMMITTEE_NAV: readonly NavItem[] = [
+  { label: 'Subcomisión', icon: 'groups', link: '/committee' },
+];
+
+/** Destinos de la sección de los deportes: los del entrenador y los de la subcomisión, según tenga cada asignación. */
+export function sportsNav(isCoach: boolean, isCommittee: boolean): NavItem[] {
+  return [...(isCoach ? COACH_NAV : []), ...(isCommittee ? COMMITTEE_NAV : [])];
+}
+
+/** Título de esa sección: lo que hace el usuario en los deportes. */
+export function sportsNavTitle(isCoach: boolean, isCommittee: boolean): string {
+  if (isCoach && isCommittee) return 'Deportes';
+  return isCommittee ? 'Subcomisión' : 'Entrenador';
+}
+
 /** La barra inferior admite pocos destinos: con más, los primeros van a la vista y el resto a "Más". */
 export const BOTTOM_BAR_SLOTS = 4;
 
 /**
- * Destinos de la barra inferior en móvil, en el orden de trabajo: administración, entrenador y cuenta. Si no caben,
+ * Destinos de la barra inferior en móvil, en el orden de trabajo: administración, deportes (entrenador y
+ * subcomisión) y cuenta. Si no caben,
  * los primeros van a la vista y el resto a "Más".
  */
 export function bottomBarItems(
   office: readonly NavItem[],
-  isCoach = false,
+  sports: readonly NavItem[] = [],
 ): { main: NavItem[]; more: NavItem[] } {
-  const all = [...office, ...(isCoach ? COACH_NAV : []), ...ACCOUNT_NAV];
+  const all = [...office, ...sports, ...ACCOUNT_NAV];
   if (all.length <= BOTTOM_BAR_SLOTS + 1) return { main: all, more: [] };
   return { main: all.slice(0, BOTTOM_BAR_SLOTS - 1), more: all.slice(BOTTOM_BAR_SLOTS - 1) };
 }

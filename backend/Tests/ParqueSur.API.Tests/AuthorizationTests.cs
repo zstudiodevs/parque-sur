@@ -30,6 +30,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "DELETE", $"/api/Memberships/me/enrollments/{Id}" },
         { "GET", "/api/Coaches/me" },
         { "GET", $"/api/Coaches/me/categories/{Id}/players" },
+        { "GET", "/api/Committees/me" },
         { "GET", "/api/Notifications" },
         { "GET", "/api/Notifications/unread-count" },
         { "GET", "/api/Notifications/channels" },
@@ -87,6 +88,9 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { "GET", "/api/Coaches" },
         { "POST", "/api/Coaches" },
         { "POST", $"/api/Coaches/{Id}/end" },
+        { "GET", "/api/Committees" },
+        { "POST", "/api/Committees" },
+        { "POST", $"/api/Committees/{Id}/end" },
         { "GET", "/api/Billing/stats" },
         { "GET", "/api/Billing/debtors" },
         { "GET", $"/api/Billing/memberships/{Id}" },
@@ -118,6 +122,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { Roles.Admin, "/api/Enrollments" },
         { Roles.Admin, "/api/Enrollments/stats" },
         { Roles.Admin, "/api/Coaches" },
+        { Roles.Admin, "/api/Committees" },
         { Roles.Admin, "/api/Billing/stats" },
         { Roles.Admin, "/api/Billing/debtors" },
         { Roles.Admin, "/api/Staff" },
@@ -132,6 +137,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
         { Roles.Secretary, "/api/Enrollments" },
         { Roles.Secretary, "/api/Enrollments/stats" },
         { Roles.Secretary, "/api/Coaches" },
+        { Roles.Secretary, "/api/Committees" },
         { Roles.Secretary, "/api/Billing/stats" },
         { Roles.Secretary, "/api/Billing/debtors" },
     };
@@ -214,6 +220,7 @@ public class AuthorizationTests(ApiFixture fixture) : ApiTest(fixture)
     [InlineData("/api/Sports")]
     [InlineData("/api/Plans")]
     [InlineData("/api/Coaches/me")]
+    [InlineData("/api/Committees/me")]
     [InlineData("/api/Notifications")]
     [InlineData("/api/Notifications/unread-count")]
     [InlineData("/api/Notifications/channels")]

@@ -86,6 +86,14 @@ describe('CategoryRoster', () => {
     expect(row.querySelector('a[href="mailto:ana@parquesur.test"]')).not.toBeNull();
   });
 
+  it('shows the committee instead of a coach role and goes back to the committee panel', async () => {
+    const { element } = await render(of({ ...roster([player()]), role: null }));
+
+    expect(element.textContent).toContain('Subcomisión');
+    expect(element.textContent).not.toContain('Principal');
+    expect(element.querySelector('a.back')?.getAttribute('href')).toBe('/committee');
+  });
+
   it('shows the guardian of minors and flags pending players', async () => {
     const minor = player({
       enrollmentId: 'e2',
@@ -148,7 +156,7 @@ describe('CategoryRoster', () => {
     const { element } = await render(throwError(() => forbidden));
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      'Solo quien entrena esta categoría puede ver su plantel.',
+      'Solo quien entrena esta categoría o integra la subcomisión de su deporte puede ver su plantel.',
     );
   });
 });

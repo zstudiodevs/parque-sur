@@ -24,6 +24,7 @@ internal class TrainingsService(
     IMembersDirectory membersDirectory,
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
+    ScheduleAccess access,
     ScheduleNotifier notifier,
     ClubClock clock) : ITrainingsService
 {
@@ -34,7 +35,7 @@ internal class TrainingsService(
         Guid userId, bool isAdmin, int days, CancellationToken cancellationToken) =>
         Run(nameof(GetMyUpcomingAsync), userId, async () =>
         {
-            var coached = (await membersDirectory.GetCurrentCoachCategoryIds(userId, cancellationToken)).ToHashSet();
+            var coached = await access.ManagedCategoryIds(userId, cancellationToken);
             var managed = await membersDirectory.GetManagedMemberIds(userId, cancellationToken);
             var played = await membersDirectory.GetActiveCategories(managed, cancellationToken);
             var slots = await trainingsRepository.GetByCategories([.. coached.Concat(played.Select(p => p.CategoryId)).Distinct()], cancellationToken);
@@ -154,7 +155,7 @@ internal class TrainingsService(
 
     private async Task RequireManager(Guid userId, bool isAdmin, Guid categoryId, CancellationToken cancellationToken)
     {
-        if (!isAdmin && await membersDirectory.GetCurrentCoachRole(userId, categoryId, cancellationToken) is null)
+        if (!await access.CanManage(userId, isAdmin, categoryId, cancellationToken))
             throw new NotMatchManagerException(categoryId);
     }
 

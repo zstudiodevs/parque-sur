@@ -17,6 +17,8 @@ export type NotificationType =
   | 'EnrollmentCategoryChanged'
   | 'CoachAssigned'
   | 'CoachEnded'
+  | 'CommitteeAssigned'
+  | 'CommitteeEnded'
   | 'MatchCallup'
   | 'MatchCallupRemoved'
   | 'MatchChanged'

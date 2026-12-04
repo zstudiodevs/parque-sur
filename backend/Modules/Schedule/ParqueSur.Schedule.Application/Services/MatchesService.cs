@@ -24,6 +24,7 @@ internal class MatchesService(
     IMatchesRepository matchesRepository,
     IMembersDirectory membersDirectory,
     ISportsCatalog sportsCatalog,
+    ScheduleAccess access,
     MatchEnricher enricher,
     ScheduleNotifier notifier,
     ClubClock clock) : IMatchesService
@@ -32,9 +33,9 @@ internal class MatchesService(
         Run(nameof(GetMyUpcomingAsync), userId, async () =>
         {
             var managed = await membersDirectory.GetManagedMemberIds(userId, cancellationToken);
-            var coached = await membersDirectory.GetCurrentCoachCategoryIds(userId, cancellationToken);
+            var coached = await access.ManagedCategoryIds(userId, cancellationToken);
             // Todo el día de hoy (en el club), aunque el partido ya haya empezado
-            var matches = await matchesRepository.GetUpcoming(managed, coached, clock.StartOfDayUtc(clock.Today), cancellationToken);
+            var matches = await matchesRepository.GetUpcoming(managed, [.. coached], clock.StartOfDayUtc(clock.Today), cancellationToken);
             var context = await Context(matches, managed, cancellationToken);
             return (IReadOnlyList<MatchDto>)[.. matches.Select(m => ToDto(m, isAdmin || coached.Contains(m.CategoryId), context))];
         });
@@ -156,8 +157,8 @@ internal class MatchesService(
 
     // --- Ayudas ------------------------------------------------------------------------------------
 
-    private async Task<bool> CanManage(Guid userId, bool isAdmin, Guid categoryId, CancellationToken cancellationToken) =>
-        isAdmin || await membersDirectory.GetCurrentCoachRole(userId, categoryId, cancellationToken) is not null;
+    private Task<bool> CanManage(Guid userId, bool isAdmin, Guid categoryId, CancellationToken cancellationToken) =>
+        access.CanManage(userId, isAdmin, categoryId, cancellationToken);
 
     private async Task RequireManager(Guid userId, bool isAdmin, Guid categoryId, CancellationToken cancellationToken)
     {

@@ -23,7 +23,7 @@ internal class NoMembershipException(Guid userId)
     public Guid Value { get; } = userId;
 }
 
-/// <summary>El usuario no entrena hoy esa categoría: no puede ver su plantel.</summary>
+/// <summary>El usuario no entrena hoy esa categoría ni integra la subcomisión del deporte: no puede ver su plantel.</summary>
 internal class NotCoachOfCategoryException(Guid categoryId)
     : ForbiddenException($"The user is not a current coach of category '{categoryId}'.")
 {
@@ -63,4 +63,18 @@ internal class CoachCategoryNotAvailableException(Guid categoryId)
     : DomainException($"The category or its sport is not active. Provided value: {categoryId}")
 {
     public Guid Value { get; } = categoryId;
+}
+
+/// <summary>El deporte no existe en Sports.</summary>
+internal class CommitteeSportNotFoundException(Guid sportId)
+    : NotFoundException($"Sport '{sportId}' was not found.")
+{
+    public Guid Value { get; } = sportId;
+}
+
+/// <summary>Solo se arman subcomisiones de deportes activos.</summary>
+internal class CommitteeSportNotAvailableException(Guid sportId)
+    : DomainException($"The sport is not active. Provided value: {sportId}")
+{
+    public Guid Value { get; } = sportId;
 }

@@ -70,11 +70,19 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CoachNotActiveMember:
     'Esa persona no es socia activa del club. Todo el personal tiene que ser socio para entrenar.',
   CoachAlreadyAssigned: 'Esa persona ya entrena esa categoría.',
-  NotCoachOfCategory: 'Solo quien entrena esta categoría puede ver su plantel.',
+  NotCoachOfCategory:
+    'Solo quien entrena esta categoría o integra la subcomisión de su deporte puede ver su plantel.',
   CoachAssignmentNotFound: 'La asignación no existe.',
   CoachAssignmentNotEndable: 'Esa asignación ya terminó.',
   CoachCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',
   CoachRoleInvalid: 'Elige el rol del entrenador.',
+  CommitteeNotActiveMember:
+    'Esa persona no es socia activa del club: solo los socios activos integran una subcomisión.',
+  CommitteeAlreadyAssigned: 'Esa persona ya integra la subcomisión de ese deporte.',
+  CommitteeAssignmentNotFound: 'La asignación no existe.',
+  CommitteeAssignmentNotEndable: 'Esa asignación ya terminó.',
+  CommitteeSportNotFound: 'El deporte no existe.',
+  CommitteeSportNotAvailable: 'Ese deporte no está activo.',
 
   // Schedule: partidos y citaciones
   MatchNotFound: 'El partido no existe.',

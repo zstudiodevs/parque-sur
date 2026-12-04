@@ -43,6 +43,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/coach/coach-dashboard').then((m) => m.CoachDashboard),
       },
       {
+        path: 'committee',
+        title: 'Subcomisión · Parque Sur',
+        loadComponent: () =>
+          import('./pages/committee/committee-dashboard').then((m) => m.CommitteeDashboard),
+      },
+      {
         path: 'coach/categories/:categoryId',
         title: 'Plantel · Parque Sur',
         loadComponent: () =>

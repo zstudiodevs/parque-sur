@@ -159,7 +159,7 @@ En el orden sugerido (lo que reutiliza más de lo hecho va primero):
 - [ ] **Cambio de categoría anual**: al empezar el año, proponer al Admin el cambio de las inscripciones cuya categoría ya no corresponde (hoy solo se listan en "Avisos" del panel).
 - [ ] **Eventos del club**, **turnos de voluntariado**, **registro de ventas** (qué se vende, fecha límite de rendición, cantidad o monto mínimo a rendir) y **caja de eventos**.
 - [x] **Rol Secretaría** (04/12/2026): rol de Identity `Secretary` con la política `Staff` (toda la administración salvo "Personal" y la gestión de partidos y entrenamientos).
-- [ ] **Subcomisión por deporte** (etapa 2 del plan de roles): asignación `SportCommitteeAssignment` (socio activo, deporte, desde/hasta) que la asignan Admin y Secretaría; gestiona partidos y entrenamientos de todas las categorías del deporte.
+- [x] **Subcomisión por deporte** (04/12/2026): asignación `SportCommitteeAssignment` (socio activo, deporte, desde/hasta) que asignan Admin y Secretaría desde el detalle del deporte; gestiona partidos, entrenamientos y ve el plantel de todas las categorías del deporte (pantalla "Subcomisión", `/committee`).
 - [ ] **Eventos del deporte** (etapa 3): torneos, encuentros, eventos sociales, viajes… de la subcomisión, para todo el deporte o algunas categorías, con "Voy / No voy" opcional (sin respuesta cuenta como que no va).
 - [ ] **Roles del club**: `ClubPosition` (Presidente, Tesorero…, con historial `From`/`To`); útil también para permisos de tesorería en Billing.
 - [ ] Mejoras de entrenadores: historial de asignaciones en la UI (`includeEnded`) y terminar las asignaciones automáticamente cuando el entrenador deja de ser socio.
