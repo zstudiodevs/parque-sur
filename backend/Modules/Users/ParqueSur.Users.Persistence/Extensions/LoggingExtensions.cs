@@ -81,4 +81,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "WhatsApp consent set to {Consent} for user Id: {UserId}")]
     internal static partial void LogWhatsAppConsentChanged(this ILogger logger, Guid userId, bool consent);
+
+    [LoggerMessage(
+        EventId = 1014,
+        Level = LogLevel.Information,
+        Message = "Role {Role} assigned to user Id: {UserId}")]
+    internal static partial void LogStaffRoleAssigned(this ILogger logger, Guid userId, string role);
+
+    [LoggerMessage(
+        EventId = 1015,
+        Level = LogLevel.Information,
+        Message = "Role {Role} removed from user Id: {UserId}")]
+    internal static partial void LogStaffRoleRemoved(this ILogger logger, Guid userId, string role);
 }

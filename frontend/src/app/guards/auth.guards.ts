@@ -8,6 +8,12 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
+/** Personal de administración: Admin o Secretaría (usar debajo de authGuard). El resto vuelve al inicio. */
+export const staffGuard: CanActivateFn = () => {
+  if (inject(AuthStore).isStaff()) return true;
+  return inject(Router).createUrlTree(['/']);
+};
+
 /** Solo administradores (usar debajo de authGuard). El resto vuelve al inicio. */
 export const adminGuard: CanActivateFn = () => {
   if (inject(AuthStore).isAdmin()) return true;

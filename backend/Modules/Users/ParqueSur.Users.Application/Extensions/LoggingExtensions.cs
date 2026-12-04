@@ -63,4 +63,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Warning,
         Message = "Set WhatsApp consent failed for user Id: {UserId}")]
     internal static partial void LogSetWhatsAppConsentFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2011,
+        Level = LogLevel.Warning,
+        Message = "Staff role change failed")]
+    internal static partial void LogStaffRoleChangeFailed(this ILogger logger, Exception exception);
 }

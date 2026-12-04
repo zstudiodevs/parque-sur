@@ -158,6 +158,9 @@ En el orden sugerido (lo que reutiliza más de lo hecho va primero):
 - [ ] **Listas para la liga** (exportar el plantel de una categoría con los datos que pide la liga).
 - [ ] **Cambio de categoría anual**: al empezar el año, proponer al Admin el cambio de las inscripciones cuya categoría ya no corresponde (hoy solo se listan en "Avisos" del panel).
 - [ ] **Eventos del club**, **turnos de voluntariado**, **registro de ventas** (qué se vende, fecha límite de rendición, cantidad o monto mínimo a rendir) y **caja de eventos**.
+- [x] **Rol Secretaría** (04/12/2026): rol de Identity `Secretary` con la política `Staff` (toda la administración salvo "Personal" y la gestión de partidos y entrenamientos).
+- [ ] **Subcomisión por deporte** (etapa 2 del plan de roles): asignación `SportCommitteeAssignment` (socio activo, deporte, desde/hasta) que la asignan Admin y Secretaría; gestiona partidos y entrenamientos de todas las categorías del deporte.
+- [ ] **Eventos del deporte** (etapa 3): torneos, encuentros, eventos sociales, viajes… de la subcomisión, para todo el deporte o algunas categorías, con "Voy / No voy" opcional (sin respuesta cuenta como que no va).
 - [ ] **Roles del club**: `ClubPosition` (Presidente, Tesorero…, con historial `From`/`To`); útil también para permisos de tesorería en Billing.
 - [ ] Mejoras de entrenadores: historial de asignaciones en la UI (`includeEnded`) y terminar las asignaciones automáticamente cuando el entrenador deja de ser socio.
 - [ ] Avisos al celular (push) si siguen siendo necesarios después de WhatsApp.
@@ -172,7 +175,7 @@ Autorizaciones de viaje para menores, reglas por deuda (p. ej. no citar a quien 
 
 - [x] **CI** (02/12/2026): `.github/workflows/ci.yml` (backend con un servicio `postgres:17`, frontend con el build `render` y la imagen de la API).
 - [ ] **Salida durable** de emails y WhatsApp (tabla outbox en lugar de la cola en memoria): con los avisos de cuota, perder mensajes al reiniciar la API ya importa.
-- [ ] Gestión de roles desde la API (hoy solo con `sql/assign-roles.sql`).
+- [x] Gestión de roles desde la API (04/12/2026): pantalla "Personal" (`/admin/staff`, solo Admin) con `/api/Staff`; `sql/assign-roles.sql` queda para el primer Admin.
 - [ ] Registro con confirmación por email; cambio de email del usuario; borrado lógico desde la API; `Status` inicial del usuario (se crea con `None` y el login no lo comprueba).
 - [ ] Lockout por intentos fallidos en el login y limpieza de refresh tokens vencidos o revocados.
 - [ ] Preferencias de notificación por tipo y canal (desactivar emails o WhatsApp de ciertos avisos).

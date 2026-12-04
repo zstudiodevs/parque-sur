@@ -77,7 +77,7 @@ export class Login {
     const url = this.returnUrl();
     const safe = url?.startsWith('/') && !url.startsWith('//') ? url : null;
     if (safe && safe !== '/') return safe;
-    if (this.store.isAdmin()) return '/admin';
+    if (this.store.isStaff()) return '/admin';
 
     const isCoach = await firstValueFrom(
       this.coachesService.getMine().pipe(

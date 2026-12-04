@@ -9,7 +9,8 @@ namespace ParqueSur.Users.Persistence.Seeding;
 
 /// <summary>
 /// Al arrancar crea los roles de <see cref="Roles.All"/> que falten. Es idempotente; un fallo
-/// (p. ej. BD no disponible) se registra y no detiene la API. Los roles se asignan con <c>sql/assign-roles.sql</c>.
+/// (p. ej. BD no disponible) se registra y no detiene la API. Los roles los asigna un Admin desde la API
+/// (<c>/api/Staff</c>); el primer Admin, con <c>sql/assign-roles.sql</c>.
 /// </summary>
 internal class IdentitySeeder(
     IServiceScopeFactory scopeFactory,
