@@ -4,11 +4,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
+import { testMembership, testSport } from '../../components/membership/membership.testing';
 import { callup, match } from '../../components/match/match.testing';
 import { MatchesService } from '../../services/matches.service';
 import { TrainingsService } from '../../services/trainings.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
+import { SportsService } from '../../services/sports.service';
+import { Membership } from '../../types/membership.type';
+import { OnboardingStep } from '../../utils/onboarding';
 import { Match } from '../../types/match.type';
 import { AppNotification } from '../../types/notification.type';
 import { TrainingOccurrence } from '../../types/training.type';
@@ -41,6 +46,13 @@ describe('Home', () => {
   let trainings: { getMine: ReturnType<typeof vi.fn> };
   let snackBar: { open: ReturnType<typeof vi.fn> };
   const lastReceived = signal<AppNotification | null>(null);
+  const onboarding = {
+    step: signal<OnboardingStep | null>('done'),
+    membership: signal<Membership | null | undefined>(testMembership()),
+    enrollDismissed: signal(false),
+    dismissEnroll: vi.fn(),
+  };
+  let sports: { getSports: ReturnType<typeof vi.fn> };
 
   async function render(
     agenda: Observable<Match[]> = of([mine]),
@@ -50,6 +62,11 @@ describe('Home', () => {
     trainings = { getMine: vi.fn().mockReturnValue(week) };
     snackBar = { open: vi.fn() };
     lastReceived.set(null);
+    sports = {
+      getSports: vi
+        .fn()
+        .mockReturnValue(of([testSport(), testSport({ id: 's2', name: 'Fútbol' })])),
+    };
     await TestBed.configureTestingModule({
       imports: [Home],
       providers: [
@@ -58,6 +75,8 @@ describe('Home', () => {
         { provide: TrainingsService, useValue: trainings },
         { provide: NotificationsStore, useValue: { lastReceived } },
         { provide: MatSnackBar, useValue: snackBar },
+        { provide: OnboardingStore, useValue: onboarding },
+        { provide: SportsService, useValue: sports },
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).setUser({
@@ -83,7 +102,71 @@ describe('Home', () => {
       (b) => b.textContent?.trim().endsWith(label),
     )!;
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    onboarding.step.set('done');
+    onboarding.membership.set(testMembership());
+    onboarding.enrollDismissed.set(false);
+    onboarding.dismissEnroll.mockReset();
+  });
+
+  const text = () => el.textContent?.replace(/\s+/g, ' ') ?? '';
+
+  it('invites a user without membership to become a member, without the empty schedule', async () => {
+    onboarding.step.set('request');
+    onboarding.membership.set(null);
+    await render();
+
+    expect(text()).toContain('Hazte socio de Parque Sur');
+    expect(text()).toContain('Deportes del club: Hockey, Fútbol.');
+    expect(el.querySelector('app-match-card')).toBeNull();
+    expect(text()).not.toContain('Próximos partidos');
+    expect(matches.getMine).not.toHaveBeenCalled();
+    expect(trainings.getMine).not.toHaveBeenCalled();
+  });
+
+  it('tells a family holder with a pending request that the group can be completed', async () => {
+    onboarding.step.set('pending');
+    onboarding.membership.set(
+      testMembership({ status: 'Pending', plan: { id: 'f', name: 'Familiar', kind: 'Family' } }),
+    );
+    await render();
+
+    expect(text()).toContain('Tu solicitud está en revisión');
+    expect(text()).toContain('puedes sumar a tu grupo familiar');
+    expect(sports.getSports).not.toHaveBeenCalled();
+    expect(matches.getMine).not.toHaveBeenCalled();
+  });
+
+  it('invites a new member to choose a sport above the schedule', async () => {
+    onboarding.step.set('enroll');
+    await render();
+
+    expect(text()).toContain('¡Ya eres socio! Elige tu deporte');
+    expect(el.querySelectorAll('app-match-card')).toHaveLength(1);
+
+    [...el.querySelectorAll<HTMLButtonElement>('app-onboarding-card button')]
+      .find((b) => b.textContent?.includes('Ahora no'))!
+      .click();
+    expect(onboarding.dismissEnroll).toHaveBeenCalled();
+  });
+
+  it('does not insist once the member said not now', async () => {
+    onboarding.step.set('enroll');
+    onboarding.enrollDismissed.set(true);
+    await render();
+
+    expect(el.querySelector('app-onboarding-card')).toBeNull();
+  });
+
+  it('shows the schedule when the membership could not be loaded', async () => {
+    onboarding.step.set(null);
+    onboarding.membership.set(undefined);
+    await render();
+
+    expect(el.querySelector('app-onboarding-card')).toBeNull();
+    expect(el.querySelectorAll('app-match-card')).toHaveLength(1);
+  });
 
   it('greets the user and shows the upcoming matches and the week trainings', async () => {
     await render();

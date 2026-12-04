@@ -5,82 +5,95 @@
   </div>
 </header>
 
-<section class="section reveal" style="--i: 2" aria-labelledby="agenda-title">
-  <div class="section-header">
-    <h2 id="agenda-title">Próximos partidos</h2>
-  </div>
+@if (guidedStep(); as step) {
+  <app-onboarding-card
+    class="onboarding reveal"
+    style="--i: 2"
+    [step]="step"
+    [sportNames]="sportNames()"
+    [isFamily]="isFamily()"
+    (dismiss)="onboarding.dismissEnroll()"
+  />
+}
 
-  @if (errorMessage(); as message) {
-    <div class="alert" role="alert">
-      <mat-icon>error</mat-icon>
-      <span>{{ message }}</span>
+@if (showSchedule()) {
+  <section class="section reveal" style="--i: 3" aria-labelledby="agenda-title">
+    <div class="section-header">
+      <h2 id="agenda-title">Próximos partidos</h2>
     </div>
-  } @else if (!matches()) {
-    <div class="state" aria-live="polite">
-      <mat-progress-spinner mode="indeterminate" diameter="32" />
-    </div>
-  } @else if (matches()!.length === 0) {
-    <div class="state surface">
-      <mat-icon>event_available</mat-icon>
-      <p>
-        No tienes partidos por delante. Cuando un entrenador te cite (a ti o a alguien de tu grupo),
-        lo verás aquí para confirmar si vas.
-      </p>
-    </div>
-  } @else {
-    <div class="agenda">
-      @for (m of matches(); track m.id) {
-        <app-match-card [match]="m" [busy]="saving() === m.id" (respond)="respond($event)" />
-      }
-    </div>
-  }
-</section>
 
-<section class="section reveal" style="--i: 3" aria-labelledby="trainings-title">
-  <div class="section-header">
-    <h2 id="trainings-title">Entrenamientos de la semana</h2>
-  </div>
+    @if (errorMessage(); as message) {
+      <div class="alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    } @else if (!matches()) {
+      <div class="state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="32" />
+      </div>
+    } @else if (matches()!.length === 0) {
+      <div class="state surface">
+        <mat-icon>event_available</mat-icon>
+        <p>
+          No tienes partidos por delante. Cuando un entrenador te cite (a ti o a alguien de tu
+          grupo), lo verás aquí para confirmar si vas.
+        </p>
+      </div>
+    } @else {
+      <div class="agenda">
+        @for (m of matches(); track m.id) {
+          <app-match-card [match]="m" [busy]="saving() === m.id" (respond)="respond($event)" />
+        }
+      </div>
+    }
+  </section>
 
-  @if (trainingsError(); as message) {
-    <div class="alert" role="alert">
-      <mat-icon>error</mat-icon>
-      <span>{{ message }}</span>
+  <section class="section reveal" style="--i: 4" aria-labelledby="trainings-title">
+    <div class="section-header">
+      <h2 id="trainings-title">Entrenamientos de la semana</h2>
     </div>
-  } @else if (!week()) {
-    <div class="state" aria-live="polite">
-      <mat-progress-spinner mode="indeterminate" diameter="32" />
-    </div>
-  } @else if (week()!.length === 0) {
-    <p class="muted">No hay entrenamientos esta semana para ti ni tu grupo.</p>
-  } @else {
-    <ul class="week surface" aria-label="Entrenamientos de la semana">
-      @for (t of week(); track t.slotId + t.date) {
-        <li [class.cancelled]="t.isCancelled">
-          <span class="day">{{ day(t.date) }}</span>
-          <span class="what">
-            <span class="title">
-              {{ t.categoryName }} · {{ time(t.startTime) }}–{{ time(t.endTime) }}
+
+    @if (trainingsError(); as message) {
+      <div class="alert" role="alert">
+        <mat-icon>error</mat-icon>
+        <span>{{ message }}</span>
+      </div>
+    } @else if (!week()) {
+      <div class="state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="32" />
+      </div>
+    } @else if (week()!.length === 0) {
+      <p class="muted">No hay entrenamientos esta semana para ti ni tu grupo.</p>
+    } @else {
+      <ul class="week surface" aria-label="Entrenamientos de la semana">
+        @for (t of week(); track t.slotId + t.date) {
+          <li [class.cancelled]="t.isCancelled">
+            <span class="day">{{ day(t.date) }}</span>
+            <span class="what">
+              <span class="title">
+                {{ t.categoryName }} · {{ time(t.startTime) }}–{{ time(t.endTime) }}
+              </span>
+              <span class="muted">
+                {{ t.sportName }}
+                @if (t.location) {
+                  · {{ t.location }}
+                }
+                @if (t.players.length) {
+                  · {{ t.players.join(', ') }}
+                }
+                @if (t.canManage) {
+                  · Lo entrenas
+                }
+              </span>
             </span>
-            <span class="muted">
-              {{ t.sportName }}
-              @if (t.location) {
-                · {{ t.location }}
-              }
-              @if (t.players.length) {
-                · {{ t.players.join(', ') }}
-              }
-              @if (t.canManage) {
-                · Lo entrenas
-              }
-            </span>
-          </span>
-          @if (t.isCancelled) {
-            <span class="badge negative" [attr.title]="t.cancelReason">
-              Suspendido{{ t.cancelReason ? ': ' + t.cancelReason : '' }}
-            </span>
-          }
-        </li>
-      }
-    </ul>
-  }
-</section>
+            @if (t.isCancelled) {
+              <span class="badge negative" [attr.title]="t.cancelReason">
+                Suspendido{{ t.cancelReason ? ': ' + t.cancelReason : '' }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

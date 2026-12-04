@@ -7,6 +7,7 @@ import { AuthService } from '../../services/auth.service';
 import { CoachesService } from '../../services/coaches.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
 import { CoachDashboard } from '../../types/coach.type';
 import { MainLayout } from './main-layout';
 
@@ -19,6 +20,8 @@ describe('MainLayout', () => {
   };
   let auth: { logout: ReturnType<typeof vi.fn> };
 
+  const needsAttention = signal(false);
+
   async function render(coach: Observable<CoachDashboard> = of({ sports: [] })) {
     notifications = { connect: vi.fn().mockResolvedValue(undefined), unreadCount: signal(3) };
     auth = { logout: vi.fn().mockReturnValue(of(undefined)) };
@@ -29,6 +32,7 @@ describe('MainLayout', () => {
         { provide: NotificationsStore, useValue: notifications },
         { provide: AuthService, useValue: auth },
         { provide: CoachesService, useValue: { getMine: () => coach } },
+        { provide: OnboardingStore, useValue: { needsAttention } },
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).setUser({
@@ -50,7 +54,10 @@ describe('MainLayout', () => {
 
   const coachLinks = () => el.querySelectorAll('app-side-nav [aria-label="Mis categorías"]');
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    localStorage.clear();
+    needsAttention.set(false);
+  });
 
   it('connects to the notifications and shows the user initials', async () => {
     await render();
@@ -94,5 +101,16 @@ describe('MainLayout', () => {
 
     expect(auth.logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('marks "Mi afiliación" while there is a pending step to become a member', async () => {
+    await render();
+    expect(el.querySelectorAll('.attention-dot')).toHaveLength(0);
+
+    needsAttention.set(true);
+    await fixture.whenStable();
+
+    // En el sidenav y en la barra inferior
+    expect(el.querySelectorAll('.attention-dot')).toHaveLength(2);
   });
 });

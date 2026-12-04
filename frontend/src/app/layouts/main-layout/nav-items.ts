@@ -22,6 +22,11 @@ export const ACCOUNT_NAV: readonly NavItem[] = [
   { label: 'Mi perfil', shortLabel: 'Perfil', icon: 'account_circle', link: '/profile' },
 ];
 
+/** Etiqueta accesible de un destino con un paso pendiente (el punto solo se ve). */
+export function attentionLabel(item: NavItem): string {
+  return `${item.label}: tienes un paso pendiente`;
+}
+
 /** Destinos de administración (solo Admin). */
 export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Panel', icon: 'dashboard', link: '/admin', exact: true },

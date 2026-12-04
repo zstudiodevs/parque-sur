@@ -50,7 +50,7 @@ public class NotificationEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         var page = await List(member);
         var notification = Assert.Single(page.Items);
         Assert.Equal(
-            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada", "/membership", (DateTime?)null),
+            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada", "/membership?inscribir=true", (DateTime?)null),
             (notification.Type, notification.Title, notification.Link, notification.ReadAt));
         Assert.Equal(1, await UnreadCount(member));
         Assert.Empty((await List(admin)).Items);

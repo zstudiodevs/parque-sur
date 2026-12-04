@@ -1,9 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { Observable, of, throwError } from 'rxjs';
 import { MembershipsService } from '../../services/memberships.service';
 import { PlansService } from '../../services/plans.service';
+import { SportsService } from '../../services/sports.service';
 import { AuthStore } from '../../stores/auth.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
+import { testEnrollment, testSport } from '../../components/membership/membership.testing';
+import { EnrollDialog } from '../../components/membership/enroll-dialog';
 import { Member, Membership, Plan } from '../../types/membership.type';
 import { User } from '../../types/user.type';
 import { MyMembership } from './my-membership';
@@ -79,18 +84,34 @@ describe('MyMembership', () => {
   let fixture: ComponentFixture<MyMembership>;
   let el: HTMLElement;
   let membershipsService: { getMine: ReturnType<typeof vi.fn> };
+  let onboarding: { set: ReturnType<typeof vi.fn> };
+  let sportsService: { getSports: ReturnType<typeof vi.fn> };
+  let dialog: { open: ReturnType<typeof vi.fn> };
 
-  const render = async (mine: Observable<Membership>, birthDate = '1990-01-01') => {
+  const render = async (
+    mine: Observable<Membership>,
+    birthDate = '1990-01-01',
+    queryParams: { bienvenida?: string; inscribir?: string } = {},
+  ) => {
     membershipsService = { getMine: vi.fn().mockReturnValue(mine) };
+    onboarding = { set: vi.fn() };
+    sportsService = { getSports: vi.fn().mockReturnValue(of([testSport()])) };
+    dialog = { open: vi.fn().mockReturnValue({ afterClosed: () => of(undefined) }) };
     await TestBed.configureTestingModule({
       imports: [MyMembership],
       providers: [
         { provide: MembershipsService, useValue: membershipsService },
         { provide: PlansService, useValue: { getPlans: () => of(plans) } },
+        { provide: SportsService, useValue: sportsService },
+        { provide: OnboardingStore, useValue: onboarding },
+        { provide: MatDialog, useValue: dialog },
       ],
     }).compileComponents();
     TestBed.inject(AuthStore).setUser(user(birthDate));
     fixture = TestBed.createComponent(MyMembership);
+    for (const [name, value] of Object.entries(queryParams)) {
+      fixture.componentRef.setInput(name, value);
+    }
     el = fixture.nativeElement;
     await fixture.whenStable();
   };
@@ -180,5 +201,81 @@ describe('MyMembership', () => {
     expect(text()).toContain('Cuota social · Grupo familiar$ 35.000');
     expect(text()).toContain('Hockey · Ana$ 15.000');
     expect(text()).toContain('Total mensual$ 50.000');
+  });
+
+  describe('guiding the member', () => {
+    const activeAlone = (enrollments = [] as ReturnType<typeof testEnrollment>[]) =>
+      membership({
+        status: 'Active',
+        plan: { id: 'ind', name: 'Individual', kind: 'Individual' },
+        members: [member({ status: 'Active', memberNumber: 5, enrollments })],
+      });
+
+    it('welcomes a new user and shows the sports of the club next to the plans', async () => {
+      await render(notFound(), '1990-01-01', { bienvenida: 'true' });
+      expect(text()).toContain('¡Te damos la bienvenida, Ana!');
+      expect(text()).toContain('Deportes del club');
+      expect(text()).toContain('+ $ 15.000 / mes');
+      expect(onboarding.set).toHaveBeenCalledWith(null);
+    });
+
+    it('does not welcome without the parameter, nor members', async () => {
+      await render(notFound());
+      expect(text()).not.toContain('bienvenida');
+      expect(text()).toContain('Deportes del club');
+    });
+
+    it('highlights choosing a sport for a member without enrollments', async () => {
+      await render(of(activeAlone()));
+      expect(text()).toContain('Elige tu deporte');
+      expect(el.querySelector('.enroll-cta app-sports-catalog')).toBeTruthy();
+      expect(dialog.open).not.toHaveBeenCalled();
+
+      const cta = el.querySelector<HTMLButtonElement>('.enroll-cta button')!;
+      expect(cta.textContent).toContain('Inscribirme');
+      cta.click();
+      expect(dialog.open).toHaveBeenCalledWith(EnrollDialog, expect.anything());
+    });
+
+    it('opens the enrollment dialog when coming to enroll', async () => {
+      await render(of(activeAlone()), '1990-01-01', { inscribir: 'true' });
+      expect(dialog.open).toHaveBeenCalledTimes(1);
+      expect(dialog.open.mock.calls[0][1].data.member.id).toBe('m');
+    });
+
+    it('does not insist once enrolled', async () => {
+      await render(of(activeAlone([testEnrollment({ memberId: 'm' })])), '1990-01-01', {
+        inscribir: 'true',
+      });
+      expect(el.querySelector('.enroll-cta')).toBeNull();
+      expect(sportsService.getSports).not.toHaveBeenCalled();
+      expect(dialog.open).not.toHaveBeenCalled();
+    });
+
+    it('lets the holder choose whom to enroll', async () => {
+      await render(
+        of(
+          membership({
+            status: 'Active',
+            members: [
+              member({ status: 'Active' }),
+              member({
+                id: 'k',
+                userId: null,
+                isHolder: false,
+                status: 'Active',
+                firstName: 'Lucía',
+              }),
+            ],
+          }),
+        ),
+        '1990-01-01',
+        { inscribir: 'true' },
+      );
+      expect(el.querySelector('.enroll-cta button')?.textContent).toContain(
+        'Inscribir a un deporte',
+      );
+      expect(dialog.open).not.toHaveBeenCalled();
+    });
   });
 });

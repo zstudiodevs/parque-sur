@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,10 +18,13 @@ import { MembershipAccount } from '../../components/billing/membership-account';
 import { FeeBreakdown } from '../../components/membership/fee-breakdown';
 import { EnrollmentAction, MemberList } from '../../components/membership/member-list';
 import { MinorDialog, MinorDialogData } from '../../components/membership/minor-dialog';
+import { SportsCatalog } from '../../components/membership/sports-catalog';
 import { EnrollmentsService } from '../../services/enrollments.service';
 import { MembershipsService } from '../../services/memberships.service';
 import { PlansService } from '../../services/plans.service';
+import { SportsService } from '../../services/sports.service';
 import { AuthStore } from '../../stores/auth.store';
+import { OnboardingStore } from '../../stores/onboarding.store';
 import { Member, Membership, Plan } from '../../types/membership.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { formatIsoDate } from '../../utils/dates';
@@ -36,12 +39,19 @@ import {
   PLAN_KIND_LABELS,
 } from '../../utils/membership';
 import { formatMoney } from '../../utils/money';
+import { enrollableMembers, onboardingStep } from '../../utils/onboarding';
+import { isTrue } from '../../utils/query-params';
 import { MEMBERSHIP_LIMITS } from '../../utils/validation';
 
 /**
  * "Mi afiliación": solicitar ser socio (queda pendiente de aprobación), ver el estado, la cuota con su detalle y el
  * número de socio; si es titular de un grupo familiar, sumar o quitar miembros; e inscribir a deportes (el titular, a
  * cualquiera del grupo; cada socio con cuenta, a sí mismo), que también queda pendiente de aprobación.
+ *
+ * Guía el recorrido del socio: sin afiliación muestra también los deportes del club (y, al llegar del registro con
+ * `?bienvenida=true`, un saludo); siendo socio sin inscripciones, destaca los deportes y "Inscribirme" (con
+ * `?inscribir=true`, el enlace del inicio y del aviso de aprobación, abre directamente el diálogo si hay un solo
+ * miembro para inscribir). Cada cambio se pasa a `OnboardingStore`.
  */
 @Component({
   selector: 'app-my-membership',
@@ -53,6 +63,7 @@ import { MEMBERSHIP_LIMITS } from '../../utils/validation';
     MatIconModule,
     MatMenuModule,
     MatProgressSpinnerModule,
+    SportsCatalog,
   ],
   templateUrl: './my-membership.html',
   styleUrls: ['../page.scss', './my-membership.scss'],
@@ -64,6 +75,14 @@ export class MyMembership {
   private readonly authStore = inject(AuthStore);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly sportsService = inject(SportsService);
+  private readonly onboarding = inject(OnboardingStore);
+
+  /** Llega recién registrado: se le da la bienvenida. */
+  readonly welcomeParam = input<string>(undefined, { alias: 'bienvenida' });
+  /** Llega para inscribirse (tarjeta del inicio, aviso de aprobación). */
+  readonly enrollParam = input<string>(undefined, { alias: 'inscribir' });
+  protected readonly firstName = computed(() => this.authStore.user()?.firstName ?? '');
 
   protected readonly formatMoney = formatMoney;
   protected readonly formatIsoDate = formatIsoDate;
@@ -110,13 +129,55 @@ export class MyMembership {
     return this.current()?.members.find((m) => m.userId === userId) ?? null;
   });
   /** A quiénes puede inscribir: el titular, a cualquier miembro activo; los demás, a sí mismos. */
-  protected readonly enrollableMembers = computed(() => {
-    const membership = this.current();
-    if (membership?.status !== 'Active') return [];
-    return membership.members.filter(
-      (m) => m.status === 'Active' && (this.isHolder() || m.userId === this.userId()),
-    );
+  protected readonly enrollableMembers = computed(() =>
+    enrollableMembers(this.current(), this.userId()),
+  );
+  /** Paso del recorrido del socio (`null` mientras carga). */
+  protected readonly step = computed(() =>
+    this.membership.hasValue() ? onboardingStep(this.membership.value(), this.userId()) : null,
+  );
+  /** Recién registrado y todavía sin afiliación. */
+  protected readonly showWelcome = computed(
+    () => isTrue(this.welcomeParam()) && this.step() === 'request',
+  );
+
+  /** Deportes del club, para quien todavía no es socio o no se inscribió a ninguno. */
+  protected readonly sports = rxResource({
+    params: () => {
+      const step = this.step();
+      return step === 'request' || step === 'enroll' ? true : undefined;
+    },
+    stream: () => this.sportsService.getSports(),
   });
+
+  /** El diálogo de inscripción se abre solo una vez por visita. */
+  private enrollDialogOpened = false;
+
+  constructor() {
+    // El inicio y la navegación muestran el próximo paso según esta afiliación
+    effect(() => {
+      if (this.membership.hasValue()) {
+        const membership = this.membership.value();
+        untracked(() => this.onboarding.set(membership));
+      }
+    });
+    // ?inscribir=true con un solo miembro para inscribir: directo al diálogo
+    effect(() => {
+      const membership = this.current();
+      const members = this.enrollableMembers();
+      if (
+        this.enrollDialogOpened ||
+        !isTrue(this.enrollParam()) ||
+        this.step() !== 'enroll' ||
+        !membership ||
+        members.length !== 1
+      ) {
+        return;
+      }
+      this.enrollDialogOpened = true;
+      untracked(() => this.enroll(membership, members[0]));
+    });
+  }
   protected readonly isHolder = computed(() => !!this.me()?.isHolder);
   protected readonly holderName = computed(() => {
     const membership = this.current();

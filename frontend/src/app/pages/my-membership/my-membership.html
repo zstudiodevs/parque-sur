@@ -68,7 +68,45 @@
     }
   </section>
 
-  <section class="section reveal" style="--i: 4" aria-labelledby="group-title">
+  @if (step() === 'enroll') {
+    <!-- Socio sin inscripciones: el próximo paso es elegir un deporte -->
+    <section class="enroll-cta reveal" style="--i: 4" aria-labelledby="enroll-title">
+      <div class="enroll-cta-header">
+        <div>
+          <h2 id="enroll-title">Elige tu deporte</h2>
+          <p class="muted">
+            Todavía no hay inscripciones. Mira los deportes y las categorías del club: al
+            inscribirte, el club confirma tu lugar y el arancel se suma a la cuota.
+          </p>
+        </div>
+        @let ctaMembers = enrollableMembers();
+        @if (ctaMembers.length === 1) {
+          <button mat-flat-button type="button" (click)="enroll(m, ctaMembers[0])">
+            <mat-icon>sports</mat-icon>
+            Inscribirme
+          </button>
+        } @else if (ctaMembers.length > 1) {
+          <button mat-flat-button type="button" [matMenuTriggerFor]="ctaMenu">
+            <mat-icon>sports</mat-icon>
+            Inscribir a un deporte
+          </button>
+          <mat-menu #ctaMenu="matMenu" xPosition="before">
+            @for (member of ctaMembers; track member.id) {
+              <button mat-menu-item type="button" (click)="enroll(m, member)">
+                <mat-icon>{{ member.userId ? 'person' : 'child_care' }}</mat-icon>
+                <span>{{ member.firstName }} {{ member.lastName }}</span>
+              </button>
+            }
+          </mat-menu>
+        }
+      </div>
+      @if (sports.hasValue()) {
+        <app-sports-catalog [sports]="sports.value()" />
+      }
+    </section>
+  }
+
+  <section class="section reveal" style="--i: 5" aria-labelledby="group-title">
     <div class="section-header">
       <h2 id="group-title">{{ isFamily() ? 'Grupo familiar' : 'Mis deportes' }}</h2>
       <div class="section-actions">
@@ -129,11 +167,11 @@
 
   <!-- Las cuotas las paga el titular: solo él ve el estado de cuenta -->
   @if (isHolder() && (m.status === 'Active' || m.status === 'Suspended')) {
-    <app-membership-account class="reveal" style="--i: 5" />
+    <app-membership-account class="reveal" style="--i: 6" />
   }
 
   @if (isHolder() && m.status === 'Pending') {
-    <div class="footer-actions reveal" style="--i: 5">
+    <div class="footer-actions reveal" style="--i: 6">
       <button mat-stroked-button type="button" (click)="withdraw()">
         <mat-icon>undo</mat-icon>
         Retirar solicitud
@@ -142,6 +180,15 @@
   }
 } @else {
   <!-- Sin afiliación viva: se ofrece solicitar una -->
+  @if (showWelcome()) {
+    <div class="notice reveal" style="--i: 2" role="status">
+      <mat-icon>waving_hand</mat-icon>
+      <div>
+        <strong>¡Te damos la bienvenida, {{ firstName() }}!</strong>
+        <span>Ya tienes tu cuenta. Último paso: elige un plan para hacerte socio del club.</span>
+      </div>
+    </div>
+  }
   @if (previous(); as p) {
     @switch (p.status) {
       @case ('Rejected') {
@@ -216,5 +263,18 @@
     <div class="state" aria-live="polite">
       <mat-progress-spinner mode="indeterminate" diameter="32" />
     </div>
+  }
+
+  @if (sports.hasValue()) {
+    <section class="section reveal" style="--i: 7" aria-labelledby="sports-title">
+      <div class="section-header">
+        <h2 id="sports-title">Deportes del club</h2>
+      </div>
+      <p class="muted hint">
+        Cuando el club apruebe tu afiliación podrás inscribirte. El arancel de cada deporte se suma
+        a la cuota del plan.
+      </p>
+      <app-sports-catalog [sports]="sports.value()" />
+    </section>
   }
 }

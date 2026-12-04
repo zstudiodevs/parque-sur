@@ -235,6 +235,12 @@ nav {
     display: inline;
   }
 
+  // En la fila, la píldora se ajusta al icono: el punto va en su esquina
+  .attention-dot {
+    top: -2px;
+    right: -3px;
+  }
+
   // En la fila, el contador va junto al icono
   .badge {
     top: -6px;

@@ -48,12 +48,16 @@ public class MembersNotificationsTests : MembersServiceTest
         Assert.Equal(2, Published().Count);
         var toHolder = PublishedTo(holder.Id);
         Assert.Equal(
-            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada", "Ya eres socio de Parque Sur con el plan Grupo familiar.", "/membership", true),
+            (NotificationType.MembershipApproved, "Tu afiliación fue aprobada",
+                "Ya eres socio de Parque Sur con el plan Grupo familiar. Ahora puedes inscribirte a un deporte desde Mi afiliación.",
+                "/membership?inscribir=true", true),
             (toHolder.Type, toHolder.Title, toHolder.Body, toHolder.Link, toHolder.SendEmail));
         var toPartner = PublishedTo(partner.Id);
         Assert.Equal(
-            (NotificationType.MemberApproved, "Se aprobó la afiliación de Juana Pérez y ya formas parte del grupo.", false),
-            (toPartner.Type, toPartner.Body, toPartner.SendEmail));
+            (NotificationType.MemberApproved,
+                "Se aprobó la afiliación de Juana Pérez y ya formas parte del grupo. Ahora puedes inscribirte a un deporte desde Mi afiliación.",
+                "/membership?inscribir=true", false),
+            (toPartner.Type, toPartner.Body, toPartner.Link, toPartner.SendEmail));
     }
 
     [Fact]
@@ -178,6 +182,27 @@ public class MembersNotificationsTests : MembersServiceTest
         Assert.Equal(
             (holder.Id, NotificationType.MemberRemoved, "Lucía Pérez ya no forma parte de tu grupo"),
             (notification.UserId, notification.Type, notification.Title));
+    }
+
+    [Fact]
+    public async Task ApproveMember_InvitesTheMemberToEnrollAndTellsTheHolder()
+    {
+        var holder = User("Juana", "Pérez");
+        var partner = User("Pedro", "Gómez");
+        GivenUsers(holder, partner);
+        var partnerMember = AccountMember(partner.Id);
+        var membership = Membership(10000, AccountMember(holder.Id, isHolder: true), partnerMember);
+        memberships.ApproveMember(membership.Id, partnerMember.Id, Arg.Any<CancellationToken>()).Returns(membership);
+
+        Success(await membershipsService.ApproveMemberAsync(membership.Id, partnerMember.Id, Ct));
+
+        var toPartner = PublishedTo(partner.Id);
+        Assert.Equal(
+            ("Se aprobó tu incorporación al grupo de Juana Pérez. Ahora puedes inscribirte a un deporte desde Mi afiliación.",
+                "/membership?inscribir=true"),
+            (toPartner.Body, toPartner.Link));
+        var toHolder = PublishedTo(holder.Id);
+        Assert.Equal(("Se aprobó a Pedro Gómez", "/membership"), (toHolder.Title, toHolder.Link));
     }
 
     [Fact]
