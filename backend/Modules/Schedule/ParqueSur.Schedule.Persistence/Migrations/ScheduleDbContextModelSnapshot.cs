@@ -124,6 +124,111 @@ namespace ParqueSur.Schedule.Persistence.Migrations
                     b.ToTable("MatchCallups", "Schedule");
                 });
 
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SportId", "StartsAt");
+
+                    b.ToTable("SportEvents", "Schedule");
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEventCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("EventId", "CategoryId")
+                        .IsUnique();
+
+                    b.ToTable("SportEventCategories", "Schedule");
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEventResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RespondedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventId", "MemberId")
+                        .IsUnique();
+
+                    b.ToTable("SportEventResponses", "Schedule");
+                });
+
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingCancellation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -204,6 +309,24 @@ namespace ParqueSur.Schedule.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEventCategory", b =>
+                {
+                    b.HasOne("ParqueSur.Schedule.Domain.Entities.SportEvent", null)
+                        .WithMany("Categories")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEventResponse", b =>
+                {
+                    b.HasOne("ParqueSur.Schedule.Domain.Entities.SportEvent", null)
+                        .WithMany("Responses")
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingCancellation", b =>
                 {
                     b.HasOne("ParqueSur.Schedule.Domain.Entities.TrainingSlot", null)
@@ -216,6 +339,13 @@ namespace ParqueSur.Schedule.Persistence.Migrations
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.Match", b =>
                 {
                     b.Navigation("Callups");
+                });
+
+            modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.SportEvent", b =>
+                {
+                    b.Navigation("Categories");
+
+                    b.Navigation("Responses");
                 });
 
             modelBuilder.Entity("ParqueSur.Schedule.Domain.Entities.TrainingSlot", b =>

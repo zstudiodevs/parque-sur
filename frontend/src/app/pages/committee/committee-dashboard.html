@@ -62,6 +62,11 @@
           <p class="muted">{{ sport.sportName }} no tiene categorías activas.</p>
         }
       </div>
+      <app-sport-events
+        class="events"
+        [sportId]="sport.sportId"
+        [categories]="section.categories"
+      />
     </section>
   }
 }

@@ -32,6 +32,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/matches/match-detail').then((m) => m.MatchDetail),
       },
       {
+        path: 'events/:eventId',
+        title: 'Evento · Parque Sur',
+        loadComponent: () => import('./pages/events/event-detail').then((m) => m.EventDetail),
+      },
+      {
         path: 'notifications',
         title: 'Notificaciones · Parque Sur',
         loadComponent: () =>

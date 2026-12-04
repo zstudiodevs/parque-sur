@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ScheduleAccess>();
         services.AddScoped<IMatchesService, MatchesService>();
         services.AddScoped<ITrainingsService, TrainingsService>();
+        services.AddScoped<ISportEventsService, SportEventsService>();
         services.AddRecurringJob<MatchRemindersJob>(configuration, MatchRemindersJob.Interval);
         return services;
     }

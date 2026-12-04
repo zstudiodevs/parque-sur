@@ -24,6 +24,9 @@ internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationP
         NotificationType.MatchCancelled,
         NotificationType.MatchReminder,
         NotificationType.TrainingCancelled,
+        NotificationType.SportEventCreated,
+        NotificationType.SportEventChanged,
+        NotificationType.SportEventCancelled,
     };
 
     private static readonly string[] Days = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -85,6 +88,52 @@ internal class ScheduleNotifier(ILogger<ScheduleNotifier> logger, INotificationP
         ToPlayersAsync(nameof(TrainingRestoredAsync), players, NotificationType.TrainingRestored,
             $"Se vuelve a entrenar: {slot.CategoryName}",
             $"{slot.SportName} · {Day(date)} {Hours(slot)}, como siempre.", actorUserId);
+
+    // --- Eventos del deporte (a los invitados, o a sus titulares; uno por destinatario) -------------------------
+
+    public Task SportEventCreatedAsync(SportEventDto sportEvent, IEnumerable<MemberInfoDto> invited, Guid actorUserId) =>
+        ToEventInviteesAsync(nameof(SportEventCreatedAsync), sportEvent, invited, NotificationType.SportEventCreated,
+            $"Nuevo evento de {sportEvent.SportName}: {sportEvent.Title}",
+            $"{EventAudience(sportEvent)} · {EventWhen(sportEvent)}{Location(sportEvent.Location)}. Confirma si vas.", actorUserId);
+
+    public Task SportEventChangedAsync(SportEventDto sportEvent, IEnumerable<MemberInfoDto> invited, Guid actorUserId) =>
+        ToEventInviteesAsync(nameof(SportEventChangedAsync), sportEvent, invited, NotificationType.SportEventChanged,
+            $"Cambió el evento: {sportEvent.Title}",
+            $"{sportEvent.SportName} · ahora es el {EventWhen(sportEvent)}{Location(sportEvent.Location)}.", actorUserId);
+
+    public Task SportEventCancelledAsync(SportEventDto sportEvent, IEnumerable<MemberInfoDto> invited, Guid actorUserId) =>
+        ToEventInviteesAsync(nameof(SportEventCancelledAsync), sportEvent, invited, NotificationType.SportEventCancelled,
+            $"Se suspendió el evento: {sportEvent.Title}",
+            $"{sportEvent.SportName} · era el {When(sportEvent.StartsAt)}.", actorUserId);
+
+    private Task ToEventInviteesAsync(
+        string operation, SportEventDto sportEvent, IEnumerable<MemberInfoDto> invited, NotificationType type, string title, string body,
+        Guid actorUserId) =>
+        NotifyAsync(operation, () => invited
+            .Select(m => m.UserId ?? m.HolderUserId)
+            .OfType<Guid>()
+            .Select(userId => new NewNotification(
+                userId, type, Trim(title, NotificationLimits.TitleMaxLength), Trim(body, NotificationLimits.BodyMaxLength),
+                $"/events/{sportEvent.Id}", EmailTypes.Contains(type))),
+            actorUserId);
+
+    /// <summary>"Hockey" o "Hockey (Sub 14, Primera)".</summary>
+    private static string EventAudience(SportEventDto sportEvent) =>
+        sportEvent.Categories.Count == 0
+            ? sportEvent.SportName
+            : $"{sportEvent.SportName} ({string.Join(", ", sportEvent.Categories.Select(c => c.Name))})";
+
+    /// <summary>"sábado 04/10 a las 15:00", con el fin si se indicó ("hasta las 19:00" o "hasta el domingo 05/10 a las 13:00").</summary>
+    private string EventWhen(SportEventDto sportEvent)
+    {
+        if (sportEvent.EndsAt is not { } endsAt)
+            return When(sportEvent.StartsAt);
+        var start = clock.ToClubTime(sportEvent.StartsAt);
+        var end = clock.ToClubTime(endsAt);
+        return start.Date == end.Date
+            ? $"{When(sportEvent.StartsAt)} hasta las {end:HH:mm}"
+            : $"{When(sportEvent.StartsAt)} hasta el {When(endsAt)}";
+    }
 
     /// <summary>Un aviso por destinatario (un titular con dos hijos en la categoría recibe uno).</summary>
     private Task ToPlayersAsync(

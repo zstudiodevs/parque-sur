@@ -14,3 +14,10 @@ public enum CallupResponse
     Confirmed = 2,
     Declined = 3,
 }
+
+/// <summary>Un evento del deporte programado o suspendido (no se borra).</summary>
+public enum SportEventStatus
+{
+    Scheduled = 1,
+    Cancelled = 2,
+}

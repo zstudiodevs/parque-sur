@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CommitteesService } from '../../services/committees.service';
+import { SportEventsService } from '../../services/sport-events.service';
 import { CommitteeDashboard as CommitteeDashboardData } from '../../types/committee.type';
 import { CommitteeDashboard } from './committee-dashboard';
 
@@ -48,7 +49,11 @@ const dashboard: CommitteeDashboardData = {
 async function render(getMine: ReturnType<typeof vi.fn>) {
   await TestBed.configureTestingModule({
     imports: [CommitteeDashboard],
-    providers: [provideRouter([]), { provide: CommitteesService, useValue: { getMine } }],
+    providers: [
+      provideRouter([]),
+      { provide: CommitteesService, useValue: { getMine } },
+      { provide: SportEventsService, useValue: { getBySport: vi.fn(() => of([])) } },
+    ],
   }).compileComponents();
   const fixture = TestBed.createComponent(CommitteeDashboard);
   await fixture.whenStable();
