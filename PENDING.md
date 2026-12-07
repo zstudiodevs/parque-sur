@@ -160,7 +160,7 @@ En el orden sugerido (lo que reutiliza más de lo hecho va primero):
 - [ ] **Eventos del club**, **turnos de voluntariado**, **registro de ventas** (qué se vende, fecha límite de rendición, cantidad o monto mínimo a rendir) y **caja de eventos**.
 - [x] **Rol Secretaría** (04/12/2026): rol de Identity `Secretary` con la política `Staff` (toda la administración salvo "Personal" y la gestión de partidos y entrenamientos).
 - [x] **Subcomisión por deporte** (04/12/2026): asignación `SportCommitteeAssignment` (socio activo, deporte, desde/hasta) que asignan Admin y Secretaría desde el detalle del deporte; gestiona partidos, entrenamientos y ve el plantel de todas las categorías del deporte (pantalla "Subcomisión", `/committee`).
-- [ ] **Eventos del deporte** (etapa 3): torneos, encuentros, eventos sociales, viajes… de la subcomisión, para todo el deporte o algunas categorías, con "Voy / No voy" opcional (sin respuesta cuenta como que no va).
+- [x] **Eventos del deporte** (04/12/2026): `SportEvent` (Schedule) de la subcomisión o un Admin, para todo el deporte o algunas categorías, con "Va / No va" opcional (sin respuesta cuenta como que no va); avisos al crear, cambiar y suspender; en el inicio, en el panel de la subcomisión, en el detalle del deporte (Admin) y en `/events/:id`. Pendiente: recordatorio del día anterior.
 - [ ] **Roles del club**: `ClubPosition` (Presidente, Tesorero…, con historial `From`/`To`); útil también para permisos de tesorería en Billing.
 - [ ] Mejoras de entrenadores: historial de asignaciones en la UI (`includeEnded`) y terminar las asignaciones automáticamente cuando el entrenador deja de ser socio.
 - [ ] Avisos al celular (push) si siguen siendo necesarios después de WhatsApp.

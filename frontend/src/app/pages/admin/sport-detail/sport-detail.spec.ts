@@ -1,3 +1,6 @@
+import { signal } from '@angular/core';
+import { SportEventsService } from '../../../services/sport-events.service';
+import { AuthStore } from '../../../stores/auth.store';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -63,6 +66,7 @@ describe('SportDetail', () => {
   let committeesService: Record<'search' | 'assign' | 'end', ReturnType<typeof vi.fn>>;
   let dialog: { open: ReturnType<typeof vi.fn> };
   let snackBar: { open: ReturnType<typeof vi.fn> };
+  const isAdmin = signal(false);
 
   const dialogsReturn = (...results: unknown[]) => {
     for (const result of results) {
@@ -116,6 +120,7 @@ describe('SportDetail', () => {
     };
     dialog = { open: vi.fn() };
     snackBar = { open: vi.fn() };
+    isAdmin.set(false);
     await TestBed.configureTestingModule({
       imports: [SportDetail],
       providers: [
@@ -129,6 +134,8 @@ describe('SportDetail', () => {
         },
         { provide: CoachesService, useValue: coachesService },
         { provide: CommitteesService, useValue: committeesService },
+        { provide: SportEventsService, useValue: { getBySport: vi.fn(() => of([])) } },
+        { provide: AuthStore, useValue: { isAdmin } },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackBar },
       ],
@@ -326,5 +333,15 @@ describe('SportDetail', () => {
     await render(sport({ categories: [] }));
 
     expect(el.textContent).toContain('Todavía no hay categorías.');
+  });
+
+  it('shows the events of the sport only to the Admin', async () => {
+    await render();
+    expect(el.querySelector('app-sport-events')).toBeNull();
+
+    isAdmin.set(true);
+    await fixture.whenStable();
+
+    expect(el.querySelector('app-sport-events')?.textContent).toContain('Nuevo evento');
   });
 });

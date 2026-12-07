@@ -26,13 +26,19 @@ import { CommitteeDialog, CommitteeDialogData } from '../dialogs/committee-dialo
 import { FeeDialog, FeeDialogData } from '../dialogs/fee-dialog';
 import { SportDialog, SportDialogData } from '../dialogs/sport-dialog';
 import { FeeSection } from '../fee-section/fee-section';
+import { SportEventsSection } from '../../../components/sport-event/sport-events-section';
+import { AuthStore } from '../../../stores/auth.store';
 
-/** Administración de un deporte: nombre, estado, categorías (con sus entrenadores), subcomisión y aranceles. */
+/**
+ * Administración de un deporte: nombre, estado, categorías (con sus entrenadores), subcomisión, aranceles y, para el
+ * Admin, sus eventos.
+ */
 @Component({
   selector: 'app-sport-detail',
   imports: [
     RouterLink,
     FeeSection,
+    SportEventsSection,
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
@@ -48,6 +54,10 @@ export class SportDetail {
   private readonly committeesService = inject(CommitteesService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  /** Los eventos los gestiona el Admin (no la Secretaría) y la subcomisión. */
+  protected readonly isAdmin = inject(AuthStore).isAdmin;
+  protected readonly activeCategories = (sport: Sport) =>
+    sport.categories.filter((c) => c.isActive).map((c) => ({ id: c.id, name: c.name }));
 
   /** Parámetro de ruta `:id` (withComponentInputBinding). */
   readonly id = input.required<string>();

@@ -68,3 +68,11 @@ export const BILLING_LIMITS = {
   noteMax: 200,
   voidReasonMax: 200,
 } as const;
+
+/** Espejo de `SportEventConstants` (Schedule.Domain). */
+export const SPORT_EVENT_LIMITS = {
+  titleMin: 2,
+  titleMax: 100,
+  descriptionMax: 1000,
+  locationMax: 200,
+} as const;

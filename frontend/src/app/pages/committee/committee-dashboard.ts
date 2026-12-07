@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { BarItem, BarList } from '../../components/bar-list/bar-list';
+import { SportEventsSection } from '../../components/sport-event/sport-events-section';
 import { StatCard } from '../../components/stat-card/stat-card';
 import { CommitteesService } from '../../services/committees.service';
 import { CommitteeSport } from '../../types/committee.type';
@@ -12,13 +13,14 @@ import { describeAgeRange } from '../../utils/sports';
 
 /**
  * Panel de la subcomisión: los deportes cuya subcomisión integra el usuario, con los inscriptos de cada categoría.
- * Cada categoría lleva a su plantel, donde se gestionan partidos y entrenamientos (el mismo del entrenador).
+ * Cada categoría lleva a su plantel, donde se gestionan partidos y entrenamientos (el mismo del entrenador); debajo,
+ * los eventos de cada deporte, con "Nuevo evento".
  */
 @Component({
   selector: 'app-committee-dashboard',
-  imports: [BarList, MatIconModule, MatProgressSpinnerModule, StatCard],
+  imports: [BarList, MatIconModule, MatProgressSpinnerModule, SportEventsSection, StatCard],
   templateUrl: './committee-dashboard.html',
-  styleUrls: ['../page.scss', '../coach/coach-dashboard.scss'],
+  styleUrls: ['../page.scss', '../coach/coach-dashboard.scss', './committee-dashboard.scss'],
 })
 export class CommitteeDashboard {
   private readonly committeesService = inject(CommitteesService);
@@ -43,7 +45,11 @@ export class CommitteeDashboard {
 
   /** Cada deporte con una barra por categoría. */
   protected readonly sections = computed(() =>
-    (this.sports() ?? []).map((sport) => ({ sport, bars: toBars(sport) })),
+    (this.sports() ?? []).map((sport) => ({
+      sport,
+      bars: toBars(sport),
+      categories: sport.categories.map((c) => ({ id: c.categoryId, name: c.name })),
+    })),
   );
 }
 

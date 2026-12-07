@@ -205,8 +205,8 @@
       <div class="state surface">
         <mat-icon>groups</mat-icon>
         <p>
-          Nadie integra la subcomisión. Sus integrantes gestionan los partidos y entrenamientos de
-          todas las categorías; tienen que ser socios activos.
+          Nadie integra la subcomisión. Sus integrantes gestionan los partidos, entrenamientos y
+          eventos de todas las categorías; tienen que ser socios activos.
         </p>
       </div>
     } @else {
@@ -238,4 +238,11 @@
       </div>
     }
   </section>
+
+  <!-- Eventos: solo el Admin (y la subcomisión, desde su panel) -->
+  @if (isAdmin() && s.isActive) {
+    <section class="section reveal" style="--i: 7">
+      <app-sport-events [sportId]="s.id" [categories]="activeCategories(s)" />
+    </section>
+  }
 }

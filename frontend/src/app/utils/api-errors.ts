@@ -106,6 +106,27 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CallupResponseInvalid: 'Elige si va o no va.',
   CallupNoteMaxLength: 'La aclaración es demasiado larga.',
 
+  // Schedule: eventos del deporte
+  SportEventNotFound: 'El evento no existe.',
+  NotEventManager: 'Solo la subcomisión del deporte y la administración gestionan sus eventos.',
+  SportEventAccessDenied:
+    'Este evento no es de tu subcomisión ni está dirigido a nadie de tu grupo.',
+  CannotRespondSportEvent: 'Solo el socio o el titular de su grupo pueden contestar.',
+  SportEventSportNotFound: 'El deporte no existe.',
+  SportEventSportNotAvailable: 'Ese deporte no está activo.',
+  SportEventCategoryNotAvailable: 'Elige categorías activas del deporte.',
+  SportEventMemberNotInvited: 'El evento no está dirigido a ese socio.',
+  SportEventStartsInPast: 'El evento tiene que ser en el futuro.',
+  SportEventEndsBeforeStart: 'El fin tiene que ser después del inicio.',
+  SportEventCancelled: 'El evento está suspendido.',
+  SportEventAlreadyStarted: 'El evento ya empezó: no se puede cambiar.',
+  SportEventTitleNullOrEmpty: 'Escribe el nombre del evento.',
+  SportEventTitleMinLength: 'El nombre del evento es demasiado corto.',
+  SportEventTitleMaxLength: 'El nombre del evento es demasiado largo.',
+  SportEventDescriptionMaxLength: 'La descripción es demasiado larga.',
+  SportEventLocationMaxLength: 'El lugar es demasiado largo.',
+  SportEventResponseInvalid: 'Elige si vas o no vas.',
+
   // Schedule: entrenamientos
   TrainingSlotNotFound: 'El horario de entrenamiento no existe.',
   TrainingDayInvalid: 'Elige el día.',
