@@ -36,6 +36,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUsersRepository, UsersRepository>();
         services.AddScoped<IAuthRepository, AuthRepository>();
+        services.AddScoped<IStaffRepository, StaffRepository>();
         services.AddScoped<IUserDirectory, UserDirectory>();
 
         services.AddHostedService<IdentitySeeder>();

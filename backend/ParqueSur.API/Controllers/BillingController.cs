@@ -31,7 +31,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Resumen del mes en curso: facturado, cobrado, pendiente y deuda.</summary>
     [HttpGet("stats")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<BillingStatsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetStats(CancellationToken cancellationToken)
     {
@@ -41,7 +41,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Afiliaciones con cuotas vencidas sin pagar (las más atrasadas primero).</summary>
     [HttpGet("debtors")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<PagedResult<DebtorDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> SearchDebtors(
         [FromQuery] string? search,
@@ -55,7 +55,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
     }
 
     [HttpGet("memberships/{membershipId:guid}")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAccount(Guid membershipId, CancellationToken cancellationToken)
@@ -66,7 +66,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Genera a mano la cuota de un mes (p. ej. de una afiliación que se activó a mitad de mes).</summary>
     [HttpPost("memberships/{membershipId:guid}/charges")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -80,7 +80,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Registra un pago: se aplica a las cuotas más viejas primero y avisa al titular.</summary>
     [HttpPost("memberships/{membershipId:guid}/payments")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -93,7 +93,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Anula una cuota sin pagos aplicados (queda con el motivo).</summary>
     [HttpPost("charges/{chargeId:guid}/void")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -106,7 +106,7 @@ public class BillingController(IBillingService billingService) : ControllerBase
 
     /// <summary>Anula un pago: lo aplicado vuelve a deberse.</summary>
     [HttpPost("payments/{paymentId:guid}/void")]
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [ProducesResponseType<AccountDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

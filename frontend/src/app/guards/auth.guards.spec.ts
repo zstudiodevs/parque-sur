@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { AuthStore } from '../stores/auth.store';
-import { adminGuard, authGuard, guestGuard } from './auth.guards';
+import { adminGuard, authGuard, guestGuard, staffGuard } from './auth.guards';
 
 const fakeJwt = (payload: object) => `h.${btoa(JSON.stringify(payload)).replace(/=+$/, '')}.s`;
 
@@ -47,5 +47,22 @@ describe('auth guards', () => {
   it('adminGuard redirects other users home', () => {
     store.setTokens({ accessToken: fakeJwt({ sub: '1' }), refreshToken: 'r' });
     expect(router.serializeUrl(run(adminGuard) as UrlTree)).toBe('/');
+  });
+
+  it('adminGuard redirects the secretary home', () => {
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Secretary' }), refreshToken: 'r' });
+    expect(router.serializeUrl(run(adminGuard) as UrlTree)).toBe('/');
+  });
+
+  it('staffGuard allows the Admin and the Secretary', () => {
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Secretary' }), refreshToken: 'r' });
+    expect(run(staffGuard)).toBe(true);
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Admin' }), refreshToken: 'r' });
+    expect(run(staffGuard)).toBe(true);
+  });
+
+  it('staffGuard redirects other users home', () => {
+    store.setTokens({ accessToken: fakeJwt({ sub: '1' }), refreshToken: 'r' });
+    expect(router.serializeUrl(run(staffGuard) as UrlTree)).toBe('/');
   });
 });

@@ -20,7 +20,10 @@ export class AuthStore {
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => !!this._accessToken());
   readonly roles = computed(() => readRoles(this._accessToken()));
+  /** Todo lo de la oficina más el personal (dar y quitar roles). */
   readonly isAdmin = computed(() => this.roles().includes(ROLES.admin));
+  /** Personal de administración (Admin o Secretaría): la sección "Administración". */
+  readonly isStaff = computed(() => this.isAdmin() || this.roles().includes(ROLES.secretary));
 
   setTokens(tokens: Pick<AuthTokens, 'accessToken' | 'refreshToken'>): void {
     this._accessToken.set(tokens.accessToken);

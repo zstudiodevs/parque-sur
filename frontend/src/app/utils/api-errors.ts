@@ -131,6 +131,12 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   PaymentAlreadyVoided: 'El pago ya está anulado.',
   VoidReasonNullOrEmpty: 'Indica el motivo.',
   VoidReasonMaxLength: 'El motivo es demasiado largo.',
+  // Personal (Users)
+  StaffUserNotFound: 'No hay ninguna cuenta con ese email.',
+  StaffRoleUnknown: 'Elige un rol.',
+  StaffRoleAlreadyAssigned: 'Esa persona ya tiene ese rol.',
+  StaffRoleNotAssigned: 'Esa persona ya no tiene ese rol.',
+  CannotRemoveOwnAdmin: 'No puedes quitarte tu propio rol de administrador.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

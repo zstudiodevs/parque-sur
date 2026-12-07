@@ -73,7 +73,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     /// Listado paginado (más recientes primero). <c>search</c> busca en nombre/email de los socios;
     /// <c>pendingMembers</c> deja solo las que tienen miembros pendientes de aprobación.
     /// </summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet]
     [ProducesResponseType<PagedResult<MembershipSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Search(
@@ -89,7 +89,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Cifras del club para el panel de administración (socios y afiliaciones activas).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("stats")]
     [ProducesResponseType<MembershipStatsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Stats(CancellationToken cancellationToken)
@@ -99,7 +99,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Ingreso mensual estimado con las cuotas vigentes (cuota social + aranceles). No refleja pagos.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("stats/revenue")]
     [ProducesResponseType<RevenueStatsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Revenue(CancellationToken cancellationToken)
@@ -109,7 +109,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Socios activos por plan, género y franja de edad, y menores sin cuenta.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("stats/composition")]
     [ProducesResponseType<CompositionStatsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Composition(CancellationToken cancellationToken)
@@ -119,7 +119,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Avisos: menores sin cuenta que cumplen 15 e inscripciones cuya categoría no corresponde el año que viene.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("stats/alerts")]
     [ProducesResponseType<AlertsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Alerts(CancellationToken cancellationToken)
@@ -129,7 +129,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Altas, bajas y aprobaciones por mes (el actual incluido, hasta 24) y tiempo medio de aprobación.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("stats/trends")]
     [ProducesResponseType<TrendsDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Trends([FromQuery] int months = 6, CancellationToken cancellationToken = default)
@@ -138,7 +138,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("{membershipId:guid}")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -146,7 +146,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
         Respond(membershipsService.GetAsync(membershipId, cancellationToken));
 
     /// <summary>Alta en ventanilla para el usuario con ese email: nace aprobada.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -164,7 +164,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     }
 
     /// <summary>Aprueba la solicitud (y sus miembros pendientes), opcionalmente con otro plan.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/approve")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -172,7 +172,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Approve(Guid membershipId, [FromBody] ApproveMembershipRequest request, CancellationToken cancellationToken) =>
         ForCurrentUser(adminUserId => membershipsService.ApproveAsync(membershipId, adminUserId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/reject")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -180,7 +180,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Reject(Guid membershipId, [FromBody] RejectMembershipRequest request, CancellationToken cancellationToken) =>
         ForCurrentUser(adminUserId => membershipsService.RejectAsync(membershipId, adminUserId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/suspend")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -188,7 +188,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Suspend(Guid membershipId, CancellationToken cancellationToken) =>
         Respond(membershipsService.SuspendAsync(membershipId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/reactivate")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -196,7 +196,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Reactivate(Guid membershipId, CancellationToken cancellationToken) =>
         Respond(membershipsService.ReactivateAsync(membershipId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/cancel")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -204,7 +204,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Cancel(Guid membershipId, CancellationToken cancellationToken) =>
         Respond(membershipsService.CancelAsync(membershipId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/members/account")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -213,7 +213,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> AddMemberWithAccount(Guid membershipId, [FromBody] AddMemberWithAccountRequest request, CancellationToken cancellationToken) =>
         Respond(membershipsService.AddMemberWithAccountAsync(membershipId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/members/minor")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -221,7 +221,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> AddMinor(Guid membershipId, [FromBody] AddMinorRequest request, CancellationToken cancellationToken) =>
         Respond(membershipsService.AddMinorAsync(membershipId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/members/{memberId:guid}/approve")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -229,7 +229,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> ApproveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
         Respond(membershipsService.ApproveMemberAsync(membershipId, memberId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/members/{memberId:guid}/reject")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -237,7 +237,7 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> RejectMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken) =>
         Respond(membershipsService.RejectMemberAsync(membershipId, memberId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpDelete("{membershipId:guid}/members/{memberId:guid}")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

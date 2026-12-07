@@ -76,7 +76,8 @@ namespace ParqueSur.API
                             && (expires is null || expires.Value >= now.Subtract(parameters.ClockSkew));
                     };
                 });
-            builder.Services.AddAuthorization();
+            builder.Services.AddAuthorization(options =>
+                options.AddPolicy(Policies.Staff, policy => policy.RequireRole(Policies.StaffRoles)));
 
             // Notificaciones en tiempo real: el usuario de cada conexión es el claim "sub"
             builder.Services.AddSignalR()

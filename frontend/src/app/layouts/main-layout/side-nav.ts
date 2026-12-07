@@ -12,7 +12,7 @@ import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
 import {
   ACCOUNT_NAV,
-  ADMIN_NAV,
+  officeNav,
   attentionLabel,
   COACH_NAV,
   initialsOf,
@@ -35,10 +35,10 @@ import {
       </a>
 
       <div class="groups">
-        @if (store.isAdmin()) {
+        @if (adminNav().length) {
           <div class="group" role="group" aria-labelledby="nav-admin">
             <span class="section" id="nav-admin">Administración</span>
-            @for (item of adminNav; track item.link) {
+            @for (item of adminNav(); track item.link) {
               <ng-container
                 [ngTemplateOutlet]="link"
                 [ngTemplateOutletContext]="{ $implicit: item }"
@@ -145,7 +145,9 @@ export class SideNav {
   protected readonly store = inject(AuthStore);
   private readonly notifications = inject(NotificationsStore);
   protected readonly accountNav = ACCOUNT_NAV;
-  protected readonly adminNav = ADMIN_NAV;
+  protected readonly adminNav = computed(() =>
+    officeNav(this.store.isStaff(), this.store.isAdmin()),
+  );
   protected readonly coachNav = COACH_NAV;
   protected readonly initials = computed(() => initialsOf(this.store.user()));
   protected readonly badge = computed(() => formatBadge(this.notifications.unreadCount()));

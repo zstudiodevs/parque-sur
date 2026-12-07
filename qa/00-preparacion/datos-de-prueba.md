@@ -13,7 +13,9 @@ caracteres, mayúscula, minúscula, número y símbolo. Es solo para este entorn
 
 **Cuentas de Claude** (creadas el 30/10/2026 para las pruebas en el navegador): `claude-admin@parquesur.test` (rol
 Admin, asignado por SQL), `claude-titular@parquesur.test` (titular de un Grupo familiar con cuotas y pagos de prueba)
-y `claude-socio@parquesur.test` (miembro de ese grupo), las tres con la contraseña `ClaudeQa.2026`.
+y `claude-socio@parquesur.test` (miembro de ese grupo), las tres con la contraseña `ClaudeQa.2026`. En la base de
+PostgreSQL (04/12/2026) solo existen `claude-admin@parquesur.test` (Admin, asignado por SQL) y
+`claude-secretaria@parquesur.test` (Secretaría, asignada desde Administración > Personal), con la misma contraseña.
 
 ## Personas
 

@@ -42,7 +42,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
 
     // --- Administración ----------------------------------------------------------------------------
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("Memberships/{membershipId:guid}/members/{memberId:guid}/enrollments")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -50,7 +50,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
     public Task<IActionResult> Enroll(Guid membershipId, Guid memberId, [FromBody] EnrollRequest request, CancellationToken cancellationToken) =>
         ForCurrentUser(adminUserId => enrollmentsService.EnrollAsync(membershipId, memberId, adminUserId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}/approve")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -58,7 +58,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
     public Task<IActionResult> Approve(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
         ForCurrentUser(adminUserId => enrollmentsService.ApproveAsync(membershipId, enrollmentId, adminUserId, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}/reject")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -67,7 +67,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
         ForCurrentUser(adminUserId => enrollmentsService.RejectAsync(membershipId, enrollmentId, adminUserId, request, cancellationToken));
 
     /// <summary>Pasa la inscripción a otra categoría del mismo deporte (valida género y edad).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPut("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}/category")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -76,7 +76,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
         Guid membershipId, Guid enrollmentId, [FromBody] ChangeEnrollmentCategoryRequest request, CancellationToken cancellationToken) =>
         Respond(await enrollmentsService.ChangeCategoryAsync(membershipId, enrollmentId, request, cancellationToken));
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpDelete("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -85,7 +85,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
         Respond(await enrollmentsService.EndAsync(membershipId, enrollmentId, cancellationToken));
 
     /// <summary>Listado paginado de inscripciones (más recientes primero), por estado y deporte.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("Enrollments")]
     [ProducesResponseType<PagedResult<EnrollmentSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Search(
@@ -100,7 +100,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
     }
 
     /// <summary>Inscriptos vivos (activos y pendientes) por categoría de un deporte.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("Enrollments/counts")]
     [ProducesResponseType<IReadOnlyList<CategoryEnrollmentCountDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Counts([FromQuery] Guid sportId, CancellationToken cancellationToken)
@@ -110,7 +110,7 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
     }
 
     /// <summary>Inscriptos (activos y pendientes) por deporte y categoría, para el panel de administración.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("Enrollments/stats")]
     [ProducesResponseType<IReadOnlyList<SportEnrollmentStatsDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Stats(CancellationToken cancellationToken)

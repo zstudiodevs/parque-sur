@@ -5,7 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../stores/auth.store';
-import { attentionLabel, bottomBarItems, NavItem } from './nav-items';
+import { attentionLabel, bottomBarItems, NavItem, officeNav } from './nav-items';
 
 /**
  * Barra de navegación inferior (solo móvil). Con más destinos de los que caben (Admin), los que sobran van al
@@ -85,7 +85,9 @@ export class BottomBar {
   /** Destino con un paso pendiente (p. ej. "Mi afiliación" sin afiliarse): lleva un punto. */
   readonly attentionLink = input<string | null>(null);
 
-  protected readonly items = computed(() => bottomBarItems(this.store.isAdmin(), this.isCoach()));
+  protected readonly items = computed(() =>
+    bottomBarItems(officeNav(this.store.isStaff(), this.store.isAdmin()), this.isCoach()),
+  );
 
   private readonly url = toSignal(
     this.router.events.pipe(
