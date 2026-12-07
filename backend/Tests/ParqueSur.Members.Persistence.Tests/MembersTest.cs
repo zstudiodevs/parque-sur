@@ -33,6 +33,8 @@ public abstract class MembersTest(MembersDatabaseFixture fixture) : IAsyncLifeti
 
     protected Task Coaches(Func<ICoachesRepository, Task> action) => Fixture.Run(action);
 
+    protected Task<T> Committees<T>(Func<ICommitteesRepository, Task<T>> action) => Fixture.Run(action);
+
     private protected async Task<T> Db<T>(Func<MembersDbContext, Task<T>> action)
     {
         await using var scope = Fixture.CreateScope();

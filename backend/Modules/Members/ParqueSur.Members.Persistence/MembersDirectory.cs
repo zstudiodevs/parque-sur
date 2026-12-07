@@ -86,17 +86,39 @@ internal class MembersDirectory(MembersDbContext dbContext, ClubClock clock) : I
 			.ToListAsync(cancellationToken);
 	}
 
+	public async Task<IReadOnlyList<Guid>> GetCurrentCommitteeSportIds(Guid userId, CancellationToken cancellationToken) =>
+		await CurrentCommitteeAssignments(dbContext, userId, clock.Today)
+			.Select(c => c.SportId)
+			.Distinct()
+			.ToListAsync(cancellationToken);
+
 	/// <summary>Asignaciones vigentes hoy del usuario, siempre que siga siendo miembro activo de una afiliación activa.</summary>
 	private IQueryable<Domain.Entities.CoachAssignment> CurrentAssignments(Guid userId)
 	{
 		var today = clock.Today;
-		var memberIds = dbContext.Memberships
-			.Where(ms => ms.Status == MembershipStatus.Active)
-			.SelectMany(ms => ms.Members)
-			.Where(m => m.UserId == userId && m.Status == MemberStatus.Active)
-			.Select(m => m.Id);
+		var memberIds = ActiveMemberIds(dbContext, userId);
 		return dbContext.CoachAssignments
 			.AsNoTracking()
 			.Where(c => memberIds.Contains(c.MemberId) && c.From <= today && (c.To == null || c.To >= today));
 	}
+
+	/// <summary>
+	/// Subcomisiones que el usuario integra <paramref name="today"/>, siempre que siga siendo miembro activo de una
+	/// afiliación activa (todo el personal debe ser socio). Lo usa también <see cref="CommitteesRepository"/>.
+	/// </summary>
+	internal static IQueryable<Domain.Entities.SportCommitteeAssignment> CurrentCommitteeAssignments(
+		MembersDbContext dbContext, Guid userId, DateOnly today)
+	{
+		var memberIds = ActiveMemberIds(dbContext, userId);
+		return dbContext.SportCommitteeAssignments
+			.AsNoTracking()
+			.Where(c => memberIds.Contains(c.MemberId) && c.From <= today && (c.To == null || c.To >= today));
+	}
+
+	private static IQueryable<Guid> ActiveMemberIds(MembersDbContext dbContext, Guid userId) =>
+		dbContext.Memberships
+			.Where(ms => ms.Status == MembershipStatus.Active)
+			.SelectMany(ms => ms.Members)
+			.Where(m => m.UserId == userId && m.Status == MemberStatus.Active)
+			.Select(m => m.Id);
 }

@@ -19,6 +19,7 @@ namespace ParqueSur.Members.Application.Services;
 internal class CoachesService(
     ILogger<CoachesService> logger,
     ICoachesRepository coachesRepository,
+    ICommitteesRepository committeesRepository,
     IMembershipsRepository membershipsRepository,
     IUserDirectory userDirectory,
     ISportsCatalog sportsCatalog,
@@ -97,14 +98,23 @@ internal class CoachesService(
     {
         try
         {
-            // Solo quien entrena hoy la categoría (y sigue siendo socio activo) ve su plantel
+            // Solo quien entrena hoy la categoría o integra la subcomisión de su deporte (y sigue siendo socio activo)
+            // ve su plantel
             var assignment = (await coachesRepository.GetCurrentAssignmentsOfUser(userId, cancellationToken))
                 .Where(a => a.CategoryId == categoryId)
                 .OrderBy(a => a.Role)
-                .FirstOrDefault()
-                ?? throw new NotCoachOfCategoryException(categoryId);
+                .FirstOrDefault();
+            // Sin asignación a la categoría, la subcomisión: sin ninguna, 403 sin revelar si la categoría existe
+            IReadOnlyList<Guid> committeeSportIds = assignment is null
+                ? [.. (await committeesRepository.GetCurrentAssignmentsOfUser(userId, cancellationToken)).Select(a => a.SportId)]
+                : [];
+            if (assignment is null && committeeSportIds.Count == 0)
+                throw new NotCoachOfCategoryException(categoryId);
+
             var category = (await sportsCatalog.GetCategories([categoryId], cancellationToken)).SingleOrDefault()
                 ?? throw new EnrollmentCategoryNotFoundException(categoryId);
+            if (assignment is null && !committeeSportIds.Contains(category.SportId))
+                throw new NotCoachOfCategoryException(categoryId);
 
             var entries = await membershipsRepository.GetCategoryRoster(categoryId, cancellationToken);
             var users = await enricher.UsersById(
@@ -150,7 +160,7 @@ internal class CoachesService(
                 category.Gender,
                 category.MinAge,
                 category.MaxAge,
-                assignment.Role,
+                assignment?.Role,
                 today.Year,
                 players.Count(p => p.Status == EnrollmentStatus.Active),
                 players.Count(p => p.Status == EnrollmentStatus.Pending),

@@ -26,6 +26,7 @@ export function notificationIcon(type: NotificationType): string {
   if (type.startsWith('Membership')) return 'badge';
   if (type.startsWith('Member')) return 'group';
   if (type.startsWith('Enrollment')) return 'sports';
+  if (type.startsWith('Committee')) return 'groups';
   return 'sports_score';
 }
 

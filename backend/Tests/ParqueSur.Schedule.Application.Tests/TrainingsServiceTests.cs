@@ -45,7 +45,7 @@ public class TrainingsServiceTests
         juana = new MemberInfoDto(Guid.NewGuid(), juanaUser.Id, juanaUser.Id, null, null, null, null);
         lucia = new MemberInfoDto(Guid.NewGuid(), null, martaUser.Id, "Lucía", "Gómez", new DateOnly(2017, 4, 10), Gender.Female);
         service = new TrainingsService(
-            NullLogger<TrainingsService>.Instance, trainings, members, users, catalog,
+            NullLogger<TrainingsService>.Instance, trainings, members, users, catalog, new ScheduleAccess(members, catalog),
             new ScheduleNotifier(NullLogger<ScheduleNotifier>.Instance, notifications, clock.Club), clock.Club);
 
         catalog.GetCategories(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
@@ -57,6 +57,7 @@ public class TrainingsServiceTests
         members.GetCurrentCoachRole(coachId, sub14.Id, Arg.Any<CancellationToken>()).Returns(CoachRole.HeadCoach);
         members.GetCurrentCoachCategoryIds(coachId, Arg.Any<CancellationToken>()).Returns([sub14.Id]);
         members.GetManagedMemberIds(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
+        members.GetCurrentCommitteeSportIds(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         members.GetActiveCategories(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
         members.GetActivePlayerMemberIds(sub14.Id, Arg.Any<CancellationToken>()).Returns([juana.MemberId, lucia.MemberId]);
     }
@@ -192,5 +193,33 @@ public class TrainingsServiceTests
         trainings.GetByCategories(default!, Ct).ReturnsForAnyArgs([Slot(sub14)]);
 
         Assert.Single(Success(await service.GetByCategoryAsync(Guid.NewGuid(), true, sub14.Id, Ct)));
+    }
+
+    [Fact]
+    public async Task Committee_ManagesEveryCategoryOfItsSport_NotOthers()
+    {
+        var committeeId = Guid.NewGuid();
+        members.GetCurrentCommitteeSportIds(committeeId, Arg.Any<CancellationToken>()).Returns([sub14.SportId]);
+        trainings.GetByCategories(default!, Ct).ReturnsForAnyArgs([Slot(sub14)]);
+
+        Assert.Single(Success(await service.GetByCategoryAsync(committeeId, false, sub14.Id, Ct)));
+        var other = await service.GetByCategoryAsync(committeeId, false, sub10.Id, Ct);
+        Assert.Equal((OperationErrorType.Forbidden, "NotMatchManager"), (other.ErrorType, other.ErrorCode));
+    }
+
+    [Fact]
+    public async Task GetMyUpcoming_ByCommittee_CanManageTheSportsCategories()
+    {
+        var committeeId = Guid.NewGuid();
+        members.GetCurrentCommitteeSportIds(committeeId, Arg.Any<CancellationToken>()).Returns([sub14.SportId]);
+        catalog.GetAllSports(Arg.Any<CancellationToken>()).Returns([
+            new SportCatalogDto(sub14.SportId, "Hockey", true, [new CategoryCatalogDto(sub14.Id, "Sub 14", CategoryGender.Female, 13, 14, true)])]);
+        trainings.GetByCategories(default!, Ct).ReturnsForAnyArgs([Slot(sub14)]);
+
+        var week = Success(await service.GetMyUpcomingAsync(committeeId, false, 7, Ct));
+
+        Assert.True(Assert.Single(week).CanManage);
+        await trainings.Received(1).GetByCategories(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sub14.Id), Arg.Any<CancellationToken>());
     }
 }

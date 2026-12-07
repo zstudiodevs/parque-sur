@@ -10,6 +10,7 @@ import { ClubLogo } from '../../components/club-logo/club-logo';
 import { NotificationsButton } from '../../components/notifications-button/notifications-button';
 import { AuthService } from '../../services/auth.service';
 import { CoachesService } from '../../services/coaches.service';
+import { CommitteesService } from '../../services/committees.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
 import { OnboardingStore } from '../../stores/onboarding.store';
@@ -59,6 +60,19 @@ export class MainLayout {
       ),
   });
   protected readonly isCoach = computed(() => this.coach.hasValue() && this.coach.value());
+
+  private readonly committeesService = inject(CommitteesService);
+  /** Integra la subcomisión de algún deporte: muestra "Subcomisión". Si la consulta falla, no se muestra. */
+  private readonly committee = rxResource({
+    stream: () =>
+      this.committeesService.getMine().pipe(
+        map((dashboard) => dashboard.sports.length > 0),
+        catchError(() => of(false)),
+      ),
+  });
+  protected readonly isCommittee = computed(
+    () => this.committee.hasValue() && this.committee.value(),
+  );
 
   private readonly onboarding = inject(OnboardingStore);
   /** "Mi afiliación" lleva un punto mientras falte afiliarse o elegir un deporte. */

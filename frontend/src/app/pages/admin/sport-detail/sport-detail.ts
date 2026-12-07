@@ -10,8 +10,10 @@ import { RouterLink } from '@angular/router';
 import { filter, Observable, switchMap } from 'rxjs';
 import { confirm } from '../../../components/confirm-dialog/confirm-dialog';
 import { CoachesService } from '../../../services/coaches.service';
+import { CommitteesService } from '../../../services/committees.service';
 import { EnrollmentsService } from '../../../services/enrollments.service';
 import { COACH_ROLE_LABELS, CoachAssignment } from '../../../types/coach.type';
+import { CommitteeAssignment } from '../../../types/committee.type';
 import { SportsService } from '../../../services/sports.service';
 import { Category, CATEGORY_GENDER_OPTIONS, Sport, SportFee } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
@@ -20,11 +22,12 @@ import { formatMoney } from '../../../utils/money';
 import { describeAgeRange } from '../../../utils/sports';
 import { CategoryDialog, CategoryDialogData } from '../dialogs/category-dialog';
 import { CoachDialog, CoachDialogData } from '../dialogs/coach-dialog';
+import { CommitteeDialog, CommitteeDialogData } from '../dialogs/committee-dialog';
 import { FeeDialog, FeeDialogData } from '../dialogs/fee-dialog';
 import { SportDialog, SportDialogData } from '../dialogs/sport-dialog';
 import { FeeSection } from '../fee-section/fee-section';
 
-/** Administración de un deporte: nombre, estado, categorías (con sus entrenadores) y aranceles. */
+/** Administración de un deporte: nombre, estado, categorías (con sus entrenadores), subcomisión y aranceles. */
 @Component({
   selector: 'app-sport-detail',
   imports: [
@@ -42,6 +45,7 @@ export class SportDetail {
   private readonly sportsService = inject(SportsService);
   private readonly enrollmentsService = inject(EnrollmentsService);
   private readonly coachesService = inject(CoachesService);
+  private readonly committeesService = inject(CommitteesService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
@@ -79,6 +83,15 @@ export class SportDetail {
   });
   protected readonly coachList = computed(() =>
     this.coaches.hasValue() ? this.coaches.value() : [],
+  );
+
+  /** Integrantes vigentes y programados de la subcomisión del deporte (de Members). */
+  protected readonly committee = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.committeesService.search(params),
+  });
+  protected readonly committeeList = computed(() =>
+    this.committee.hasValue() ? this.committee.value() : [],
   );
   protected readonly coachesByCategory = computed(() => {
     const byCategory = new Map<string, CoachAssignment[]>();
@@ -184,6 +197,38 @@ export class SportDetail {
       switchMap(() => this.coachesService.end(coach.id)),
     );
     this.run(ended$, 'Entrenador quitado', () => this.coaches.reload());
+  }
+
+  protected assignCommittee(sport: Sport): void {
+    this.dialog
+      .open<CommitteeDialog, CommitteeDialogData, CommitteeAssignment>(CommitteeDialog, {
+        data: {
+          sportId: sport.id,
+          sportName: sport.name,
+          save: (request) => this.committeesService.assign(request),
+        },
+      })
+      .afterClosed()
+      .subscribe((assignment) => {
+        if (!assignment) return;
+        this.committee.reload();
+        this.snackBar.open('Integrante agregado a la subcomisión', undefined, { duration: 3000 });
+      });
+  }
+
+  protected endCommittee(member: CommitteeAssignment): void {
+    const ended$ = confirm(this.dialog, {
+      title: `¿Quitar a ${member.firstName} ${member.lastName}?`,
+      message: member.isCurrent
+        ? `Dejará la subcomisión de ${member.sportName} desde hoy. Queda en el historial.`
+        : `Todavía no empezó en la subcomisión de ${member.sportName}: la asignación se borra.`,
+      confirmLabel: 'Quitar',
+      danger: true,
+    }).pipe(
+      filter(Boolean),
+      switchMap(() => this.committeesService.end(member.id)),
+    );
+    this.run(ended$, 'Integrante quitado de la subcomisión', () => this.committee.reload());
   }
 
   protected addFee(sport: Sport): void {

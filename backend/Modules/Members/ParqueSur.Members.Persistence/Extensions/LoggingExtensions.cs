@@ -58,4 +58,16 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Coach assignment {AssignmentId} ended")]
     internal static partial void LogCoachAssignmentEnded(this ILogger logger, Guid assignmentId);
+
+    [LoggerMessage(
+        EventId = 5010,
+        Level = LogLevel.Information,
+        Message = "Committee assignment {AssignmentId} created for member {MemberId} in sport {SportId}")]
+    internal static partial void LogCommitteeAssigned(this ILogger logger, Guid assignmentId, Guid memberId, Guid sportId);
+
+    [LoggerMessage(
+        EventId = 5011,
+        Level = LogLevel.Information,
+        Message = "Committee assignment {AssignmentId} ended")]
+    internal static partial void LogCommitteeAssignmentEnded(this ILogger logger, Guid assignmentId);
 }

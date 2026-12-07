@@ -41,6 +41,23 @@ public class MembersDirectoryTests(MembersDatabaseFixture fixture) : MembersTest
     }
 
     [Fact]
+    public async Task GetCurrentCommitteeSportIds_OnlyCurrentAssignmentsOfActiveMembers()
+    {
+        var plan = await CreatePlan();
+        var userId = Guid.NewGuid();
+        var membership = await CreateApproved(plan.Id, userId);
+        var hockey = Guid.NewGuid();
+        await Committees(r => r.Assign(userId, hockey, Today, CancellationToken.None));
+        await Committees(r => r.Assign(userId, Guid.NewGuid(), Today.AddDays(5), CancellationToken.None));
+
+        Assert.Equal([hockey], await Directory(d => d.GetCurrentCommitteeSportIds(userId, CancellationToken.None)));
+        Assert.Empty(await Directory(d => d.GetCurrentCommitteeSportIds(Guid.NewGuid(), CancellationToken.None)));
+
+        await Memberships(r => r.Suspend(membership.Id, CancellationToken.None));
+        Assert.Empty(await Directory(d => d.GetCurrentCommitteeSportIds(userId, CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task GetActivePlayerMemberIds_OnlyActiveEnrollments()
     {
         var plan = await CreatePlan();

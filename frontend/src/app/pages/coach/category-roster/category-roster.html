@@ -1,6 +1,6 @@
-<a class="back reveal" style="--i: 0" routerLink="/coach">
+<a class="back reveal" style="--i: 0" [routerLink]="back().link">
   <mat-icon>arrow_back</mat-icon>
-  Mis categorías
+  {{ back().label }}
 </a>
 
 @if (errorMessage(); as message) {

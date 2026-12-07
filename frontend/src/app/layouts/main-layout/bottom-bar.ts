@@ -5,7 +5,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../stores/auth.store';
-import { attentionLabel, bottomBarItems, NavItem, officeNav } from './nav-items';
+import { attentionLabel, bottomBarItems, NavItem, officeNav, sportsNav } from './nav-items';
 
 /**
  * Barra de navegación inferior (solo móvil). Con más destinos de los que caben (Admin), los que sobran van al
@@ -82,11 +82,16 @@ export class BottomBar {
 
   /** El usuario entrena alguna categoría (lo resuelve el layout). */
   readonly isCoach = input(false);
+  /** El usuario integra la subcomisión de algún deporte (lo resuelve el layout). */
+  readonly isCommittee = input(false);
   /** Destino con un paso pendiente (p. ej. "Mi afiliación" sin afiliarse): lleva un punto. */
   readonly attentionLink = input<string | null>(null);
 
   protected readonly items = computed(() =>
-    bottomBarItems(officeNav(this.store.isStaff(), this.store.isAdmin()), this.isCoach()),
+    bottomBarItems(
+      officeNav(this.store.isStaff(), this.store.isAdmin()),
+      sportsNav(this.isCoach(), this.isCommittee()),
+    ),
   );
 
   private readonly url = toSignal(

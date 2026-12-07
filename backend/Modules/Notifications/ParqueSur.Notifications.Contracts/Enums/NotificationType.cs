@@ -31,4 +31,6 @@ public enum NotificationType
     PaymentRegistered = 26,
     PaymentVoided = 27,
     DuesReminder = 28,
+    CommitteeAssigned = 29,
+    CommitteeEnded = 30,
 }

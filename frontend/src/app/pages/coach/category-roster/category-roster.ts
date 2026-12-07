@@ -120,8 +120,16 @@ export class CategoryRoster {
   protected readonly subtitle = computed(() => {
     const data = this.data();
     if (!data) return '';
-    return `${describeAgeRange(data.minAge, data.maxAge)} · ${COACH_ROLE_LABELS[data.role]}`;
+    // Sin rol: la ve como integrante de la subcomisión del deporte
+    const role = data.role ? COACH_ROLE_LABELS[data.role] : 'Subcomisión';
+    return `${describeAgeRange(data.minAge, data.maxAge)} · ${role}`;
   });
+  /** Vuelve al panel desde el que se llegó: el del entrenador o el de la subcomisión. */
+  protected readonly back = computed(() =>
+    this.data()?.role === null
+      ? { link: '/committee', label: 'Mis deportes' }
+      : { link: '/coach', label: 'Mis categorías' },
+  );
 
   protected readonly players = computed(() => {
     const query = this.search().trim();

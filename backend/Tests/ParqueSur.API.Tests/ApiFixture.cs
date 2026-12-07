@@ -44,6 +44,7 @@ public class ApiFixture() : DatabaseFixture(
     "\"Schedule\".\"MatchCallups\"",
     "\"Schedule\".\"Matches\"",
     "\"Notifications\".\"Notifications\"",
+    "\"Members\".\"SportCommitteeAssignments\"",
     "\"Members\".\"CoachAssignments\"",
     "\"Members\".\"Enrollments\"",
     "\"Members\".\"Members\"",

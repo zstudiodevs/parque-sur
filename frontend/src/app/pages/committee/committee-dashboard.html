@@ -1,0 +1,67 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Subcomisión</p>
+    <h1 class="reveal" style="--i: 1">Mis deportes</h1>
+  </div>
+</header>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (sports() === null) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (sports()!.length === 0) {
+  <div class="state surface">
+    <mat-icon>groups</mat-icon>
+    <p>
+      No integras la subcomisión de ningún deporte. Las designa la administración desde el detalle
+      de cada deporte.
+    </p>
+  </div>
+} @else {
+  <div class="stats reveal" style="--i: 2">
+    <app-stat-card label="Inscriptos activos" icon="groups" [value]="totals().active" />
+    <app-stat-card
+      label="Pendientes de aprobar"
+      icon="hourglass_top"
+      hint="Solicitudes que todavía revisa la administración"
+      [value]="totals().pending"
+    />
+    <app-stat-card
+      label="Categorías"
+      icon="sports"
+      hint="Gestionas sus partidos y entrenamientos"
+      [value]="totals().categories"
+    />
+  </div>
+
+  @for (section of sections(); track section.sport.sportId; let i = $index) {
+    @let sport = section.sport;
+    <section
+      class="section reveal"
+      [style.--i]="3 + i"
+      [attr.aria-labelledby]="'sport-' + sport.sportId"
+    >
+      <div class="section-header">
+        <h2 [id]="'sport-' + sport.sportId">{{ sport.sportName }}</h2>
+        <span class="muted">
+          {{ sport.activeCount }} {{ sport.activeCount === 1 ? 'inscripto' : 'inscriptos' }}
+        </span>
+      </div>
+      <div class="surface panel">
+        @if (section.bars.length) {
+          <app-bar-list
+            [ariaLabel]="'Inscriptos activos por categoría en ' + sport.sportName"
+            [items]="section.bars"
+          />
+        } @else {
+          <p class="muted">{{ sport.sportName }} no tiene categorías activas.</p>
+        }
+      </div>
+    </section>
+  }
+}

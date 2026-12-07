@@ -32,6 +32,7 @@ public abstract class MembersServiceTest
 
     private protected readonly IMembershipsRepository memberships = Substitute.For<IMembershipsRepository>();
     private protected readonly ICoachesRepository coaches = Substitute.For<ICoachesRepository>();
+    private protected readonly ICommitteesRepository committees = Substitute.For<ICommitteesRepository>();
     private protected readonly IPlansRepository plans = Substitute.For<IPlansRepository>();
     private protected readonly IUserDirectory directory = Substitute.For<IUserDirectory>();
     private protected readonly ISportsCatalog catalog = Substitute.For<ISportsCatalog>();
@@ -74,7 +75,10 @@ public abstract class MembersServiceTest
         new(NullLogger<EnrollmentsService>.Instance, memberships, catalog, Enricher(), Notifier(), clock ?? Clock);
 
     private protected CoachesService CoachesService() =>
-        new(NullLogger<CoachesService>.Instance, coaches, memberships, directory, catalog, Enricher(), Notifier(), Clock);
+        new(NullLogger<CoachesService>.Instance, coaches, committees, memberships, directory, catalog, Enricher(), Notifier(), Clock);
+
+    private protected CommitteesService CommitteesService() =>
+        new(NullLogger<CommitteesService>.Instance, committees, memberships, directory, catalog, Enricher(), Notifier(), Clock);
 
     // --- Notificaciones --------------------------------------------------------------------------
 

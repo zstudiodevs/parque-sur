@@ -15,6 +15,7 @@ internal class MembersDbContext(DbContextOptions<MembersDbContext> options) : Db
     public DbSet<Member> Members => Set<Member>();
     public DbSet<SportEnrollment> Enrollments => Set<SportEnrollment>();
     public DbSet<CoachAssignment> CoachAssignments => Set<CoachAssignment>();
+    public DbSet<SportCommitteeAssignment> SportCommitteeAssignments => Set<SportCommitteeAssignment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -31,5 +32,6 @@ internal class MembersDbContext(DbContextOptions<MembersDbContext> options) : Db
         builder.ApplyConfiguration(new MemberEntityTypeConfiguration());
         builder.ApplyConfiguration(new SportEnrollmentEntityTypeConfiguration());
         builder.ApplyConfiguration(new CoachAssignmentEntityTypeConfiguration());
+        builder.ApplyConfiguration(new SportCommitteeAssignmentEntityTypeConfiguration());
     }
 }

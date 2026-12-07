@@ -65,9 +65,10 @@ public record CoachAssignmentDataDto(
     DateOnly? To);
 
 /// <summary>
-/// Plantel de una categoría que entrena el usuario de la sesión: los socios con inscripción activa o pendiente, con sus
-/// datos de contacto (y los del titular si el jugador es menor de edad).
+/// Plantel de una categoría que entrena el usuario de la sesión (o de un deporte cuya subcomisión integra): los socios
+/// con inscripción activa o pendiente, con sus datos de contacto (y los del titular si el jugador es menor de edad).
 /// </summary>
+/// <param name="Role">Su rol si entrena la categoría; null si la ve por integrar la subcomisión del deporte.</param>
 /// <param name="SportAgeYear">Año con el que se calcula la edad deportiva (el actual).</param>
 public record CoachRosterDto(
     Guid SportId,
@@ -77,7 +78,7 @@ public record CoachRosterDto(
     CategoryGender CategoryGender,
     int? MinAge,
     int? MaxAge,
-    CoachRole Role,
+    CoachRole? Role,
     int SportAgeYear,
     int ActiveCount,
     int PendingCount,

@@ -5,11 +5,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { CoachesService } from '../../../services/coaches.service';
+import { CommitteesService } from '../../../services/committees.service';
 import { EnrollmentsService } from '../../../services/enrollments.service';
 import { SportsService } from '../../../services/sports.service';
 import { CoachAssignment } from '../../../types/coach.type';
 import { Sport } from '../../../types/sport.type';
 import { CoachDialogData } from '../dialogs/coach-dialog';
+import { CommitteeDialogData } from '../dialogs/committee-dialog';
 import { FeeDialogData } from '../dialogs/fee-dialog';
 import { SportDetail } from './sport-detail';
 
@@ -58,6 +60,7 @@ describe('SportDetail', () => {
     ReturnType<typeof vi.fn>
   >;
   let coachesService: Record<'search' | 'assign' | 'end', ReturnType<typeof vi.fn>>;
+  let committeesService: Record<'search' | 'assign' | 'end', ReturnType<typeof vi.fn>>;
   let dialog: { open: ReturnType<typeof vi.fn> };
   let snackBar: { open: ReturnType<typeof vi.fn> };
 
@@ -90,6 +93,27 @@ describe('SportDetail', () => {
       assign: vi.fn(),
       end: vi.fn().mockReturnValue(of(undefined)),
     };
+    committeesService = {
+      search: vi.fn().mockReturnValue(
+        of([
+          {
+            id: 'k1',
+            memberId: 'm9',
+            userId: 'u9',
+            firstName: 'Pedro',
+            lastName: 'Gómez',
+            email: 'pedro@parquesur.test',
+            sportId: 's1',
+            sportName: 'Hockey',
+            from: '2026-03-01',
+            to: null,
+            isCurrent: true,
+          },
+        ]),
+      ),
+      assign: vi.fn(),
+      end: vi.fn().mockReturnValue(of(undefined)),
+    };
     dialog = { open: vi.fn() };
     snackBar = { open: vi.fn() };
     await TestBed.configureTestingModule({
@@ -104,6 +128,7 @@ describe('SportDetail', () => {
           },
         },
         { provide: CoachesService, useValue: coachesService },
+        { provide: CommitteesService, useValue: committeesService },
         { provide: MatDialog, useValue: dialog },
         { provide: MatSnackBar, useValue: snackBar },
       ],
@@ -224,6 +249,39 @@ describe('SportDetail', () => {
     expect(dialog.open.mock.calls[0][1].data.message).toContain('la asignación se borra');
     expect(coachesService.end).toHaveBeenCalledWith('a2');
     expect(snackBar.open).toHaveBeenCalledWith('Entrenador quitado', undefined, { duration: 3000 });
+  });
+
+  it('lists the sport committee and adds a member to it', async () => {
+    await render();
+    const rows = [...el.querySelectorAll('[aria-labelledby=committee-title] li')];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('Pedro Gómez');
+    expect(rows[0].textContent).toContain('Desde el 01/03/2026');
+    dialogsReturn({ id: 'k2' });
+
+    button('Agregar integrante').click();
+    await fixture.whenStable();
+
+    const data = dialog.open.mock.calls[0][1].data as CommitteeDialogData;
+    expect(data.sportId).toBe('s1');
+    const request = { email: 'x@y.z', sportId: 's1', from: '2026-11-01' };
+    data.save(request);
+    expect(committeesService.assign).toHaveBeenCalledWith(request);
+    expect(committeesService.search).toHaveBeenCalledTimes(2);
+    expect(snackBar.open).toHaveBeenCalledWith('Integrante agregado a la subcomisión', undefined, {
+      duration: 3000,
+    });
+  });
+
+  it('removes a committee member after confirming', async () => {
+    await render();
+    dialogsReturn(true);
+
+    el.querySelector<HTMLButtonElement>('[aria-label="Quitar a Pedro Gómez"]')!.click();
+    await fixture.whenStable();
+
+    expect(dialog.open.mock.calls[0][1].data.message).toContain('Queda en el historial');
+    expect(committeesService.end).toHaveBeenCalledWith('k1');
   });
 
   it('adds a fee after the latest one', async () => {

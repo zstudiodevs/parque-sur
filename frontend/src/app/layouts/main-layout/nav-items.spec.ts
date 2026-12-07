@@ -3,8 +3,11 @@ import {
   ADMIN_NAV,
   bottomBarItems,
   COACH_NAV,
+  COMMITTEE_NAV,
   initialsOf,
   officeNav,
+  sportsNav,
+  sportsNavTitle,
   STAFF_NAV_ITEM,
 } from './nav-items';
 
@@ -43,7 +46,7 @@ describe('nav items', () => {
   });
 
   it('adds the coach destination before the account ones, still fitting for a coach', () => {
-    const { main, more } = bottomBarItems([], true);
+    const { main, more } = bottomBarItems([], COACH_NAV);
     expect(main.map((i) => i.label)).toEqual([
       'Mis categorías',
       'Inicio',
@@ -52,8 +55,17 @@ describe('nav items', () => {
     ]);
     expect(more).toEqual([]);
 
-    const admin = bottomBarItems(officeNav(true, true), true);
+    const admin = bottomBarItems(officeNav(true, true), COACH_NAV);
     expect(admin.more.map((i) => i.label)).toContain(COACH_NAV[0].label);
+  });
+
+  it('groups the coach and committee destinations under a title for what the user does', () => {
+    expect(sportsNav(false, false)).toEqual([]);
+    expect(sportsNav(true, true)).toEqual([...COACH_NAV, ...COMMITTEE_NAV]);
+    expect(COMMITTEE_NAV[0].link).toBe('/committee');
+    expect(sportsNavTitle(true, false)).toBe('Entrenador');
+    expect(sportsNavTitle(false, true)).toBe('Subcomisión');
+    expect(sportsNavTitle(true, true)).toBe('Deportes');
   });
 
   it('builds the avatar initials', () => {
