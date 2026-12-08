@@ -19,6 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { AssignCommitteeRequest, CommitteeAssignment } from '../../../types/committee.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
+import { DateMask } from '../../../utils/date-mask';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../../utils/dates';
 
 export interface CommitteeDialogData {
@@ -40,6 +41,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
 @Component({
   selector: 'app-committee-dialog',
   imports: [
+    DateMask,
     FormField,
     MatButtonModule,
     MatDatepickerModule,
@@ -87,6 +89,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
             inputmode="numeric"
             placeholder="dd/mm/aaaa"
             [matDatepicker]="fromPicker"
+            appDateMask
             [formField]="committeeForm.from"
           />
           <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />

@@ -22,6 +22,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom, map, Observable } from 'rxjs';
 import { SportEvent, SportEventDetailsRequest } from '../../types/sport-event.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
+import { DateMask } from '../../utils/date-mask';
 import { provideSpanishDates, startOfToday } from '../../utils/dates';
 import { splitLocal, toUtcIso } from '../../utils/match';
 import { SPORT_EVENT_LIMITS } from '../../utils/validation';
@@ -53,6 +54,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 @Component({
   selector: 'app-sport-event-dialog',
   imports: [
+    DateMask,
     FormField,
     MatButtonModule,
     MatCheckboxModule,
@@ -91,6 +93,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
               placeholder="dd/mm/aaaa"
               [min]="today"
               [matDatepicker]="dayPicker"
+              appDateMask
               [formField]="eventForm.day"
             />
             <mat-datepicker-toggle matIconSuffix [for]="dayPicker" />
@@ -114,6 +117,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
               placeholder="dd/mm/aaaa"
               [min]="today"
               [matDatepicker]="endPicker"
+              appDateMask
               [formField]="eventForm.endDay"
             />
             <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
