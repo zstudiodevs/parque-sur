@@ -21,7 +21,8 @@ Content-Type: application/json
   "gender": "Male",
   "email": "user@example.com",
   "phoneNumber": "+34600000000",
-  "password": "Password123!"
+  "password": "Password123!",
+  "acceptPrivacyPolicy": true
 }
 
 ###
