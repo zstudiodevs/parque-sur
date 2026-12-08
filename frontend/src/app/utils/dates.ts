@@ -90,6 +90,9 @@ export function formatIsoDate(iso: string): string {
   });
 }
 
+/** Fecha de nacimiento más antigua que se acepta (espejo de `UserConstants.MinBirthDate`): antes, es un error de tipeo. */
+export const MIN_BIRTH_DATE = new Date(1900, 0, 1);
+
 /** Hoy a las 00:00 (hora local). */
 export function startOfToday(): Date {
   const now = new Date();

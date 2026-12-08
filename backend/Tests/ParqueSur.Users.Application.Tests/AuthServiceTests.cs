@@ -34,7 +34,7 @@ public class AuthServiceTests
     }
 
     private static readonly CreateUserRequest NewUser =
-        new("Juana", "Pérez", "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female,
+        new("Juana", "Pérez", "Av. Siempre Viva", "742", null, "Rosario", new DateOnly(1990, 5, 20), Gender.Female,
             "juana@parquesur.test", "+5491123456789", "Secreta123!", AcceptPrivacyPolicy: true);
 
     private static void AssertFailure<T>(OperationResult<T> result, Exception exception)

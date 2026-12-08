@@ -7,6 +7,7 @@ import {
   FormSubmitOptions,
   maxDate,
   maxLength,
+  minDate,
   minLength,
   required,
   submit,
@@ -29,13 +30,16 @@ import { AuthStore } from '../../stores/auth.store';
 import { Gender, GENDER_OPTIONS, UpdateProfileRequest, User } from '../../types/user.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { toAuthError } from '../../utils/auth-errors';
+import { addressRules, toUnit } from '../../utils/address';
 import {
   DATE_LOCALE,
   fromIsoDate,
+  MIN_BIRTH_DATE,
   provideSpanishDates,
   startOfToday,
   toIsoDate,
 } from '../../utils/dates';
+import { DateMask } from '../../utils/date-mask';
 import {
   composePhoneNumber,
   DEFAULT_PHONE_COUNTRY,
@@ -53,7 +57,10 @@ import { PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 interface ProfileModel {
   firstName: string;
   lastName: string;
-  address: string;
+  street: string;
+  streetNumber: string;
+  /** Vacío = sin departamento. */
+  unit: string;
   city: string;
   birthDate: Date | null;
   gender: Gender | '';
@@ -75,6 +82,7 @@ const EMPTY_PASSWORD: PasswordModel = { currentPassword: '', newPassword: '', co
 const DATE_ERROR_MESSAGES: Record<string, string> = {
   matDatepickerParse: 'Fecha no válida. Usa el formato dd/mm/aaaa',
   matDatepickerMax: 'La fecha no puede ser futura',
+  matDatepickerMin: 'Revisa el año',
 };
 
 /**
@@ -87,6 +95,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
   imports: [
     FormField,
     MatButtonModule,
+    DateMask,
     MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
@@ -111,6 +120,7 @@ export class Profile {
   protected readonly phoneCountries = PHONE_COUNTRIES;
   protected readonly genderOptions = GENDER_OPTIONS;
   protected readonly today = startOfToday();
+  protected readonly minBirthDate = MIN_BIRTH_DATE;
   /** En móvil el calendario se abre como diálogo a pantalla completa. */
   protected readonly isHandset = toSignal(
     inject(BreakpointObserver)
@@ -130,16 +140,14 @@ export class Profile {
   );
 
   protected readonly profileForm = form(this.profileModel, (path) => {
-    for (const key of ['firstName', 'lastName', 'city'] as const) {
-      const label = { firstName: 'tu nombre', lastName: 'tus apellidos', city: 'tu ciudad' }[key];
+    for (const key of ['firstName', 'lastName'] as const) {
+      const label = { firstName: 'tu nombre', lastName: 'tus apellidos' }[key];
       required(path[key], { message: `Introduce ${label}` });
       minLength(path[key], L[key].min, { message: `Mínimo ${L[key].min} caracteres` });
       maxLength(path[key], L[key].max, { message: `Máximo ${L[key].max} caracteres` });
     }
 
-    required(path.address, { message: 'Introduce tu dirección' });
-    minLength(path.address, L.address.min, { message: `Mínimo ${L.address.min} caracteres` });
-    maxLength(path.address, L.address.max, { message: `Máximo ${L.address.max} caracteres` });
+    addressRules(path);
 
     required(path.phoneCountry, { message: 'Elige un país' });
     required(path.phoneArea, {
@@ -168,6 +176,7 @@ export class Profile {
 
     required(path.birthDate, { message: 'Introduce tu fecha de nacimiento' });
     maxDate(path.birthDate, this.today, { message: 'La fecha no puede ser futura' });
+    minDate(path.birthDate, MIN_BIRTH_DATE, { message: 'Revisa el año' });
 
     required(path.gender, { message: 'Elige una opción' });
   });
@@ -192,6 +201,8 @@ export class Profile {
   };
 
   protected readonly savingProfile = computed(() => this.profileForm().submitting());
+  /** Cuenta anterior a la dirección por partes: la dirección vieja está en la calle y falta el número. */
+  protected readonly addressToComplete = computed(() => this.store.user()?.streetNumber === null);
   protected readonly selectedCountry = computed(() =>
     findPhoneCountry(this.profileModel().phoneCountry),
   );
@@ -331,7 +342,9 @@ function toProfileModel(user: User | null): ProfileModel {
   return {
     firstName: user?.firstName ?? '',
     lastName: user?.lastName ?? '',
-    address: user?.address ?? '',
+    street: user?.street ?? '',
+    streetNumber: user?.streetNumber ?? '',
+    unit: user?.unit ?? '',
     city: user?.city ?? '',
     birthDate: user ? fromIsoDate(user.birthDate) : null,
     gender: user?.gender ?? '',
@@ -342,9 +355,10 @@ function toProfileModel(user: User | null): ProfileModel {
 }
 
 function toProfileRequest(model: ProfileModel): UpdateProfileRequest {
-  const { phoneCountry, phoneArea, phoneLocal, birthDate, gender, ...rest } = model;
+  const { phoneCountry, phoneArea, phoneLocal, birthDate, gender, unit, ...rest } = model;
   return {
     ...rest,
+    unit: toUnit(unit),
     phoneNumber: composePhoneNumber(phoneCountry, phoneArea, phoneLocal),
     birthDate: toIsoDate(birthDate!),
     gender: gender as Gender,

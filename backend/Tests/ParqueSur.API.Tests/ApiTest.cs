@@ -56,7 +56,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
 
     protected static CreateUserRequest NewUser(
         string email, string firstName = "Juana", string lastName = "Pérez", DateOnly? birthDate = null, Gender gender = Gender.Female) =>
-        new(firstName, lastName, "Av. Siempre Viva 742", "Rosario", birthDate ?? new DateOnly(1990, 5, 20), gender, email, "+5491123456789", Password, AcceptPrivacyPolicy: true);
+        new(firstName, lastName, "Av. Siempre Viva", "742", null, "Rosario", birthDate ?? new DateOnly(1990, 5, 20), gender, email, "+5491123456789", Password, AcceptPrivacyPolicy: true);
 
     protected async Task<Guid> Register(CreateUserRequest request)
     {

@@ -2,7 +2,10 @@
 export const USER_LIMITS = {
   firstName: { min: 3, max: 50 },
   lastName: { min: 3, max: 50 },
-  address: { min: 5, max: 100 },
+  street: { min: 3, max: 100 },
+  /** De 1 a 6 dígitos, o S/N. */
+  streetNumber: { max: 6 },
+  unit: { max: 20 },
   city: { min: 3, max: 50 },
   email: { max: 255 },
   phoneNumber: { min: 5, max: 20 },

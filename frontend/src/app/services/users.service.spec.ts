@@ -9,7 +9,9 @@ import { UsersService } from './users.service';
 const request: UpdateProfileRequest = {
   firstName: 'Ana',
   lastName: 'García',
-  address: 'Calle 123',
+  street: 'Calle',
+  streetNumber: '123',
+  unit: null,
   city: 'La Plata',
   birthDate: '1990-05-01',
   gender: 'Female',
@@ -40,6 +42,7 @@ describe('UsersService', () => {
       id: 'u1',
       email: 'ana@parquesur.test',
       ...request,
+      address: 'La Plata - Calle 123',
       whatsAppConsentAt: null,
     };
     req.flush(user);
@@ -56,6 +59,7 @@ describe('UsersService', () => {
       id: 'u1',
       email: 'ana@parquesur.test',
       ...request,
+      address: 'La Plata - Calle 123',
       whatsAppConsentAt: '2026-10-30T15:00:00Z',
     };
     req.flush(user);

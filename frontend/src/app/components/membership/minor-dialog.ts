@@ -25,6 +25,7 @@ import { AddMinorRequest, Membership } from '../../types/membership.type';
 import { Gender, GENDER_OPTIONS } from '../../types/user.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../utils/dates';
+import { DateMask } from '../../utils/date-mask';
 import { ageFrom } from '../../utils/membership';
 import { MEMBERSHIP_LIMITS, USER_LIMITS as L } from '../../utils/validation';
 
@@ -50,6 +51,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
   imports: [
     FormField,
     MatButtonModule,
+    DateMask,
     MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,

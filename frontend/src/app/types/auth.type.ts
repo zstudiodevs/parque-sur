@@ -13,7 +13,8 @@ export interface LoginRequest {
   password: string;
 }
 
-export type RegisterRequest = Omit<User, 'id' | 'whatsAppConsentAt'> & {
+export type RegisterRequest = Omit<User, 'id' | 'whatsAppConsentAt' | 'address' | 'streetNumber'> & {
+  streetNumber: string;
   password: string;
   /** Aceptó la política de privacidad y los términos (/privacy); la API lo exige. */
   acceptPrivacyPolicy: boolean;

@@ -15,9 +15,15 @@ internal class UserEntityTypeConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.LastName)
             .IsRequired()
             .HasMaxLength(UserConstants.LastNameMaxLength);
-        builder.Property(u => u.Address)
+        builder.Property(u => u.Street)
             .IsRequired()
-            .HasMaxLength(UserConstants.AddressMaxLength);
+            .HasMaxLength(UserConstants.StreetMaxLength);
+        // Opcional solo en la base: las cuentas anteriores a la dirección por partes no lo tienen
+        builder.Property(u => u.StreetNumber)
+            .HasMaxLength(UserConstants.StreetNumberMaxLength);
+        builder.Property(u => u.Unit)
+            .HasMaxLength(UserConstants.UnitMaxLength);
+        builder.Ignore(u => u.FormattedAddress);
         builder.Property(u => u.City)
             .IsRequired()
             .HasMaxLength(UserConstants.CityMaxLength);
