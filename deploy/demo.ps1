@@ -282,12 +282,20 @@ if ($AdminEmail) {
             email       = $AdminEmail
             phoneNumber = '+5491100000000'
             password    = $AdminPassword
+            acceptPrivacyPolicy = $true
         } | ConvertTo-Json
         try {
             Invoke-RestMethod -Method Post -Uri "$FrontendUrl/api/Auth/register" -ContentType 'application/json; charset=utf-8' `
                 -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) | Out-Null
         } catch {
             $detail = $_.ErrorDetails.Message
+            # PowerShell 5.1 no siempre completa ErrorDetails: leer el ProblemDetails de la respuesta
+            if (-not $detail -and $_.Exception.Response) {
+                try {
+                    $reader = New-Object System.IO.StreamReader($_.Exception.Response.GetResponseStream())
+                    $detail = $reader.ReadToEnd()
+                } catch { }
+            }
             Stop-WithError "No se pudo registrar al Admin: $(if ($detail) { $detail } else { $_.Exception.Message })"
         }
         Write-Ok 'Usuario registrado (nombre "Administración Parque Sur"; se puede cambiar en Mi perfil).'
