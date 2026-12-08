@@ -17,7 +17,7 @@ public class UsersServiceTests
     private readonly UsersService service;
 
     private static readonly UpdateProfileRequest Request =
-        new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+        new("Ana", "Gómez", "Calle Falsa", "123", null, "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
 
     public UsersServiceTests()
     {

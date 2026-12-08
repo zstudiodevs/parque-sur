@@ -24,7 +24,7 @@ public class JwtTokenGeneratorTests
     };
 
     internal static readonly UserDto User =
-        new(Guid.NewGuid(), "Juana", "Pérez", "juana@parquesur.test", "Av. Siempre Viva 742", "Rosario",
+        new(Guid.NewGuid(), "Juana", "Pérez", "juana@parquesur.test", "Rosario - Av. Siempre Viva 742", "Rosario", "Av. Siempre Viva", "742", null,
             new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789");
 
     /// <summary>Con el reloj del sistema (por defecto) los tokens se pueden validar; con uno de test, los instantes son exactos.</summary>

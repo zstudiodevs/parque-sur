@@ -46,8 +46,9 @@ describe('Register', () => {
     setInput('input[autocomplete=bday]', '18/04/1992');
     setInput('input[autocomplete=tel-area-code]', '11');
     setInput('input[autocomplete=tel-local]', '23456789');
-    setInput('input[autocomplete=street-address]', 'Calle Mayor 12');
     setInput('input[autocomplete=address-level2]', 'Pamplona');
+    setInput('input[autocomplete=address-line1]', 'Calle Mayor');
+    setInput('.address-number input', '12');
     if (acceptPrivacy) el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
   };
   const errorTexts = () => [...el.querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
@@ -103,7 +104,9 @@ describe('Register', () => {
       phoneNumber: '+5491123456789',
       birthDate: '1992-04-18',
       gender: 'Female',
-      address: 'Calle Mayor 12',
+      street: 'Calle Mayor',
+      streetNumber: '12',
+      unit: null,
       city: 'Pamplona',
       acceptPrivacyPolicy: true,
     });
@@ -112,6 +115,50 @@ describe('Register', () => {
       password: 'Password123!',
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/membership?bienvenida=true');
+  });
+
+  it('formats the birth date while typing and sends the floor and unit', async () => {
+    authService.register.mockReturnValue(of('new-id'));
+    authService.login.mockReturnValue(of({}));
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('input[autocomplete=bday]', '12101990');
+    setInput('input[autocomplete=address-line2]', ' 4B ');
+
+    expect(el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.value).toBe('12/10/1990');
+    await submit();
+
+    expect(authService.register).toHaveBeenCalledWith(
+      expect.objectContaining({ birthDate: '1990-10-12', unit: '4B' }),
+    );
+  });
+
+  it('validates the street number and a birth date before 1900', async () => {
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('.address-number input', '12a');
+    setInput('input[autocomplete=bday]', '01011899');
+    await submit();
+
+    expect(authService.register).not.toHaveBeenCalled();
+    expect(errorTexts()).toContain('Solo números, o S/N');
+    expect(errorTexts()).toContain('Revisa el año');
+  });
+
+  it('accepts S/N as the street number', async () => {
+    authService.register.mockReturnValue(of('new-id'));
+    authService.login.mockReturnValue(of({}));
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('.address-number input', 's/n');
+    await submit();
+
+    expect(authService.register).toHaveBeenCalledWith(
+      expect.objectContaining({ streetNumber: 's/n' }),
+    );
   });
 
   it('returns to step 1 when the email is already registered', async () => {

@@ -5,7 +5,11 @@ namespace ParqueSur.Users.Contracts.Dtos;
 public record UpdateProfileRequest(
     string FirstName,
     string LastName,
-    string Address,
+    string Street,
+    // De 1 a 6 dígitos, o "S/N".
+    string StreetNumber,
+    // Piso y departamento (opcional).
+    string? Unit,
     string City,
     DateOnly BirthDate,
     Gender Gender,

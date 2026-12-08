@@ -275,7 +275,8 @@ if ($AdminEmail) {
         $body = @{
             firstName   = 'Administración'
             lastName    = 'Parque Sur'
-            address     = 'Sede del club'
+            street      = 'Sede del club'
+            streetNumber = 'S/N'
             city        = 'Buenos Aires'
             birthDate   = '1980-01-01'
             gender      = 'Male'

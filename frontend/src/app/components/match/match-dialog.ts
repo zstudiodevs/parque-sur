@@ -24,6 +24,7 @@ import { firstValueFrom, map, Observable } from 'rxjs';
 import { Match, MatchDetailsRequest } from '../../types/match.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { provideSpanishDates, startOfToday } from '../../utils/dates';
+import { DateMask } from '../../utils/date-mask';
 import { splitLocal, toUtcIso } from '../../utils/match';
 import { MATCH_LIMITS } from '../../utils/validation';
 
@@ -62,6 +63,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
     MatButtonModule,
     MatButtonToggleModule,
     MatCheckboxModule,
+    DateMask,
     MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -106,6 +108,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
               inputmode="numeric"
               placeholder="dd/mm/aaaa"
               [min]="today"
+              appDateMask
               [matDatepicker]="dayPicker"
               [formField]="matchForm.day"
             />

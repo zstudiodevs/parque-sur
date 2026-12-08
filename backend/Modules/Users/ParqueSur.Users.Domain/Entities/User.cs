@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Text;
 using ParqueSur.Users.Domain.Constants;
 using ParqueSur.Users.Domain.Enums;
 using ParqueSur.Users.Domain.Exceptions;
@@ -12,7 +13,11 @@ internal partial class User : IdentityUser<Guid>
 {
     public string FirstName { get; private set; } = string.Empty;
     public string LastName { get; private set; } = string.Empty;
-    public string Address { get; private set; } = string.Empty;
+    public string Street { get; private set; } = string.Empty;
+    /// <summary>Número de la calle o "S/N". <c>null</c> solo en las cuentas anteriores a la dirección por partes (la dirección vieja quedó en <see cref="Street"/>).</summary>
+    public string? StreetNumber { get; private set; }
+    /// <summary>Piso y departamento (opcional).</summary>
+    public string? Unit { get; private set; }
     public string City { get; private set; } = string.Empty;
     public DateOnly BirthDate { get; private set; } = DateOnly.MinValue;
     public Gender Gender { get; private set; }
@@ -26,13 +31,19 @@ internal partial class User : IdentityUser<Guid>
     public DateTime? PrivacyPolicyAcceptedAt { get; private set; } = null;
     public UserStatus Status { get; private set; } = UserStatus.None;
 
+    /// <summary>"Ciudad - Calle 123 - Dpto" (sin el último tramo si no hay departamento).</summary>
+    public string FormattedAddress =>
+        $"{City} - {Street}{(StreetNumber is null ? "" : $" {StreetNumber}")}{(Unit is null ? "" : $" - {Unit}")}";
+
     private User() { }
-    public static User Create(string firstName, string lastName, string address, string city, DateOnly birthDate, Gender gender, string email, string phoneNumber, DateOnly today)
+    public static User Create(string firstName, string lastName, string street, string streetNumber, string? unit, string city, DateOnly birthDate, Gender gender, string email, string phoneNumber, DateOnly today)
     {
         User user = new();
         user.SetFirstName(firstName);
         user.SetLastName(lastName);
-        user.SetAddress(address);
+        user.SetStreet(street);
+        user.SetStreetNumber(streetNumber);
+        user.SetUnit(unit);
         user.SetCity(city);
         user.SetBirthDate(birthDate, today);
         user.SetGender(gender);
@@ -41,53 +52,79 @@ internal partial class User : IdentityUser<Guid>
         return user;
     }
 
+    /// <summary>Se guarda normalizado (<see cref="TextNormalizer.PersonName"/>); los largos se validan sobre el valor normalizado.</summary>
     public void SetFirstName(string firstName)
     {
-        if (string.IsNullOrEmpty(firstName))
+        var value = TextNormalizer.PersonName(firstName);
+        if (value.Length == 0)
             throw new FirstNameNullOrEmptyException(firstName);
-        if (firstName.Length < UserConstants.FirstNameMinLength)
+        if (value.Length < UserConstants.FirstNameMinLength)
             throw new FirstNameMinLengthException(firstName);
-        if (firstName.Length > UserConstants.FirstNameMaxLength)
+        if (value.Length > UserConstants.FirstNameMaxLength)
             throw new FirstNameMaxLengthException(firstName);
 
-
-        FirstName = firstName;
+        FirstName = value;
     }
 
     public void SetLastName(string lastName)
     {
-        if (string.IsNullOrEmpty(lastName))
+        var value = TextNormalizer.PersonName(lastName);
+        if (value.Length == 0)
             throw new LastNameNullOrEmptyException(lastName);
-        if (lastName.Length < UserConstants.LastNameMinLength)
+        if (value.Length < UserConstants.LastNameMinLength)
             throw new LastNameMinLengthException(lastName);
-        if (lastName.Length > UserConstants.LastNameMaxLength)
+        if (value.Length > UserConstants.LastNameMaxLength)
             throw new LastNameMaxLengthException(lastName);
 
-        LastName = lastName;
+        LastName = value;
     }
 
-    public void SetAddress(string address)
+    public void SetStreet(string street)
     {
-        if (string.IsNullOrEmpty(address))
-            throw new AddressNullOrEmptyException(address);
-        if (address.Length < UserConstants.AddressMinLength)
-            throw new AddressMinLengthException(address);
-        if (address.Length > UserConstants.AddressMaxLength)
-            throw new AddressMaxLengthException(address);
+        var value = TextNormalizer.PlaceName(street);
+        if (value.Length == 0)
+            throw new StreetNullOrEmptyException(street);
+        if (value.Length < UserConstants.StreetMinLength)
+            throw new StreetMinLengthException(street);
+        if (value.Length > UserConstants.StreetMaxLength)
+            throw new StreetMaxLengthException(street);
 
-        Address = address;
+        Street = value;
+    }
+
+    /// <summary>De 1 a 6 dígitos, o "S/N" si la casa no tiene número.</summary>
+    public void SetStreetNumber(string streetNumber)
+    {
+        var value = TextNormalizer.StreetNumber(streetNumber);
+        if (value.Length == 0)
+            throw new StreetNumberNullOrEmptyException(streetNumber);
+        if (!StreetNumberRegex().IsMatch(value))
+            throw new StreetNumberInvalidException(streetNumber);
+
+        StreetNumber = value;
+    }
+
+    /// <summary>Piso y departamento; vacío = sin departamento.</summary>
+    public void SetUnit(string? unit)
+    {
+        var value = TextNormalizer.Unit(unit);
+        if (value.Length > UserConstants.UnitMaxLength)
+            throw new UnitMaxLengthException(unit ?? string.Empty);
+
+        Unit = value.Length == 0 ? null : value;
     }
 
     public void SetCity(string city)
     {
-        if (string.IsNullOrEmpty(city))
+        var value = TextNormalizer.PlaceName(city);
+        if (value.Length == 0)
             throw new CityNullOrEmptyException(city);
-        if (city.Length < UserConstants.CityMinLength)
+        if (value.Length < UserConstants.CityMinLength)
             throw new CityMinLengthException(city);
-        if (city.Length > UserConstants.CityMaxLength)
+        if (value.Length > UserConstants.CityMaxLength)
             throw new CityMaxLengthException(city);
 
-        City = city;
+        City = value;
     }
 
     /// <param name="today">Hoy en el club: la fecha de nacimiento no puede ser posterior.</param>
@@ -95,6 +132,8 @@ internal partial class User : IdentityUser<Guid>
     {
         if (birthDate > today)
             throw new BirthDateInFutureException(birthDate);
+        if (birthDate < UserConstants.MinBirthDate)
+            throw new BirthDateTooOldException(birthDate);
 
         BirthDate = birthDate;
     }
@@ -182,4 +221,7 @@ internal partial class User : IdentityUser<Guid>
 
     [GeneratedRegex(@"^\+?[0-9]+$")]
     private static partial Regex PhoneNumberRegex();
+
+    [GeneratedRegex(@"^([0-9]{1,6}|S/N)$")]
+    private static partial Regex StreetNumberRegex();
 }

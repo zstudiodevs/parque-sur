@@ -83,11 +83,25 @@ public class MinorMemberTests
     [InlineData(MemberConstants.FirstNameMaxLength)]
     public void AddMinor_NamesAtLimits_Succeed(int length)
     {
-        var name = new string('a', length);
+        // Ya normalizado ("Aaa"): se guarda igual
+        var name = "A" + new string('a', length - 1);
 
         var minor = AddMinor(firstName: name, lastName: name);
 
         Assert.Equal(name, minor.FirstName);
         Assert.Equal(name, minor.LastName);
     }
+
+    [Fact]
+    public void AddMinor_NormalizesTheNames()
+    {
+        var minor = AddMinor(firstName: "  LUCÍA   belén ", lastName: "de la fuente");
+
+        Assert.Equal(("Lucía Belén", "De la Fuente"), (minor.FirstName, minor.LastName));
+    }
+
+    [Fact]
+    public void AddMinor_NameTooShortOnceNormalized_Throws() =>
+        // Los espacios de más no cuentan para el largo
+        Assert.Throws<MinorFirstNameMinLengthException>(() => AddMinor(firstName: "  ab  "));
 }

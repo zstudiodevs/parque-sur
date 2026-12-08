@@ -23,6 +23,7 @@ import { Account, PaymentMethod, RegisterPaymentRequest } from '../../../types/b
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { PAYMENT_METHODS } from '../../../utils/billing';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../../utils/dates';
+import { DateMask } from '../../../utils/date-mask';
 import { formatMoney, parseAmount } from '../../../utils/money';
 import { BILLING_LIMITS as L } from '../../../utils/validation';
 
@@ -52,6 +53,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
   imports: [
     FormField,
     MatButtonModule,
+    DateMask,
     MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -98,6 +100,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
             matInput
             inputmode="numeric"
             placeholder="dd/mm/aaaa"
+            appDateMask
             [matDatepicker]="paidOnPicker"
             [max]="today"
             [formField]="paymentForm.paidOn"

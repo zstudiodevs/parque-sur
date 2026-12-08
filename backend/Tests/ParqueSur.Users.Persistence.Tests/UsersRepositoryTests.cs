@@ -16,7 +16,7 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
         var user = await Users(r => r.GetUserById(id, CancellationToken.None));
 
         Assert.Equal(
-            new UserDto(id, "Juana", "Pérez", "juana@parquesur.test", "Av. Siempre Viva 742", "Rosario",
+            new UserDto(id, "Juana", "Pérez", "juana@parquesur.test", "Rosario - Av. Siempre Viva 742", "Rosario", "Av. Siempre Viva", "742", null,
                 new DateOnly(1990, 5, 20), Gender.Female, "+5491123456789"),
             user with { PrivacyPolicyAcceptedAt = null });
     }
@@ -103,22 +103,38 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
     public async Task UpdateProfile_PersistsChangesButNotEmail()
     {
         var id = await CreateUser();
-        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+        UpdateProfileRequest request = new("ana", "GÓMEZ", "calle falsa", "0123", "2a", "funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
 
         var returned = await Users(r => r.UpdateProfile(id, request, CancellationToken.None));
 
         var read = await Users(r => r.GetUserById(id, CancellationToken.None));
         Assert.Equal(returned, read);
         Assert.Equal(
-            new UserDto(id, "Ana", "Gómez", "juana@parquesur.test", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567"),
+            new UserDto(id, "Ana", "Gómez", "juana@parquesur.test", "Funes - Calle Falsa 123 - 2A", "Funes", "Calle Falsa", "123", "2A", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567"),
             read with { PrivacyPolicyAcceptedAt = null });
+    }
+
+    [Fact]
+    public async Task GetUserById_AccountFromBeforeTheSplitAddress_ReturnsTheOldAddressAsStreet()
+    {
+        // Las cuentas anteriores a la migración SplitAddress tienen la dirección vieja en Street y sin número
+        var id = await CreateUser();
+        await Db(db => db.Users.Where(u => u.Id == id).ExecuteUpdateAsync(s => s
+            .SetProperty(u => u.Street, "Av. Siempre Viva 742 piso 3")
+            .SetProperty(u => u.StreetNumber, (string?)null)
+            .SetProperty(u => u.Unit, (string?)null)));
+
+        var user = await Users(r => r.GetUserById(id, CancellationToken.None));
+
+        Assert.Equal(("Av. Siempre Viva 742 piso 3", null, null), (user.Street, user.StreetNumber, user.Unit));
+        Assert.Equal("Rosario - Av. Siempre Viva 742 piso 3", user.Address);
     }
 
     [Fact]
     public async Task UpdateProfile_InvalidData_ThrowsAndKeepsStoredData()
     {
         var id = await CreateUser();
-        UpdateProfileRequest request = new("A", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+        UpdateProfileRequest request = new("A", "Gómez", "Calle Falsa", "123", null, "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
 
         await Assert.ThrowsAsync<FirstNameMinLengthException>(() => Users(r => r.UpdateProfile(id, request, CancellationToken.None)));
 
@@ -130,7 +146,7 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
     {
         var id = await CreateUser();
         await DeleteUser(id);
-        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
+        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa", "123", null, "Funes", new DateOnly(1985, 1, 2), Gender.Male, "+5493411234567");
 
         await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(id, request, CancellationToken.None)));
         await Assert.ThrowsAsync<UserNotFoundException>(() => Users(r => r.UpdateProfile(Guid.NewGuid(), request, CancellationToken.None)));

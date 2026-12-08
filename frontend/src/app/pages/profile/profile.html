@@ -51,7 +51,9 @@
             inputmode="numeric"
             autocomplete="bday"
             placeholder="dd/mm/aaaa"
+            appDateMask
             [matDatepicker]="birthDatePicker"
+            [min]="minBirthDate"
             [max]="today"
             [formField]="profileForm.birthDate"
           />
@@ -124,19 +126,45 @@
         </mat-form-field>
       </fieldset>
 
-      <div class="row">
-        <mat-form-field appearance="outline">
-          <mat-label>Dirección</mat-label>
-          <input matInput autocomplete="street-address" [formField]="profileForm.address" />
-          <mat-error>{{ profileForm.address().errors()[0]?.message }}</mat-error>
-        </mat-form-field>
+      <fieldset class="address">
+        <legend class="address-legend">Domicilio</legend>
 
-        <mat-form-field appearance="outline">
+        @if (addressToComplete()) {
+          <p class="address-notice">
+            <mat-icon>info</mat-icon>
+            <span>
+              Ahora la dirección va por partes: deja en "Calle" solo el nombre de la calle y completa el
+              número y, si tienes, el piso o depto.
+            </span>
+          </p>
+        }
+
+        <mat-form-field appearance="outline" class="address-city">
           <mat-label>Ciudad</mat-label>
           <input matInput autocomplete="address-level2" [formField]="profileForm.city" />
           <mat-error>{{ profileForm.city().errors()[0]?.message }}</mat-error>
         </mat-form-field>
-      </div>
+
+        <mat-form-field appearance="outline" class="address-street">
+          <mat-label>Calle</mat-label>
+          <input matInput autocomplete="address-line1" [formField]="profileForm.street" />
+          <mat-error>{{ profileForm.street().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="address-number">
+          <mat-label>Número</mat-label>
+          <input matInput inputmode="numeric" [formField]="profileForm.streetNumber" />
+          <mat-hint>O S/N</mat-hint>
+          <mat-error>{{ profileForm.streetNumber().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="address-unit">
+          <mat-label>Piso / Depto</mat-label>
+          <input matInput autocomplete="address-line2" [formField]="profileForm.unit" />
+          <mat-hint>Opcional</mat-hint>
+          <mat-error>{{ profileForm.unit().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      </fieldset>
 
       <div class="actions">
         @if (profileForm().dirty()) {

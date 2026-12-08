@@ -126,7 +126,9 @@
               inputmode="numeric"
               autocomplete="bday"
               placeholder="dd/mm/aaaa"
+              appDateMask
               [matDatepicker]="birthDatePicker"
+              [min]="minBirthDate"
               [max]="today"
               [formField]="registerForm.birthDate"
             />
@@ -204,17 +206,35 @@
           </mat-form-field>
         </fieldset>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Dirección</mat-label>
-          <input matInput autocomplete="street-address" [formField]="registerForm.address" />
-          <mat-error>{{ registerForm.address().errors()[0]?.message }}</mat-error>
-        </mat-form-field>
+        <fieldset class="address">
+          <legend class="address-legend">Domicilio</legend>
 
-        <mat-form-field appearance="outline">
-          <mat-label>Ciudad</mat-label>
-          <input matInput autocomplete="address-level2" [formField]="registerForm.city" />
-          <mat-error>{{ registerForm.city().errors()[0]?.message }}</mat-error>
-        </mat-form-field>
+          <mat-form-field appearance="outline" class="address-city">
+            <mat-label>Ciudad</mat-label>
+            <input matInput autocomplete="address-level2" [formField]="registerForm.city" />
+            <mat-error>{{ registerForm.city().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="address-street">
+            <mat-label>Calle</mat-label>
+            <input matInput autocomplete="address-line1" [formField]="registerForm.street" />
+            <mat-error>{{ registerForm.street().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="address-number">
+            <mat-label>Número</mat-label>
+            <input matInput inputmode="numeric" [formField]="registerForm.streetNumber" />
+            <mat-hint>O S/N</mat-hint>
+            <mat-error>{{ registerForm.streetNumber().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="address-unit">
+            <mat-label>Piso / Depto</mat-label>
+            <input matInput autocomplete="address-line2" [formField]="registerForm.unit" />
+            <mat-hint>Opcional</mat-hint>
+            <mat-error>{{ registerForm.unit().errors()[0]?.message }}</mat-error>
+          </mat-form-field>
+        </fieldset>
 
         @let privacy = registerForm.acceptPrivacyPolicy();
         @let privacyError = privacy.touched() ? privacy.errors()[0]?.message : undefined;

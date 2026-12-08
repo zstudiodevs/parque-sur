@@ -4,6 +4,7 @@ using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Exceptions;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Members.Domain.Entities;
 
@@ -153,9 +154,10 @@ internal class Member
             throw new MemberInvalidStatusException(Status);
     }
 
+    /// <summary>Se guarda normalizado (<see cref="TextNormalizer.PersonName"/>), como los nombres de las cuentas.</summary>
     private static string ValidateFirstName(string firstName)
     {
-        firstName = firstName?.Trim() ?? string.Empty;
+        firstName = TextNormalizer.PersonName(firstName);
         if (firstName.Length == 0)
             throw new MinorFirstNameNullOrEmptyException(firstName);
         if (firstName.Length < MemberConstants.FirstNameMinLength)
@@ -167,7 +169,7 @@ internal class Member
 
     private static string ValidateLastName(string lastName)
     {
-        lastName = lastName?.Trim() ?? string.Empty;
+        lastName = TextNormalizer.PersonName(lastName);
         if (lastName.Length == 0)
             throw new MinorLastNameNullOrEmptyException(lastName);
         if (lastName.Length < MemberConstants.LastNameMinLength)
