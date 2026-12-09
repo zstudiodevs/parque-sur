@@ -50,5 +50,9 @@ coverage/
 # Secretos del entorno Docker local
 deploy/.env
 
+# Claves y backups de producción: nunca en el repositorio
+clave-backups.txt
+*.dump.age
+
 # Emails de desarrollo (.eml de Email:PickupDirectory)
 App_Data/

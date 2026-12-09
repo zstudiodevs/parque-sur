@@ -308,7 +308,9 @@ iniciar sesión y recibir una notificación en tiempo real.
   - Corre `deploy/backup/backup.sh` en la imagen `postgres:17`: `pg_dump` de los 6 schemas, cifrado con `age` en un
     pipe.
   - Lo sube como artifact por 30 días.
-  - Sin el secreto `BACKUP_DATABASE_URL` o la variable `BACKUP_AGE_RECIPIENT` termina con un aviso, sin fallar.
+  - Sin el secreto `BACKUP_DATABASE_URL` o la variable `BACKUP_AGE_RECIPIENT` falla (hasta el 09/12/2026 terminaba
+    en verde con un aviso, y así pasaron sin backup del 04/12 al 08/12: la clave pública se había cargado como
+    secreto en vez de variable).
   - Si falla, GitHub avisa por email.
 - [x] **Procedimiento de restauración**: `deploy/backup/restore.sh` (crea `citext`, descifra y `pg_restore`) y la
       sección "Backups y restauración" de `deploy/README.md`.
@@ -328,9 +330,10 @@ restaurado con éxito en una base local.
 - [x] **Render**: aplicar el `render.yaml` (New → Blueprint), cargar las variables `sync: false` (tabla de abajo) y
       desplegar. Revisar que el auto-deploy quede en "After CI Checks Pass" y que acepte el
       `RUN --mount=type=cache` del Dockerfile.
-- [ ] **Backups**: par de claves de `age` generado (03/12/2026; la privada va al gestor de contraseñas). Falta cargar en GitHub el secreto
-      `BACKUP_DATABASE_URL` (pooler en modo sesión, formato `postgresql://…?sslmode=require`) y la variable
-      `BACKUP_AGE_RECIPIENT`, correr "Backup" a mano y restaurar el artifact en local (`deploy/README.md`).
+- [x] **Backups**: par de claves de `age` generado de nuevo el 08/12/2026 (el del 03/12 no se guardó), secreto
+      `BACKUP_DATABASE_URL` y variable `BACKUP_AGE_RECIPIENT` cargados; primer backup el 08/12/2026, restaurado
+      completo en un PostgreSQL 17 vacío el 09/12/2026 (6 schemas, 20 usuarios, 15 afiliaciones).
+  - Falta: guardar la clave privada en el gestor de contraseñas compartido (Fase 0, todavía no existe).
 - [ ] **Dominio**: `api.<dominio>` → web service y `app.<dominio>` → static site (CNAME; Render emite los
       certificados). Actualizar `App__FrontendUrl` y `Cors__AllowedOrigins__0`.
   - Actualizar también `frontend/src/environment/environment.render.ts`, que apunta a

@@ -24,25 +24,32 @@ jobs:
     env:
       # Pooler de Supabase en modo sesión, en formato de libpq (postgresql://…?sslmode=require)
       BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
-      # Clave pública de age; la privada está en el gestor de contraseñas del club, nunca en GitHub
-      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      # Clave pública de age (variable; también se acepta como secreto). La privada está en el gestor de
+      # contraseñas del club, nunca en GitHub
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT || secrets.BACKUP_AGE_RECIPIENT }}
     steps:
+      # Sin configuración el workflow falla (en rojo y con el email de GitHub): un backup que no se hace no
+      # puede pasar por uno que salió bien
       - name: Configuración
-        id: config
         run: |
-          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
-            echo "::warning::Sin el secreto BACKUP_DATABASE_URL o la variable BACKUP_AGE_RECIPIENT: no se hace backup (se cargan en la Fase 6)."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          missing=()
+          [ -n "$BACKUP_DATABASE_URL" ] || missing+=("el secreto BACKUP_DATABASE_URL")
+          [ -n "$BACKUP_AGE_RECIPIENT" ] || missing+=("la variable BACKUP_AGE_RECIPIENT")
+          if [ ${#missing[@]} -gt 0 ]; then
+            for item in "${missing[@]}"; do
+              echo "::error::Falta $item: no se hizo el backup (ver deploy/README.md, \"Backups y restauración\")."
+            done
+            exit 1
+          fi
+          if [[ "$BACKUP_AGE_RECIPIENT" != age1* ]]; then
+            echo "::error::BACKUP_AGE_RECIPIENT tiene que ser la clave pública de age (age1…), no la privada."
+            exit 1
           fi
 
-      - uses: actions/checkout@v4
-        if: steps.config.outputs.ready == 'true'
+      - uses: actions/checkout@v7
 
       # pg_dump 17, la versión de Supabase, desde la imagen oficial; age desde apt
       - name: Backup
-        if: steps.config.outputs.ready == 'true'
         run: |
           docker run --rm --network host \
             -e BACKUP_DATABASE_URL -e BACKUP_AGE_RECIPIENT -e DEBIAN_FRONTEND=noninteractive \
@@ -50,8 +57,7 @@ jobs:
             postgres:17 \
             bash -c "apt-get update -qq && apt-get install -y -qq age > /dev/null && bash deploy/backup/backup.sh backups"
 
-      - uses: actions/upload-artifact@v4
-        if: steps.config.outputs.ready == 'true'
+      - uses: actions/upload-artifact@v7
         with:
           name: parquesur-backup-${{ github.run_number }}
           path: backups/*.dump.age
