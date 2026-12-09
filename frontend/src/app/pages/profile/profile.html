@@ -153,7 +153,8 @@
 
         <mat-form-field appearance="outline" class="address-number">
           <mat-label>Número</mat-label>
-          <input matInput inputmode="numeric" [formField]="profileForm.streetNumber" />
+          <!-- Sin inputmode numérico: el teclado numérico del celular no deja escribir "S/N" -->
+          <input matInput [formField]="profileForm.streetNumber" />
           <mat-hint>O S/N</mat-hint>
           <mat-error>{{ profileForm.streetNumber().errors()[0]?.message }}</mat-error>
         </mat-form-field>
@@ -209,7 +210,7 @@
       </mat-slide-toggle>
       <p class="muted">
         Te escribimos al {{ formatPhone(user.phoneNumber) }} para recordarte la cuota del mes y lo
-        que quede pendiente. Podés desactivarlo cuando quieras.
+        que quede pendiente. Puedes desactivarlo cuando quieras.
       </p>
       @if (user.whatsAppConsentAt; as acceptedAt) {
         <p class="muted small">Aceptado el {{ formatInstant(acceptedAt) }}.</p>

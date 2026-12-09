@@ -90,7 +90,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 
 Ejemplo de mensaje:
 
-> Hola, Juan. La cuota de noviembre de Parque Sur es de $ 45.000 y vence el 10/11. Además tenés pendiente: septiembre $ 42.000, octubre $ 42.000. Total a pagar: $ 129.000.
+> Hola, Juan. La cuota de noviembre de Parque Sur es de $ 45.000 y vence el 10/11. Además tienes pendiente: septiembre $ 42.000, octubre $ 42.000. Total a pagar: $ 129.000.
 
 Depende de tres piezas, en este orden: **1.1 Billing** (sin cuotas generadas y pagos no hay deuda que informar), **1.2 canal WhatsApp** (se puede hacer en paralelo con 1.1) y **1.3 el aviso**, que las une.
 

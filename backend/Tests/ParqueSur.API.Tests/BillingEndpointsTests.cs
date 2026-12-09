@@ -98,7 +98,7 @@ public class BillingEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(1, await SendDuesReminders());
 
         var email = await Fixture.Emails.WaitFor(m => m.To == holder.Email && m.Subject == "Cuota de octubre: $ 11.500");
-        Assert.Contains("Además tenés pendiente: septiembre $ 11.500. Total a pagar: $ 23.000.", email.TextBody);
+        Assert.Contains("Además tienes pendiente: septiembre $ 11.500. Total a pagar: $ 23.000.", email.TextBody);
         await Fixture.WhatsApp.AssertNone(_ => true);
 
         // El Admin ve que no se le puede avisar por WhatsApp

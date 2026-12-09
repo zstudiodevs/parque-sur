@@ -101,7 +101,12 @@
         </div>
       </fieldset>
     } @else {
-      <fieldset class="step" [animate.enter]="stepEnterClass()">
+      <fieldset
+        #stepContainer
+        class="step"
+        tabindex="-1"
+        [animate.enter]="stepEnterClass()"
+      >
         <legend class="visually-hidden">Datos personales</legend>
 
         <div class="row">
@@ -223,7 +228,8 @@
 
           <mat-form-field appearance="outline" class="address-number">
             <mat-label>Número</mat-label>
-            <input matInput inputmode="numeric" [formField]="registerForm.streetNumber" />
+            <!-- Sin inputmode numérico: el teclado numérico del celular no deja escribir "S/N" -->
+            <input matInput [formField]="registerForm.streetNumber" />
             <mat-hint>O S/N</mat-hint>
             <mat-error>{{ registerForm.streetNumber().errors()[0]?.message }}</mat-error>
           </mat-form-field>

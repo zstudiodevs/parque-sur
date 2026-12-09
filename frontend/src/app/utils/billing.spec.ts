@@ -7,7 +7,7 @@ describe('debtReminderMessage', () => {
   it('lists the overdue months, the one still to come and the total', () => {
     expect(debtReminderMessage(debtor(), today)).toBe(
       'Hola, Juana. Te escribimos de Parque Sur para recordarte la cuota social.\n\n' +
-        'Tenés cuotas vencidas: julio $ 11.500, agosto $ 10.500. La de septiembre ($ 11.500) vence el 10/09.\n\n' +
+        'Tienes cuotas vencidas: julio $ 11.500, agosto $ 10.500. La de septiembre ($ 11.500) vence el 10/09.\n\n' +
         'Total a pagar: $ 33.500.\n\n' +
         'Si ya pagaste, no tengas en cuenta este mensaje. ¡Gracias!',
     );
@@ -23,7 +23,7 @@ describe('debtReminderMessage', () => {
       today,
     );
 
-    expect(message).toContain('Tenés una cuota vencida: diciembre 2025 $ 9.000,50.');
+    expect(message).toContain('Tienes una cuota vencida: diciembre 2025 $ 9.000,50.');
     expect(message).toContain('Total a pagar: $ 9.000,50.');
     expect(message).not.toContain('vence el');
   });

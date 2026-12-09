@@ -42,6 +42,8 @@
 }
 
 .step {
+  // Recibe el foco por código al pasar al paso 2 en el celular (tabindex="-1"): sin el borde de foco
+  outline: none;
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
