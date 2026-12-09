@@ -89,7 +89,13 @@ workflow por 30 días.
      (`postgresql://postgres.<ref>:<contraseña>@<pooler>.pooler.supabase.com:5432/postgres?sslmode=require`);
    - variable `BACKUP_AGE_RECIPIENT`: la clave pública (`age1…`).
 
-   Sin estos dos, el workflow termina con un aviso y no hace nada.
+   Sin alguno de los dos (o si la variable no empieza con `age1`), el workflow **falla** y GitHub avisa por email:
+   un backup que no se hizo nunca queda en verde. La clave pública también se acepta como secreto con el mismo
+   nombre, pero lo esperado es la variable.
+
+**Verificar**: GitHub corre los workflows programados con atraso (a veces horas), así que el de las 06:00 UTC puede
+aparecer a la tarde. Cada tanto, restaurar el último backup en un PostgreSQL vacío (abajo) y contar filas: es la
+única forma de saber que la clave privada guardada abre los backups.
 
 **Restaurar** en una base vacía (local o nueva):
 
