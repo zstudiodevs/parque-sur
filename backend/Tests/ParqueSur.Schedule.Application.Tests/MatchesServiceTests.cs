@@ -36,6 +36,7 @@ public class MatchesServiceTests
 
     // El club: un entrenador de Sub 14, Juana (con cuenta) y Lucía (menor sin cuenta de la titular Marta)
     private readonly Guid coachId = Guid.NewGuid();
+    private readonly Guid committeeId = Guid.NewGuid();
     private readonly CategoryInfoDto category = new(Guid.NewGuid(), Guid.NewGuid(), "Hockey", "Sub 14", CategoryGender.Female, 13, 14, true);
     private readonly UserSummaryDto juanaUser = new(Guid.NewGuid(), "Juana", "Pérez", "juana@parquesur.test", new DateOnly(2012, 3, 1), Gender.Female);
     private readonly UserSummaryDto martaUser = new(Guid.NewGuid(), "Marta", "Gómez", "marta@parquesur.test", new DateOnly(1980, 3, 1), Gender.Female);
@@ -48,7 +49,8 @@ public class MatchesServiceTests
         lucia = new MemberInfoDto(Guid.NewGuid(), null, martaUser.Id, "Lucía", "Gómez", new DateOnly(2013, 4, 10), Gender.Female);
         enricher = new MatchEnricher(members, users, catalog, clock.Club);
         notifier = new ScheduleNotifier(NullLogger<ScheduleNotifier>.Instance, notifications, clock.Club);
-        service = new MatchesService(NullLogger<MatchesService>.Instance, matches, members, catalog, enricher, notifier, clock.Club);
+        service = new MatchesService(
+            NullLogger<MatchesService>.Instance, matches, members, catalog, new ScheduleAccess(members, catalog), enricher, notifier, clock.Club);
 
         catalog.GetCategories(Arg.Any<IEnumerable<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(call => (IReadOnlyList<CategoryInfoDto>)[.. new[] { category }.Where(c => call.Arg<IEnumerable<Guid>>().Contains(c.Id))]);
@@ -62,6 +64,8 @@ public class MatchesServiceTests
         members.GetManagedMemberIds(juanaUser.Id, Arg.Any<CancellationToken>()).Returns([juana.MemberId]);
         members.GetManagedMemberIds(martaUser.Id, Arg.Any<CancellationToken>()).Returns([lucia.MemberId]);
         members.GetManagedMemberIds(coachId, Arg.Any<CancellationToken>()).Returns([]);
+        members.GetManagedMemberIds(committeeId, Arg.Any<CancellationToken>()).Returns([]);
+        members.GetCurrentCommitteeSportIds(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
     /// <summary>Sábado 03/10/2026 a las 15:00 en Argentina (18:00 UTC).</summary>
@@ -146,6 +150,24 @@ public class MatchesServiceTests
     }
 
     [Fact]
+    public async Task Create_ByCommitteeOfTheSport_IsAllowedForAnyCategory()
+    {
+        members.GetCurrentCommitteeSportIds(committeeId, Arg.Any<CancellationToken>()).Returns([category.SportId]);
+        matches.Create(default, default, default!, default!, default, Ct).ReturnsForAnyArgs(Match());
+
+        Assert.True(Success(await service.CreateAsync(committeeId, false, Request(), Ct)).CanManage);
+    }
+
+    [Fact]
+    public async Task Create_ByCommitteeOfAnotherSport_ReturnsForbidden()
+    {
+        members.GetCurrentCommitteeSportIds(committeeId, Arg.Any<CancellationToken>()).Returns([Guid.NewGuid()]);
+
+        AssertFailure(await service.CreateAsync(committeeId, false, Request(), Ct), OperationErrorType.Forbidden, "NotMatchManager");
+        await matches.DidNotReceiveWithAnyArgs().Create(default, default, default!, default!, default, Ct);
+    }
+
+    [Fact]
     public async Task Create_CalledNotPlayer_ReturnsValidation()
     {
         AssertFailure(await service.CreateAsync(coachId, false, Request(Guid.NewGuid()), Ct), OperationErrorType.Validation, "CallupMemberNotPlayer");
@@ -218,6 +240,29 @@ public class MatchesServiceTests
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == juana.MemberId),
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == category.Id),
             clock.Club.StartOfDayUtc(clock.Club.Today),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetMyUpcoming_ByCommittee_IncludesEveryCategoryOfTheSport()
+    {
+        var otherCategoryId = Guid.NewGuid();
+        members.GetCurrentCommitteeSportIds(committeeId, Arg.Any<CancellationToken>()).Returns([category.SportId]);
+        catalog.GetAllSports(Arg.Any<CancellationToken>()).Returns([
+            new SportCatalogDto(category.SportId, "Hockey", true, [
+                new CategoryCatalogDto(category.Id, "Sub 14", CategoryGender.Female, 13, 14, true),
+                new CategoryCatalogDto(otherCategoryId, "Primera", CategoryGender.Female, 18, null, false)]),
+            new SportCatalogDto(Guid.NewGuid(), "Fútbol", true, [
+                new CategoryCatalogDto(Guid.NewGuid(), "Primera", CategoryGender.Male, 18, null, true)])]);
+        matches.GetUpcoming(default!, default!, default, Ct).ReturnsForAnyArgs([Match()]);
+
+        var upcoming = Success(await service.GetMyUpcomingAsync(committeeId, false, Ct));
+
+        Assert.True(Assert.Single(upcoming).CanManage);
+        await matches.Received(1).GetUpcoming(
+            Arg.Any<IReadOnlyCollection<Guid>>(),
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 2 && ids.Contains(category.Id) && ids.Contains(otherCategoryId)),
+            Arg.Any<DateTime>(),
             Arg.Any<CancellationToken>());
     }
 

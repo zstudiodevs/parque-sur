@@ -26,6 +26,7 @@ import {
   startOfToday,
   toIsoDate,
 } from '../../../utils/dates';
+import { DateMask } from '../../../utils/date-mask';
 import { parseAmount } from '../../../utils/money';
 import { SPORT_LIMITS as L } from '../../../utils/validation';
 
@@ -57,6 +58,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
   imports: [
     FormField,
     MatButtonModule,
+    DateMask,
     MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,

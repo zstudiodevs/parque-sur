@@ -27,7 +27,7 @@ export function attentionLabel(item: NavItem): string {
   return `${item.label}: tienes un paso pendiente`;
 }
 
-/** Destinos de administración (solo Admin). */
+/** Destinos de administración (Admin y Secretaría; "Personal", solo Admin: ver {@link officeNav}). */
 export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Panel', icon: 'dashboard', link: '/admin', exact: true },
   { label: 'Afiliaciones', icon: 'how_to_reg', link: '/admin/memberships' },
@@ -37,23 +37,53 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { label: 'Deportes', icon: 'sports_hockey', link: '/admin/sports' },
 ];
 
+/** Solo Admin: quién tiene los roles de administración. */
+export const STAFF_NAV_ITEM: NavItem = {
+  label: 'Personal',
+  icon: 'admin_panel_settings',
+  link: '/admin/staff',
+};
+
+/** Destinos de la sección "Administración" según el rol (vacío si no es personal). */
+export function officeNav(isStaff: boolean, isAdmin: boolean): NavItem[] {
+  if (!isStaff) return [];
+  return isAdmin ? [...ADMIN_NAV, STAFF_NAV_ITEM] : [...ADMIN_NAV];
+}
+
 /** Destinos de quien entrena alguna categoría (asignación vigente, no un rol). */
 export const COACH_NAV: readonly NavItem[] = [
   { label: 'Mis categorías', shortLabel: 'Categorías', icon: 'sports_score', link: '/coach' },
 ];
 
+/** Destinos de quien integra la subcomisión de algún deporte (asignación vigente, no un rol). */
+export const COMMITTEE_NAV: readonly NavItem[] = [
+  { label: 'Subcomisión', icon: 'groups', link: '/committee' },
+];
+
+/** Destinos de la sección de los deportes: los del entrenador y los de la subcomisión, según tenga cada asignación. */
+export function sportsNav(isCoach: boolean, isCommittee: boolean): NavItem[] {
+  return [...(isCoach ? COACH_NAV : []), ...(isCommittee ? COMMITTEE_NAV : [])];
+}
+
+/** Título de esa sección: lo que hace el usuario en los deportes. */
+export function sportsNavTitle(isCoach: boolean, isCommittee: boolean): string {
+  if (isCoach && isCommittee) return 'Deportes';
+  return isCommittee ? 'Subcomisión' : 'Entrenador';
+}
+
 /** La barra inferior admite pocos destinos: con más, los primeros van a la vista y el resto a "Más". */
 export const BOTTOM_BAR_SLOTS = 4;
 
 /**
- * Destinos de la barra inferior en móvil, en el orden de trabajo: administración, entrenador y cuenta. Si no caben,
+ * Destinos de la barra inferior en móvil, en el orden de trabajo: administración, deportes (entrenador y
+ * subcomisión) y cuenta. Si no caben,
  * los primeros van a la vista y el resto a "Más".
  */
 export function bottomBarItems(
-  isAdmin: boolean,
-  isCoach = false,
+  office: readonly NavItem[],
+  sports: readonly NavItem[] = [],
 ): { main: NavItem[]; more: NavItem[] } {
-  const all = [...(isAdmin ? ADMIN_NAV : []), ...(isCoach ? COACH_NAV : []), ...ACCOUNT_NAV];
+  const all = [...office, ...sports, ...ACCOUNT_NAV];
   if (all.length <= BOTTOM_BAR_SLOTS + 1) return { main: all, more: [] };
   return { main: all.slice(0, BOTTOM_BAR_SLOTS - 1), more: all.slice(BOTTOM_BAR_SLOTS - 1) };
 }

@@ -23,6 +23,7 @@ public static class DependencyInjection
 
         services.AddScoped<IMatchesRepository, MatchesRepository>();
         services.AddScoped<ITrainingsRepository, TrainingsRepository>();
+        services.AddScoped<ISportEventsRepository, SportEventsRepository>();
 
         return services;
     }

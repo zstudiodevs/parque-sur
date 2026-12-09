@@ -24,7 +24,9 @@ describe('Notifications page helpers', () => {
     expect(notificationIcon('MemberAdded')).toBe('group');
     expect(notificationIcon('EnrollmentRejected')).toBe('sports');
     expect(notificationIcon('CoachAssigned')).toBe('sports_score');
+    expect(notificationIcon('CommitteeAssigned')).toBe('groups');
     expect(notificationIcon('DuesReminder')).toBe('payments');
+    expect(notificationIcon('SportEventCreated')).toBe('celebration');
   });
 
   it('marks bad news', () => {
@@ -33,6 +35,7 @@ describe('Notifications page helpers', () => {
     expect(isNegative('MembershipApproved')).toBe(false);
     expect(isNegative('PaymentVoided')).toBe(true);
     expect(isNegative('PaymentRegistered')).toBe(false);
+    expect(isNegative('SportEventCancelled')).toBe(true);
   });
 
   it('only follows internal links', () => {

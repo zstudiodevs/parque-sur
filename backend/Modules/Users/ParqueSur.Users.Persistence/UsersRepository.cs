@@ -26,7 +26,9 @@ internal class UsersRepository(
 		User newUser = User.Create(
 			request.FirstName,
 			request.LastName,
-			request.Address,
+			request.Street,
+			request.StreetNumber,
+			request.Unit,
 			request.City,
 			request.BirthDate,
 			request.Gender,
@@ -61,7 +63,9 @@ internal class UsersRepository(
 		var user = await FindActiveUser(userId);
 		user.SetFirstName(request.FirstName);
 		user.SetLastName(request.LastName);
-		user.SetAddress(request.Address);
+		user.SetStreet(request.Street);
+		user.SetStreetNumber(request.StreetNumber);
+		user.SetUnit(request.Unit);
 		user.SetCity(request.City);
 		user.SetBirthDate(request.BirthDate, clock.Today);
 		user.SetGender(request.Gender);

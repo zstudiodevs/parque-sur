@@ -56,3 +56,5 @@ clave-backups.txt
 
 # Emails de desarrollo (.eml de Email:PickupDirectory)
 App_Data/
+# Evidencias de QA tomadas sobre una copia de la base de producción (datos personales reales): no se versionan
+qa/evidencias/

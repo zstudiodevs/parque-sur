@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, authGuard, guestGuard } from './guards/auth.guards';
+import { adminGuard, authGuard, guestGuard, staffGuard } from './guards/auth.guards';
 
 // El orden importa: '/' debe encajar primero con el layout con sesión para que el authGuard
 // redirija a /login. Un padre con path '' encaja con la URL vacía aunque ningún hijo lo haga.
@@ -32,6 +32,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/matches/match-detail').then((m) => m.MatchDetail),
       },
       {
+        path: 'events/:eventId',
+        title: 'Evento · Parque Sur',
+        loadComponent: () => import('./pages/events/event-detail').then((m) => m.EventDetail),
+      },
+      {
         path: 'notifications',
         title: 'Notificaciones · Parque Sur',
         loadComponent: () =>
@@ -41,6 +46,12 @@ export const routes: Routes = [
         path: 'coach',
         title: 'Mis categorías · Parque Sur',
         loadComponent: () => import('./pages/coach/coach-dashboard').then((m) => m.CoachDashboard),
+      },
+      {
+        path: 'committee',
+        title: 'Subcomisión · Parque Sur',
+        loadComponent: () =>
+          import('./pages/committee/committee-dashboard').then((m) => m.CommitteeDashboard),
       },
       {
         path: 'coach/categories/:categoryId',
@@ -56,7 +67,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        canActivate: [adminGuard],
+        // Admin y Secretaría; "Personal" solo Admin
+        canActivate: [staffGuard],
         children: [
           {
             path: '',
@@ -118,6 +130,12 @@ export const routes: Routes = [
               import('./pages/admin/enrollments-list/enrollments-list').then(
                 (m) => m.EnrollmentsList,
               ),
+          },
+          {
+            path: 'staff',
+            title: 'Personal · Parque Sur',
+            canActivate: [adminGuard],
+            loadComponent: () => import('./pages/admin/staff/staff').then((m) => m.Staff),
           },
         ],
       },

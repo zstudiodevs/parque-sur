@@ -70,11 +70,19 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   CoachNotActiveMember:
     'Esa persona no es socia activa del club. Todo el personal tiene que ser socio para entrenar.',
   CoachAlreadyAssigned: 'Esa persona ya entrena esa categoría.',
-  NotCoachOfCategory: 'Solo quien entrena esta categoría puede ver su plantel.',
+  NotCoachOfCategory:
+    'Solo quien entrena esta categoría o integra la subcomisión de su deporte puede ver su plantel.',
   CoachAssignmentNotFound: 'La asignación no existe.',
   CoachAssignmentNotEndable: 'Esa asignación ya terminó.',
   CoachCategoryNotAvailable: 'Esa categoría o su deporte no están activos.',
   CoachRoleInvalid: 'Elige el rol del entrenador.',
+  CommitteeNotActiveMember:
+    'Esa persona no es socia activa del club: solo los socios activos integran una subcomisión.',
+  CommitteeAlreadyAssigned: 'Esa persona ya integra la subcomisión de ese deporte.',
+  CommitteeAssignmentNotFound: 'La asignación no existe.',
+  CommitteeAssignmentNotEndable: 'Esa asignación ya terminó.',
+  CommitteeSportNotFound: 'El deporte no existe.',
+  CommitteeSportNotAvailable: 'Ese deporte no está activo.',
 
   // Schedule: partidos y citaciones
   MatchNotFound: 'El partido no existe.',
@@ -97,6 +105,27 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   MatchNotesMaxLength: 'Las indicaciones son demasiado largas.',
   CallupResponseInvalid: 'Elige si va o no va.',
   CallupNoteMaxLength: 'La aclaración es demasiado larga.',
+
+  // Schedule: eventos del deporte
+  SportEventNotFound: 'El evento no existe.',
+  NotEventManager: 'Solo la subcomisión del deporte y la administración gestionan sus eventos.',
+  SportEventAccessDenied:
+    'Este evento no es de tu subcomisión ni está dirigido a nadie de tu grupo.',
+  CannotRespondSportEvent: 'Solo el socio o el titular de su grupo pueden contestar.',
+  SportEventSportNotFound: 'El deporte no existe.',
+  SportEventSportNotAvailable: 'Ese deporte no está activo.',
+  SportEventCategoryNotAvailable: 'Elige categorías activas del deporte.',
+  SportEventMemberNotInvited: 'El evento no está dirigido a ese socio.',
+  SportEventStartsInPast: 'El evento tiene que ser en el futuro.',
+  SportEventEndsBeforeStart: 'El fin tiene que ser después del inicio.',
+  SportEventCancelled: 'El evento está suspendido.',
+  SportEventAlreadyStarted: 'El evento ya empezó: no se puede cambiar.',
+  SportEventTitleNullOrEmpty: 'Escribe el nombre del evento.',
+  SportEventTitleMinLength: 'El nombre del evento es demasiado corto.',
+  SportEventTitleMaxLength: 'El nombre del evento es demasiado largo.',
+  SportEventDescriptionMaxLength: 'La descripción es demasiado larga.',
+  SportEventLocationMaxLength: 'El lugar es demasiado largo.',
+  SportEventResponseInvalid: 'Elige si vas o no vas.',
 
   // Schedule: entrenamientos
   TrainingSlotNotFound: 'El horario de entrenamiento no existe.',
@@ -131,6 +160,12 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   PaymentAlreadyVoided: 'El pago ya está anulado.',
   VoidReasonNullOrEmpty: 'Indica el motivo.',
   VoidReasonMaxLength: 'El motivo es demasiado largo.',
+  // Personal (Users)
+  StaffUserNotFound: 'No hay ninguna cuenta con ese email.',
+  StaffRoleUnknown: 'Elige un rol.',
+  StaffRoleAlreadyAssigned: 'Esa persona ya tiene ese rol.',
+  StaffRoleNotAssigned: 'Esa persona ya no tiene ese rol.',
+  CannotRemoveOwnAdmin: 'No puedes quitarte tu propio rol de administrador.',
 };
 
 /** Traduce un error de la API (ProblemDetails en inglés) a un mensaje para el usuario. */

@@ -223,7 +223,7 @@ public class AuthEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
     public async Task UpdateProfile_SavesAndReturnsUser()
     {
         var user = await SignIn("juana@parquesur.test");
-        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Female, "+5493411234567");
+        UpdateProfileRequest request = new("Ana", "Gómez", "Calle Falsa", "123", null, "Funes", new DateOnly(1985, 1, 2), Gender.Female, "+5493411234567");
 
         var updated = await Read<UserDto>(await user.Client.PutAsJsonAsync("/api/Users/me", request, Json, Ct));
 
@@ -232,10 +232,27 @@ public class AuthEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Register_NormalizesNamesAndAddress()
+    {
+        var request = NewUser("maria@parquesur.test", firstName: "  MARIA del carmen", lastName: "de la FUENTE") with
+        {
+            Street = "9 DE JULIO", StreetNumber = "0123", Unit = "4b", City = "san nicolás de los arroyos",
+        };
+        await Register(request);
+        var tokens = await Login("maria@parquesur.test");
+
+        var user = await Read<UserDto>(await WithToken(tokens.AccessToken).GetAsync("/api/Auth/me", Ct));
+
+        Assert.Equal(("Maria del Carmen", "De la Fuente"), (user.FirstName, user.LastName));
+        Assert.Equal(("9 de Julio", "123", "4B", "San Nicolás de los Arroyos"), (user.Street, user.StreetNumber, user.Unit, user.City));
+        Assert.Equal("San Nicolás de los Arroyos - 9 de Julio 123 - 4B", user.Address);
+    }
+
+    [Fact]
     public async Task UpdateProfile_InvalidData_ReturnsBadRequest()
     {
         var user = await SignIn("juana@parquesur.test");
-        UpdateProfileRequest request = new("A", "Gómez", "Calle Falsa 123", "Funes", new DateOnly(1985, 1, 2), Gender.Female, "+5493411234567");
+        UpdateProfileRequest request = new("A", "Gómez", "Calle Falsa", "123", null, "Funes", new DateOnly(1985, 1, 2), Gender.Female, "+5493411234567");
 
         await Problem(await user.Client.PutAsJsonAsync("/api/Users/me", request, Json, Ct), HttpStatusCode.BadRequest);
     }

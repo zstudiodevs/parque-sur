@@ -14,7 +14,10 @@ const user = (overrides: Partial<User> = {}): User => ({
   firstName: 'Ana',
   lastName: 'Pérez',
   email: 'ana@example.com',
-  address: 'Calle 1',
+  address: 'Rosario - Calle 1',
+  street: 'Calle',
+  streetNumber: '1',
+  unit: null,
   city: 'Rosario',
   birthDate: '1990-05-01',
   gender: 'Female',
@@ -96,6 +99,22 @@ describe('Profile', () => {
       expect(input('bday').value).toBe('01/05/1990');
       expect(input('tel-area-code').value + input('tel-local').value).toBe('3411234567');
       expect(input('address-level2').value).toBe('Rosario');
+      expect(input('address-line1').value).toBe('Calle');
+      expect(el.querySelector<HTMLInputElement>('.address-number input')!.value).toBe('1');
+      expect(el.querySelector('.address-notice')).toBeNull();
+    });
+
+    it('asks an account from before the split address to complete the number', async () => {
+      await render(user({ street: 'Calle 1 piso 3', streetNumber: null, unit: null }));
+
+      expect(el.querySelector('.address-notice')?.textContent).toContain('va por partes');
+      expect(input('address-line1').value).toBe('Calle 1 piso 3');
+      expect(el.querySelector<HTMLInputElement>('.address-number input')!.value).toBe('');
+
+      await submit(forms()[0]);
+
+      expect(users.updateProfile).not.toHaveBeenCalled();
+      expect(el.textContent).toContain('Introduce el número');
     });
 
     it('only lets save when something changed', async () => {
@@ -118,7 +137,9 @@ describe('Profile', () => {
       expect(users.updateProfile).toHaveBeenCalledWith({
         firstName: ' Anabela ',
         lastName: 'Pérez',
-        address: 'Calle 1',
+        street: 'Calle',
+        streetNumber: '1',
+        unit: null,
         city: 'Funes',
         birthDate: '1990-05-01',
         gender: 'Female',

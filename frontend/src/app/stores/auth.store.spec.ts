@@ -41,7 +41,10 @@ describe('AuthStore', () => {
       firstName: 'Test',
       lastName: 'User',
       email: 'test@example.com',
-      address: 'Calle 1',
+      address: 'Rosario - Calle 1',
+      street: 'Calle',
+      streetNumber: '1',
+      unit: null,
       city: 'Pamplona',
       birthDate: '1990-01-01',
       gender: 'Female',
@@ -81,5 +84,16 @@ describe('AuthStore', () => {
 
     store.setTokens({ accessToken: fakeJwt({ sub: '1', role: ['Staff'] }), refreshToken: 'r' });
     expect(store.isAdmin()).toBe(false);
+  });
+
+  it('exposes isStaff for the Admin and the Secretary roles', () => {
+    const store = createStore();
+    expect(store.isStaff()).toBe(false);
+
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Secretary' }), refreshToken: 'r' });
+    expect([store.isStaff(), store.isAdmin()]).toEqual([true, false]);
+
+    store.setTokens({ accessToken: fakeJwt({ sub: '1', role: 'Admin' }), refreshToken: 'r' });
+    expect([store.isStaff(), store.isAdmin()]).toEqual([true, true]);
   });
 });

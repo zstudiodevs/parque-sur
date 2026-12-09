@@ -43,7 +43,7 @@ public class CoachesController(ICoachesService coachesService) : ControllerBase
     }
 
     /// <summary>Asignaciones vigentes y programadas (y, con <c>includeEnded</c>, también las terminadas).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<CoachAssignmentDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Search(
@@ -54,7 +54,7 @@ public class CoachesController(ICoachesService coachesService) : ControllerBase
     }
 
     /// <summary>Asigna un socio activo (por el email de su cuenta) como entrenador de una categoría.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost]
     [ProducesResponseType<CoachAssignmentDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -67,7 +67,7 @@ public class CoachesController(ICoachesService coachesService) : ControllerBase
     }
 
     /// <summary>Deja de entrenar la categoría desde hoy (si no había empezado, la asignación se borra).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{assignmentId:guid}/end")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

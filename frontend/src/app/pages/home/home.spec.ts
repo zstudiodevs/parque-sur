@@ -7,7 +7,10 @@ import { Observable, of, throwError } from 'rxjs';
 import { testMembership, testSport } from '../../components/membership/membership.testing';
 import { callup, match } from '../../components/match/match.testing';
 import { MatchesService } from '../../services/matches.service';
+import { SportEventsService } from '../../services/sport-events.service';
 import { TrainingsService } from '../../services/trainings.service';
+import { attendee, sportEvent } from '../../components/sport-event/sport-event.testing';
+import { SportEvent } from '../../types/sport-event.type';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
 import { OnboardingStore } from '../../stores/onboarding.store';
@@ -44,6 +47,7 @@ describe('Home', () => {
   let el: HTMLElement;
   let matches: { getMine: ReturnType<typeof vi.fn>; respond: ReturnType<typeof vi.fn> };
   let trainings: { getMine: ReturnType<typeof vi.fn> };
+  let events: { getMine: ReturnType<typeof vi.fn>; respond: ReturnType<typeof vi.fn> };
   let snackBar: { open: ReturnType<typeof vi.fn> };
   const lastReceived = signal<AppNotification | null>(null);
   const onboarding = {
@@ -57,9 +61,11 @@ describe('Home', () => {
   async function render(
     agenda: Observable<Match[]> = of([mine]),
     week: Observable<TrainingOccurrence[]> = of([training()]),
+    upcomingEvents: Observable<SportEvent[]> = of([]),
   ) {
     matches = { getMine: vi.fn().mockReturnValue(agenda), respond: vi.fn() };
     trainings = { getMine: vi.fn().mockReturnValue(week) };
+    events = { getMine: vi.fn().mockReturnValue(upcomingEvents), respond: vi.fn() };
     snackBar = { open: vi.fn() };
     lastReceived.set(null);
     sports = {
@@ -73,6 +79,7 @@ describe('Home', () => {
         provideRouter([]),
         { provide: MatchesService, useValue: matches },
         { provide: TrainingsService, useValue: trainings },
+        { provide: SportEventsService, useValue: events },
         { provide: NotificationsStore, useValue: { lastReceived } },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: OnboardingStore, useValue: onboarding },
@@ -84,7 +91,10 @@ describe('Home', () => {
       firstName: 'Ana',
       lastName: 'Pérez',
       email: 'ana@example.com',
-      address: 'Calle 1',
+      address: 'Rosario - Calle 1',
+      street: 'Calle',
+      streetNumber: '1',
+      unit: null,
       city: 'Rosario',
       birthDate: '1990-01-01',
       gender: 'Female',
@@ -253,5 +263,29 @@ describe('Home', () => {
 
     expect(matches.getMine).toHaveBeenCalledTimes(2);
     expect(trainings.getMine).toHaveBeenCalledTimes(2);
+  });
+
+  it('hides the events section when there are none', async () => {
+    await render();
+
+    expect(events.getMine).toHaveBeenCalled();
+    expect(el.textContent).not.toContain('Próximos eventos');
+  });
+
+  it('shows the upcoming events and answers them', async () => {
+    const event = sportEvent({
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      attendees: [attendee({ isMine: true, canRespond: true })],
+    });
+    await render(of([]), of([]), of([event]));
+    events.respond.mockReturnValue(of({ ...event, goingCount: 1 }));
+
+    expect(el.textContent).toContain('Próximos eventos');
+    const going = el.querySelector<HTMLButtonElement>('app-sport-event-card .answer button')!;
+    going.click();
+    await fixture.whenStable();
+
+    expect(events.respond).toHaveBeenCalledWith('e1', 'p1', 'Confirmed');
+    expect(snackBar.open).toHaveBeenCalledWith('Avisaste que va', undefined, { duration: 3000 });
   });
 });

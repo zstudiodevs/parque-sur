@@ -1,0 +1,72 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow reveal" style="--i: 0">Administración</p>
+    <h1 class="reveal" style="--i: 1">Personal</h1>
+  </div>
+  <div class="header-actions reveal" style="--i: 2">
+    <button mat-flat-button type="button" (click)="add()">
+      <mat-icon>person_add</mat-icon>
+      Agregar
+    </button>
+  </div>
+</header>
+
+<dl class="legend surface reveal" style="--i: 3">
+  @for (info of roleLegend; track info.label) {
+    <div>
+      <dt>{{ info.label }}</dt>
+      <dd>{{ info.description }}</dd>
+    </div>
+  }
+</dl>
+
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (staff.isLoading() && !staff.hasValue()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (list().length === 0) {
+  <div class="state surface">
+    <mat-icon>admin_panel_settings</mat-icon>
+    <p>Nadie tiene roles de administración todavía.</p>
+  </div>
+} @else {
+  <ul class="surface people reveal" style="--i: 4" aria-label="Personal">
+    @for (member of list(); track member.userId) {
+      <li>
+        <div class="person">
+          <span class="name">{{ member.firstName }} {{ member.lastName }}</span>
+          <span class="muted">{{ member.email }}</span>
+        </div>
+        <div class="roles">
+          @for (role of member.roles; track role) {
+            <span class="role">
+              <span class="badge positive">{{ roleInfo[role].label }}</span>
+              @if (canRemove(member, role)) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="remove(member, role)"
+                  [attr.aria-label]="
+                    'Quitar el rol ' +
+                    roleInfo[role].label +
+                    ' a ' +
+                    member.firstName +
+                    ' ' +
+                    member.lastName
+                  "
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              }
+            </span>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

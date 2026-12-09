@@ -27,5 +27,6 @@ public class ScheduleApplicationRegistrationTests
         using var scope = provider.CreateScope();
 
         Assert.NotNull(scope.ServiceProvider.GetService<IMatchesService>());
+        Assert.NotNull(scope.ServiceProvider.GetService<ISportEventsService>());
     }
 }

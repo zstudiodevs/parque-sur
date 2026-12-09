@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IMembershipsService, MembershipsService>();
         services.AddScoped<IEnrollmentsService, EnrollmentsService>();
         services.AddScoped<ICoachesService, CoachesService>();
+        services.AddScoped<ICommitteesService, CommitteesService>();
         services.AddScoped<IMembershipFees, MembershipFees>();
         return services;
     }

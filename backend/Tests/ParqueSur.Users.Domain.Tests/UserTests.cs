@@ -12,9 +12,12 @@ public class UserTests
     private static readonly DateOnly Today = new(2026, 9, 27);
 
     private static User Create() =>
-        User.Create("Juana", "Pérez", "Av. Siempre Viva 742", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, "juana@parquesur.test", "+5491123456789", Today);
+        User.Create("Juana", "Pérez", "Av. Siempre Viva", "742", "4B", "Rosario", new DateOnly(1990, 5, 20), Gender.Female, "juana@parquesur.test", "+5491123456789", Today);
 
     private static string Text(int length) => new('a', length);
+
+    /// <summary>Texto de ese largo que ya está normalizado ("Aaaa"): se guarda igual.</summary>
+    private static string Name(int length) => "A" + new string('a', length - 1);
 
     [Fact]
     public void Create_SetsAllData()
@@ -23,7 +26,9 @@ public class UserTests
 
         Assert.Equal("Juana", user.FirstName);
         Assert.Equal("Pérez", user.LastName);
-        Assert.Equal("Av. Siempre Viva 742", user.Address);
+        Assert.Equal("Av. Siempre Viva", user.Street);
+        Assert.Equal("742", user.StreetNumber);
+        Assert.Equal("4B", user.Unit);
         Assert.Equal("Rosario", user.City);
         Assert.Equal(new DateOnly(1990, 5, 20), user.BirthDate);
         Assert.Equal(Gender.Female, user.Gender);
@@ -51,7 +56,9 @@ public class UserTests
     {
         ["FirstName"] = (u, v) => u.SetFirstName(v),
         ["LastName"] = (u, v) => u.SetLastName(v),
-        ["Address"] = (u, v) => u.SetAddress(v),
+        ["Street"] = (u, v) => u.SetStreet(v),
+        ["StreetNumber"] = (u, v) => u.SetStreetNumber(v),
+        ["Unit"] = (u, v) => u.SetUnit(v),
         ["City"] = (u, v) => u.SetCity(v),
         ["Email"] = (u, v) => u.SetEmail(v),
         ["PhoneNumber"] = (u, v) => u.SetPhoneNumber(v),
@@ -67,10 +74,19 @@ public class UserTests
         { "LastName", "", typeof(LastNameNullOrEmptyException) },
         { "LastName", Text(UserConstants.LastNameMinLength - 1), typeof(LastNameMinLengthException) },
         { "LastName", Text(UserConstants.LastNameMaxLength + 1), typeof(LastNameMaxLengthException) },
-        { "Address", null, typeof(AddressNullOrEmptyException) },
-        { "Address", "", typeof(AddressNullOrEmptyException) },
-        { "Address", Text(UserConstants.AddressMinLength - 1), typeof(AddressMinLengthException) },
-        { "Address", Text(UserConstants.AddressMaxLength + 1), typeof(AddressMaxLengthException) },
+        { "FirstName", "   ", typeof(FirstNameNullOrEmptyException) },
+        // Los largos se miden después de normalizar: los espacios de más no cuentan
+        { "FirstName", "  ab  ", typeof(FirstNameMinLengthException) },
+        { "Street", null, typeof(StreetNullOrEmptyException) },
+        { "Street", "", typeof(StreetNullOrEmptyException) },
+        { "Street", Text(UserConstants.StreetMinLength - 1), typeof(StreetMinLengthException) },
+        { "Street", Text(UserConstants.StreetMaxLength + 1), typeof(StreetMaxLengthException) },
+        { "StreetNumber", null, typeof(StreetNumberNullOrEmptyException) },
+        { "StreetNumber", " ", typeof(StreetNumberNullOrEmptyException) },
+        { "StreetNumber", "1234567", typeof(StreetNumberInvalidException) },
+        { "StreetNumber", "12A", typeof(StreetNumberInvalidException) },
+        { "StreetNumber", "sin número", typeof(StreetNumberInvalidException) },
+        { "Unit", Text(UserConstants.UnitMaxLength + 1), typeof(UnitMaxLengthException) },
         { "City", null, typeof(CityNullOrEmptyException) },
         { "City", "", typeof(CityNullOrEmptyException) },
         { "City", Text(UserConstants.CityMinLength - 1), typeof(CityMinLengthException) },
@@ -105,14 +121,18 @@ public class UserTests
 
     public static TheoryData<string, string> ValidValues => new()
     {
-        { "FirstName", Text(UserConstants.FirstNameMinLength) },
-        { "FirstName", Text(UserConstants.FirstNameMaxLength) },
-        { "LastName", Text(UserConstants.LastNameMinLength) },
-        { "LastName", Text(UserConstants.LastNameMaxLength) },
-        { "Address", Text(UserConstants.AddressMinLength) },
-        { "Address", Text(UserConstants.AddressMaxLength) },
-        { "City", Text(UserConstants.CityMinLength) },
-        { "City", Text(UserConstants.CityMaxLength) },
+        { "FirstName", Name(UserConstants.FirstNameMinLength) },
+        { "FirstName", Name(UserConstants.FirstNameMaxLength) },
+        { "LastName", Name(UserConstants.LastNameMinLength) },
+        { "LastName", Name(UserConstants.LastNameMaxLength) },
+        { "Street", Name(UserConstants.StreetMinLength) },
+        { "Street", Name(UserConstants.StreetMaxLength) },
+        { "StreetNumber", "1" },
+        { "StreetNumber", new string('9', UserConstants.StreetNumberMaxLength) },
+        { "StreetNumber", "S/N" },
+        { "Unit", new string('1', UserConstants.UnitMaxLength) },
+        { "City", Name(UserConstants.CityMinLength) },
+        { "City", Name(UserConstants.CityMaxLength) },
         { "Email", Text(UserConstants.EmailMaxLength - 10) + "@parque.co" },
         { "PhoneNumber", new string('1', UserConstants.PhoneNumberMinLength) },
         { "PhoneNumber", "+" + new string('1', UserConstants.PhoneNumberMaxLength - 1) },
@@ -144,6 +164,64 @@ public class UserTests
     [Fact]
     public void SetBirthDate_InFuture_Throws() =>
         Assert.Throws<BirthDateInFutureException>(() => Create().SetBirthDate(Today.AddDays(1), Today));
+
+    [Fact]
+    public void SetBirthDate_From1900_Succeeds()
+    {
+        var user = Create();
+
+        user.SetBirthDate(new DateOnly(1900, 1, 1), Today);
+
+        Assert.Equal(new DateOnly(1900, 1, 1), user.BirthDate);
+    }
+
+    [Fact]
+    public void SetBirthDate_Before1900_Throws() =>
+        Assert.Throws<BirthDateTooOldException>(() => Create().SetBirthDate(new DateOnly(1899, 12, 31), Today));
+
+    // --- Normalización ---------------------------------------------------------------------------
+
+    [Fact]
+    public void Create_NormalizesNamesAndAddress()
+    {
+        var user = User.Create(
+            "  MARIA  del carmen ", "de la FUENTE", "9 DE JULIO", "0123", "4b", "san nicolás de los arroyos",
+            new DateOnly(1990, 5, 20), Gender.Female, "maria@parquesur.test", "+5491123456789", Today);
+
+        Assert.Equal("Maria del Carmen", user.FirstName);
+        Assert.Equal("De la Fuente", user.LastName);
+        Assert.Equal("9 de Julio", user.Street);
+        Assert.Equal("123", user.StreetNumber);
+        Assert.Equal("4B", user.Unit);
+        Assert.Equal("San Nicolás de los Arroyos", user.City);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetUnit_Empty_ClearsIt(string? unit)
+    {
+        var user = Create();
+
+        user.SetUnit(unit);
+
+        Assert.Null(user.Unit);
+    }
+
+    [Fact]
+    public void FormattedAddress_JoinsCityStreetNumberAndUnit() =>
+        Assert.Equal("Rosario - Av. Siempre Viva 742 - 4B", Create().FormattedAddress);
+
+    [Fact]
+    public void FormattedAddress_WithoutUnit_OmitsTheLastPart()
+    {
+        var user = Create();
+
+        user.SetUnit(null);
+
+        Assert.Equal("Rosario - Av. Siempre Viva 742", user.FormattedAddress);
+    }
 
     [Fact]
     public void SetGender_Invalid_Throws() =>

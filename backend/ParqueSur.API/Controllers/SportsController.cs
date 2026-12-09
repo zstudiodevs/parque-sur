@@ -18,7 +18,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetSports([FromQuery] bool includeInactive, CancellationToken cancellationToken)
     {
-        if (includeInactive && !User.IsInRole(Roles.Admin))
+        if (includeInactive && !User.IsStaff())
             return Forbid();
 
         var result = await sportsService.GetSportsAsync(includeInactive, cancellationToken);
@@ -31,11 +31,11 @@ public class SportsController(ISportsService sportsService) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetSport(Guid sportId, CancellationToken cancellationToken)
     {
-        var result = await sportsService.GetSportAsync(sportId, User.IsInRole(Roles.Admin), cancellationToken);
+        var result = await sportsService.GetSportAsync(sportId, User.IsStaff(), cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost]
     [ProducesResponseType<SportDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -48,7 +48,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
             : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPut("{sportId:guid}")]
     [ProducesResponseType<SportDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -60,21 +60,21 @@ public class SportsController(ISportsService sportsService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/activate")]
     [ProducesResponseType<SportDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<IActionResult> ActivateSport(Guid sportId, CancellationToken cancellationToken) =>
         SetSportActive(sportId, true, cancellationToken);
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/deactivate")]
     [ProducesResponseType<SportDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<IActionResult> DeactivateSport(Guid sportId, CancellationToken cancellationToken) =>
         SetSportActive(sportId, false, cancellationToken);
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/categories")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -87,7 +87,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
             : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPut("{sportId:guid}/categories/{categoryId:guid}")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -98,14 +98,14 @@ public class SportsController(ISportsService sportsService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/categories/{categoryId:guid}/activate")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<IActionResult> ActivateCategory(Guid sportId, Guid categoryId, CancellationToken cancellationToken) =>
         SetCategoryActive(sportId, categoryId, true, cancellationToken);
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/categories/{categoryId:guid}/deactivate")]
     [ProducesResponseType<CategoryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -113,7 +113,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
         SetCategoryActive(sportId, categoryId, false, cancellationToken);
 
     /// <summary>Historial de aranceles, del más reciente al más antiguo (incluye los programados).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("{sportId:guid}/fees")]
     [ProducesResponseType<IReadOnlyList<SportFeeDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -123,7 +123,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{sportId:guid}/fees")]
     [ProducesResponseType<SportFeeDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -137,7 +137,7 @@ public class SportsController(ISportsService sportsService) : ControllerBase
     }
 
     /// <summary>Quita un arancel programado. Los que ya empezaron no se pueden quitar.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpDelete("{sportId:guid}/fees/{feeId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

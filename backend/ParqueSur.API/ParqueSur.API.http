@@ -15,13 +15,16 @@ Content-Type: application/json
 {
   "firstName": "John",
   "lastName": "Doe",
-  "address": "Calle Mayor 1",
+  "street": "Calle Mayor",
+  "streetNumber": "1",
+  "unit": "4B",
   "city": "Pamplona",
   "birthDate": "1990-01-01",
   "gender": "Male",
   "email": "user@example.com",
   "phoneNumber": "+34600000000",
-  "password": "Password123!"
+  "password": "Password123!",
+  "acceptPrivacyPolicy": true
 }
 
 ###
@@ -70,7 +73,9 @@ Content-Type: application/json
 {
   "firstName": "John",
   "lastName": "Doe",
-  "address": "Calle Nueva 2",
+  "street": "Calle Nueva",
+  "streetNumber": "2",
+  "unit": null,
   "city": "Tudela",
   "birthDate": "1990-01-01",
   "gender": "Male",

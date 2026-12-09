@@ -14,6 +14,9 @@ namespace ParqueSur.Schedule.Persistence.Tests;
 
 public class ScheduleDatabaseFixture() : DatabaseFixture(
     "Schedule",
+    "\"Schedule\".\"SportEventResponses\"",
+    "\"Schedule\".\"SportEventCategories\"",
+    "\"Schedule\".\"SportEvents\"",
     "\"Schedule\".\"TrainingCancellations\"",
     "\"Schedule\".\"TrainingSlots\"",
     "\"Schedule\".\"MatchCallups\"",

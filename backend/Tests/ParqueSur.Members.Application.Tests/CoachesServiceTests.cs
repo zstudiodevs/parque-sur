@@ -167,6 +167,34 @@ public class CoachesServiceTests : MembersServiceTest
         Assert.Equal(("", (DateOnly?)null, (int?)null, (RosterContactDto?)null), (player.FirstName, player.BirthDate, player.SportAge, player.Guardian));
     }
 
+    [Fact]
+    public async Task GetMyRoster_ByCommitteeOfTheSport_HasNoCoachRole()
+    {
+        var userId = Guid.NewGuid();
+        var category = CategoryInfo();
+        GivenCategories(category);
+        committees.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>())
+            .Returns([new CommitteeAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), userId, category.SportId, Today, null)]);
+        memberships.GetCategoryRoster(category.Id, Arg.Any<CancellationToken>()).Returns([]);
+
+        var roster = Success(await service.GetMyRosterAsync(userId, category.Id, Ct));
+
+        Assert.Equal((category.Id, (CoachRole?)null), (roster.CategoryId, roster.Role));
+    }
+
+    [Fact]
+    public async Task GetMyRoster_ByCommitteeOfAnotherSport_ReturnsForbidden()
+    {
+        var userId = Guid.NewGuid();
+        var category = CategoryInfo();
+        GivenCategories(category);
+        committees.GetCurrentAssignmentsOfUser(userId, Arg.Any<CancellationToken>())
+            .Returns([new CommitteeAssignmentDataDto(Guid.NewGuid(), Guid.NewGuid(), userId, Guid.NewGuid(), Today, null)]);
+
+        AssertFailure(await service.GetMyRosterAsync(userId, category.Id, Ct), OperationErrorType.Forbidden, "NotCoachOfCategory");
+        await memberships.DidNotReceiveWithAnyArgs().GetCategoryRoster(default, Ct);
+    }
+
     // --- Listado (Admin) -------------------------------------------------------------------------
 
     [Fact]

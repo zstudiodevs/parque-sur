@@ -79,7 +79,8 @@ export interface CoachRoster {
   categoryGender: CategoryGender;
   minAge: number | null;
   maxAge: number | null;
-  role: CoachRole;
+  /** Rol con que la entrena el usuario; null si la ve como integrante de la subcomisión del deporte. */
+  role: CoachRole | null;
   /** Año con el que se calcula la edad deportiva. */
   sportAgeYear: number;
   activeCount: number;

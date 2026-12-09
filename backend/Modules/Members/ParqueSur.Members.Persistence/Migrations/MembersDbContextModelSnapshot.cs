@@ -242,6 +242,40 @@ namespace ParqueSur.Members.Persistence.Migrations
                     b.ToTable("PlanFees", "Members");
                 });
 
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.SportCommitteeAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SportId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("To")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SportId");
+
+                    b.HasIndex("MemberId", "SportId")
+                        .IsUnique()
+                        .HasFilter("\"To\" IS NULL");
+
+                    b.ToTable("SportCommitteeAssignments", "Members");
+                });
+
             modelBuilder.Entity("ParqueSur.Members.Domain.Entities.SportEnrollment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -333,6 +367,15 @@ namespace ParqueSur.Members.Persistence.Migrations
                         .WithMany("Fees")
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ParqueSur.Members.Domain.Entities.SportCommitteeAssignment", b =>
+                {
+                    b.HasOne("ParqueSur.Members.Domain.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

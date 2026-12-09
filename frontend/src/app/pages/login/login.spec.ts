@@ -87,6 +87,20 @@ describe('Login', () => {
     store.clear();
   });
 
+  it('sends the secretary to the admin dashboard too', async () => {
+    const store = TestBed.inject(AuthStore);
+    authService.login.mockImplementation(() => {
+      store.setTokens({ accessToken: fakeJwt({ role: 'Secretary' }), refreshToken: 'refresh' });
+      return of({});
+    });
+    setInput('input[type=email]', 'sofia@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin');
+    store.clear();
+  });
+
   it('keeps a specific return url for admins', async () => {
     const store = TestBed.inject(AuthStore);
     authService.login.mockImplementation(() => {

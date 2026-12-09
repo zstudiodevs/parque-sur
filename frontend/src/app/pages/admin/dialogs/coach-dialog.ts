@@ -27,6 +27,7 @@ import {
 import { Category, CATEGORY_GENDER_OPTIONS } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../../utils/dates';
+import { DateMask } from '../../../utils/date-mask';
 
 export interface CoachDialogData {
   /** Categorías entre las que elegir (las activas del deporte). */
@@ -53,6 +54,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
   imports: [
     FormField,
     MatButtonModule,
+    DateMask,
     MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -117,6 +119,7 @@ const DATE_ERROR_MESSAGES: Record<string, string> = {
               matInput
               inputmode="numeric"
               placeholder="dd/mm/aaaa"
+              appDateMask
               [matDatepicker]="fromPicker"
               [formField]="coachForm.from"
             />

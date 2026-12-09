@@ -19,14 +19,14 @@ public class PlansController(IPlansService plansService) : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetPlans([FromQuery] bool includeAll, CancellationToken cancellationToken)
     {
-        if (includeAll && !User.IsInRole(Roles.Admin))
+        if (includeAll && !User.IsStaff())
             return Forbid();
 
         var result = await plansService.GetPlansAsync(includeAll, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("{planId:guid}")]
     [ProducesResponseType<PlanDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -36,7 +36,7 @@ public class PlansController(IPlansService plansService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost]
     [ProducesResponseType<PlanDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -49,7 +49,7 @@ public class PlansController(IPlansService plansService) : ControllerBase
             : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPut("{planId:guid}")]
     [ProducesResponseType<PlanDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -61,14 +61,14 @@ public class PlansController(IPlansService plansService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{planId:guid}/activate")]
     [ProducesResponseType<PlanDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public Task<IActionResult> ActivatePlan(Guid planId, CancellationToken cancellationToken) =>
         SetPlanActive(planId, true, cancellationToken);
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{planId:guid}/deactivate")]
     [ProducesResponseType<PlanDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -76,7 +76,7 @@ public class PlansController(IPlansService plansService) : ControllerBase
         SetPlanActive(planId, false, cancellationToken);
 
     /// <summary>Historial de cuotas, de la más reciente a la más antigua (incluye las programadas).</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpGet("{planId:guid}/fees")]
     [ProducesResponseType<IReadOnlyList<PlanFeeDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -86,7 +86,7 @@ public class PlansController(IPlansService plansService) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
     }
 
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpPost("{planId:guid}/fees")]
     [ProducesResponseType<PlanFeeDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -100,7 +100,7 @@ public class PlansController(IPlansService plansService) : ControllerBase
     }
 
     /// <summary>Quita una cuota programada. Las que ya empezaron no se pueden quitar.</summary>
-    [Authorize(Roles = Roles.Admin)]
+    [Authorize(Policy = Policies.Staff)]
     [HttpDelete("{planId:guid}/fees/{feeId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -48,7 +48,7 @@ public class DuesRemindersJobTests
         Assert.All(notifications, n => Assert.Equal((NotificationType.DuesReminder, "/membership", true, true), (n.Type, n.Link, n.SendEmail, n.SendWhatsApp)));
         var first = notifications.Single(n => n.UserId == marta);
         Assert.Equal("Cuota de septiembre: $ 45.000", first.Title);
-        Assert.Equal("Vence el 10/09. Además tenés pendiente: julio $ 42.000, agosto $ 42.000. Total a pagar: $ 129.000.", first.Body);
+        Assert.Equal("Vence el 10/09. Además tienes pendiente: julio $ 42.000, agosto $ 42.000. Total a pagar: $ 129.000.", first.Body);
         var second = notifications.Single(n => n.UserId == pedro);
         Assert.Equal(("Cuota de septiembre: $ 30.000,50", "Vence el 10/09."), (second.Title, second.Body));
         await billing.Received(1).MarkReminded(
@@ -83,7 +83,7 @@ public class DuesRemindersJobTests
         var reminder = new DuesReminderDto(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "2027-01", new DateOnly(2027, 1, 10), 45000m,
             [new PendingChargeDto("2026-12", new DateOnly(2026, 12, 10), 40000m, true)]);
 
-        Assert.Equal("Vence el 10/01. Además tenés pendiente: diciembre 2026 $ 40.000. Total a pagar: $ 85.000.",
+        Assert.Equal("Vence el 10/01. Además tienes pendiente: diciembre 2026 $ 40.000. Total a pagar: $ 85.000.",
             BillingNotifier.DuesReminderBody(reminder, 2027));
         Assert.Equal("Cuota de enero: $ 45.000", BillingNotifier.DuesReminderTitle(reminder, 2027));
     }

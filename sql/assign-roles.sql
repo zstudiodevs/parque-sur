@@ -3,7 +3,8 @@
 
     Uso: completar user_id y la lista roles (al principio del bloque) y ejecutar contra la base de la API: con psql
     (psql -d parquesur -f sql/assign-roles.sql) o pegándolo en el editor SQL de Supabase.
-    - Los roles deben existir: los crea IdentitySeeder al arrancar la API (lista en Users.Contracts/Authorization/Roles.cs).
+    - Para el primer Admin: después, el Admin da y quita roles desde la app (Administración > Personal, /api/Staff).
+    - Roles válidos: 'Admin' y 'Secretary'. Deben existir: los crea IdentitySeeder al arrancar la API (lista en Users.Contracts/Authorization/Roles.cs).
     - Es idempotente: los roles que el usuario ya tiene se ignoran.
     - Todo o nada: si algo no valida, no se asigna ningún rol.
     - El rol aparece en el JWT a partir del siguiente login o refresh del usuario.

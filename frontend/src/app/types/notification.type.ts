@@ -17,6 +17,8 @@ export type NotificationType =
   | 'EnrollmentCategoryChanged'
   | 'CoachAssigned'
   | 'CoachEnded'
+  | 'CommitteeAssigned'
+  | 'CommitteeEnded'
   | 'MatchCallup'
   | 'MatchCallupRemoved'
   | 'MatchChanged'
@@ -27,7 +29,10 @@ export type NotificationType =
   | 'TrainingRestored'
   | 'PaymentRegistered'
   | 'PaymentVoided'
-  | 'DuesReminder';
+  | 'DuesReminder'
+  | 'SportEventCreated'
+  | 'SportEventChanged'
+  | 'SportEventCancelled';
 
 /** Por dónde salen los avisos además de la app (configuración del servidor, `GET /api/Notifications/channels`). */
 export interface NotificationChannels {

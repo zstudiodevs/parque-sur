@@ -14,6 +14,7 @@ namespace ParqueSur.Members.Persistence.Tests;
 
 public class MembersDatabaseFixture() : DatabaseFixture(
     "Members",
+    "\"Members\".\"SportCommitteeAssignments\"",
     "\"Members\".\"CoachAssignments\"",
     "\"Members\".\"Enrollments\"",
     "\"Members\".\"Members\"",

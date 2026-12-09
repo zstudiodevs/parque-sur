@@ -2,7 +2,10 @@
 export const USER_LIMITS = {
   firstName: { min: 3, max: 50 },
   lastName: { min: 3, max: 50 },
-  address: { min: 5, max: 100 },
+  street: { min: 3, max: 100 },
+  /** De 1 a 6 dígitos, o S/N. */
+  streetNumber: { max: 6 },
+  unit: { max: 20 },
   city: { min: 3, max: 50 },
   email: { max: 255 },
   phoneNumber: { min: 5, max: 20 },
@@ -67,4 +70,12 @@ export const BILLING_LIMITS = {
   amountDecimals: 2,
   noteMax: 200,
   voidReasonMax: 200,
+} as const;
+
+/** Espejo de `SportEventConstants` (Schedule.Domain). */
+export const SPORT_EVENT_LIMITS = {
+  titleMin: 2,
+  titleMax: 100,
+  descriptionMax: 1000,
+  locationMax: 200,
 } as const;

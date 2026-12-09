@@ -5,10 +5,12 @@ import { provideRouter, Router } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { CoachesService } from '../../services/coaches.service';
+import { CommitteesService } from '../../services/committees.service';
 import { AuthStore } from '../../stores/auth.store';
 import { NotificationsStore } from '../../stores/notifications.store';
 import { OnboardingStore } from '../../stores/onboarding.store';
 import { CoachDashboard } from '../../types/coach.type';
+import { CommitteeDashboard } from '../../types/committee.type';
 import { MainLayout } from './main-layout';
 
 describe('MainLayout', () => {
@@ -22,7 +24,10 @@ describe('MainLayout', () => {
 
   const needsAttention = signal(false);
 
-  async function render(coach: Observable<CoachDashboard> = of({ sports: [] })) {
+  async function render(
+    coach: Observable<CoachDashboard> = of({ sports: [] }),
+    committee: Observable<CommitteeDashboard> = of({ sports: [] }),
+  ) {
     notifications = { connect: vi.fn().mockResolvedValue(undefined), unreadCount: signal(3) };
     auth = { logout: vi.fn().mockReturnValue(of(undefined)) };
     await TestBed.configureTestingModule({
@@ -32,6 +37,7 @@ describe('MainLayout', () => {
         { provide: NotificationsStore, useValue: notifications },
         { provide: AuthService, useValue: auth },
         { provide: CoachesService, useValue: { getMine: () => coach } },
+        { provide: CommitteesService, useValue: { getMine: () => committee } },
         { provide: OnboardingStore, useValue: { needsAttention } },
       ],
     }).compileComponents();
@@ -40,7 +46,10 @@ describe('MainLayout', () => {
       firstName: 'Ana',
       lastName: 'Pérez',
       email: 'ana@parquesur.test',
-      address: 'Calle 1',
+      address: 'Rosario - Calle 1',
+      street: 'Calle',
+      streetNumber: '1',
+      unit: null,
       city: 'Rosario',
       birthDate: '1990-01-01',
       gender: 'Female',
@@ -53,6 +62,7 @@ describe('MainLayout', () => {
   }
 
   const coachLinks = () => el.querySelectorAll('app-side-nav [aria-label="Mis categorías"]');
+  const committeeLinks = () => el.querySelectorAll('app-side-nav [aria-label="Subcomisión"]');
 
   afterEach(() => {
     localStorage.clear();
@@ -86,6 +96,34 @@ describe('MainLayout', () => {
     TestBed.resetTestingModule();
     await render(throwError(() => new HttpErrorResponse({ status: 500 })));
     expect(coachLinks()).toHaveLength(0);
+  });
+
+  it('shows the committee section only to who is in a sport committee', async () => {
+    await render(
+      of({ sports: [] }),
+      of({
+        sports: [
+          {
+            sportId: 's1',
+            sportName: 'Hockey',
+            from: '2026-09-01',
+            activeCount: 0,
+            pendingCount: 0,
+            categories: [],
+          },
+        ],
+      }),
+    );
+    expect(committeeLinks()).toHaveLength(1);
+    expect(coachLinks()).toHaveLength(0);
+    expect(el.querySelector('app-side-nav #nav-coach')?.textContent).toBe('Subcomisión');
+
+    TestBed.resetTestingModule();
+    await render(
+      of({ sports: [] }),
+      throwError(() => new HttpErrorResponse({ status: 500 })),
+    );
+    expect(committeeLinks()).toHaveLength(0);
   });
 
   it('logs out from the user menu and goes to the login', async () => {

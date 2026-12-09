@@ -27,6 +27,7 @@
   class="side-nav"
   [userMenu]="userMenu"
   [isCoach]="isCoach()"
+  [isCommittee]="isCommittee()"
   [attentionLink]="attentionLink()"
 />
 
@@ -35,7 +36,11 @@
 </main>
 
 <!-- Móvil -->
-<app-bottom-bar [isCoach]="isCoach()" [attentionLink]="attentionLink()" />
+<app-bottom-bar
+  [isCoach]="isCoach()"
+  [isCommittee]="isCommittee()"
+  [attentionLink]="attentionLink()"
+/>
 
 <mat-menu #userMenu="matMenu">
   @if (store.user(); as user) {

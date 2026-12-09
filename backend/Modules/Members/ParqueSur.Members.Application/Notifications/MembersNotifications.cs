@@ -13,6 +13,7 @@ internal static class MembersNotifications
 {
     public const string MembershipLink = "/membership";
     public const string CoachLink = "/coach";
+    public const string CommitteeLink = "/committee";
 
     /// <summary>"Mi afiliación" lista para inscribirse: el próximo paso de quien se acaba de hacer socio.</summary>
     public const string EnrollLink = "/membership?inscribir=true";
@@ -198,6 +199,25 @@ internal static class MembersNotifications
             $"Terminó tu asignación en {assignment.CategoryName}",
             $"Ya no figuras como {RoleOf(assignment.Role)} de {assignment.CategoryName} ({assignment.SportName}).",
             CoachLink);
+    }
+
+    // --- Subcomisiones -----------------------------------------------------------------------------
+
+    public static IEnumerable<NewNotification> CommitteeAssigned(CommitteeAssignmentDto assignment)
+    {
+        yield return Create(assignment.UserId, NotificationType.CommitteeAssigned,
+            $"Integras la subcomisión de {assignment.SportName}",
+            $"Desde el {assignment.From:dd/MM/yyyy} gestionas los partidos y entrenamientos de todas las categorías " +
+            $"de {assignment.SportName}.",
+            CommitteeLink);
+    }
+
+    public static IEnumerable<NewNotification> CommitteeEnded(CommitteeAssignmentDto assignment)
+    {
+        yield return Create(assignment.UserId, NotificationType.CommitteeEnded,
+            $"Dejaste la subcomisión de {assignment.SportName}",
+            $"Ya no figuras en la subcomisión de {assignment.SportName}.",
+            CommitteeLink);
     }
 
     // --- Ayudas ------------------------------------------------------------------------------------

@@ -33,6 +33,7 @@ public class UsersApplicationRegistrationTests
 
         Assert.NotNull(scope.ServiceProvider.GetService<IAuthService>());
         Assert.NotNull(scope.ServiceProvider.GetService<IUsersService>());
+        Assert.NotNull(scope.ServiceProvider.GetService<IStaffService>());
         Assert.NotNull(provider.GetService<JwtTokenGenerator>());
     }
 

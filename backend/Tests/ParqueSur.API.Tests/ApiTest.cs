@@ -56,7 +56,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
 
     protected static CreateUserRequest NewUser(
         string email, string firstName = "Juana", string lastName = "Pérez", DateOnly? birthDate = null, Gender gender = Gender.Female) =>
-        new(firstName, lastName, "Av. Siempre Viva 742", "Rosario", birthDate ?? new DateOnly(1990, 5, 20), gender, email, "+5491123456789", Password, AcceptPrivacyPolicy: true);
+        new(firstName, lastName, "Av. Siempre Viva", "742", null, "Rosario", birthDate ?? new DateOnly(1990, 5, 20), gender, email, "+5491123456789", Password, AcceptPrivacyPolicy: true);
 
     protected async Task<Guid> Register(CreateUserRequest request)
     {
@@ -70,23 +70,30 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         return await Read<AuthTokensResponse>(response);
     }
 
-    /// <summary>Usuario registrado y con sesión (Admin si <paramref name="admin"/>).</summary>
+    /// <summary>Usuario registrado y con sesión (Admin si <paramref name="admin"/>; con <paramref name="role"/>, ese rol).</summary>
     protected async Task<Session> SignIn(
-        string email, string firstName = "Juana", DateOnly? birthDate = null, Gender gender = Gender.Female, bool admin = false)
+        string email, string firstName = "Juana", DateOnly? birthDate = null, Gender gender = Gender.Female, bool admin = false,
+        string? role = null)
     {
         var userId = await Register(NewUser(email, firstName, birthDate: birthDate, gender: gender));
         if (admin)
             await GrantAdmin(userId);
+        if (role is not null)
+            await GrantRole(userId, role);
         var tokens = await Login(email);
         return new Session(userId, email, tokens, WithToken(tokens.AccessToken));
     }
 
     protected Task<Session> SignInAdmin() => SignIn("admin@parquesur.test", "Admin", admin: true);
 
+    protected Task<Session> SignInSecretary() => SignIn("secretaria@parquesur.test", "Sofía", role: Roles.Secretary);
+
     /// <summary>Asigna el rol Admin como <c>sql/assign-roles.sql</c> (el rol aparece en el JWT del siguiente login).</summary>
-    protected Task GrantAdmin(Guid userId) =>
+    protected Task GrantAdmin(Guid userId) => GrantRole(userId, Roles.Admin);
+
+    protected Task GrantRole(Guid userId, string role) =>
         Fixture.RunContext(context => context.Database.ExecuteSqlInterpolatedAsync(
-            $"""INSERT INTO "Users"."AspNetUserRoles" ("UserId", "RoleId") SELECT {userId}, "Id" FROM "Users"."AspNetRoles" WHERE "Name" = {Roles.Admin}"""));
+            $"""INSERT INTO "Users"."AspNetUserRoles" ("UserId", "RoleId") SELECT {userId}, "Id" FROM "Users"."AspNetRoles" WHERE "Name" = {role}"""));
 
     protected sealed record Session(Guid UserId, string Email, AuthTokensResponse Tokens, HttpClient Client);
 

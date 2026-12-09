@@ -188,4 +188,61 @@
       </div>
     }
   </section>
+
+  <!-- Subcomisión -->
+  <section class="section reveal" style="--i: 6" aria-labelledby="committee-title">
+    <div class="section-header">
+      <h2 id="committee-title">Subcomisión</h2>
+      @if (s.isActive) {
+        <button mat-button type="button" (click)="assignCommittee(s)">
+          <mat-icon>group_add</mat-icon>
+          Agregar integrante
+        </button>
+      }
+    </div>
+
+    @if (committeeList().length === 0) {
+      <div class="state surface">
+        <mat-icon>groups</mat-icon>
+        <p>
+          Nadie integra la subcomisión. Sus integrantes gestionan los partidos, entrenamientos y
+          eventos de todas las categorías; tienen que ser socios activos.
+        </p>
+      </div>
+    } @else {
+      <div class="surface group">
+        <ul>
+          @for (member of committeeList(); track member.id) {
+            <li>
+              <div class="category-text">
+                <span class="category-name">
+                  {{ member.firstName }} {{ member.lastName }}
+                  @if (!member.isCurrent) {
+                    <span class="badge pending">Programado</span>
+                  }
+                </span>
+                <span class="muted">Desde el {{ formatIsoDate(member.from) }}</span>
+                <span class="muted">{{ member.email }}</span>
+              </div>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="endCommittee(member)"
+                [attr.aria-label]="'Quitar a ' + member.firstName + ' ' + member.lastName"
+              >
+                <mat-icon>person_remove</mat-icon>
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </section>
+
+  <!-- Eventos: solo el Admin (y la subcomisión, desde su panel) -->
+  @if (isAdmin() && s.isActive) {
+    <section class="section reveal" style="--i: 7">
+      <app-sport-events [sportId]="s.id" [categories]="activeCategories(s)" />
+    </section>
+  }
 }

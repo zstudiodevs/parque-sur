@@ -24,16 +24,26 @@ function fakeJwt(payload: Record<string, unknown>): string {
   return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}.signature`;
 }
 
-async function render(admin: boolean, coach = false, attentionLink: string | null = null) {
+async function render(
+  admin: boolean | 'Secretary',
+  coach = false,
+  attentionLink: string | null = null,
+) {
   TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const store = TestBed.inject(AuthStore);
-  if (admin) store.setTokens({ accessToken: fakeJwt({ role: 'Admin' }), refreshToken: 'r' });
+  if (admin) {
+    const role = admin === true ? 'Admin' : admin;
+    store.setTokens({ accessToken: fakeJwt({ role }), refreshToken: 'r' });
+  }
   store.setUser({
     id: 'u1',
     firstName: 'Ana',
     lastName: 'Pérez',
     email: 'ana@parquesur.test',
-    address: 'Calle 1',
+    address: 'Rosario - Calle 1',
+    street: 'Calle',
+    streetNumber: '1',
+    unit: null,
     city: 'Rosario',
     birthDate: '1990-01-01',
     gender: 'Female',
@@ -75,7 +85,16 @@ describe('SideNav', () => {
       'Cuotas',
       'Planes',
       'Deportes',
+      'Personal',
     ]);
+  });
+
+  it('shows the administration section without "Personal" to the secretary', async () => {
+    const el = await render('Secretary');
+
+    expect(sections(el).map((s) => s.title)).toEqual(['Administración', 'Mi cuenta']);
+    expect(sections(el)[0].links).not.toContain('Personal');
+    expect(sections(el)[0].links).toContain('Cuotas');
   });
 
   it('shows the user with the initials and opens the user menu', async () => {

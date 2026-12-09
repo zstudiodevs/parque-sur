@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IPlansRepository, PlansRepository>();
         services.AddScoped<IMembershipsRepository, MembershipsRepository>();
         services.AddScoped<ICoachesRepository, CoachesRepository>();
+        services.AddScoped<ICommitteesRepository, CommitteesRepository>();
         // Lectura para otros módulos (Schedule)
         services.AddScoped<IMembersDirectory, MembersDirectory>();
 

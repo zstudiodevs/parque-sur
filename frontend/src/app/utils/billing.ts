@@ -58,10 +58,10 @@ export function debtReminderMessage(debtor: Debtor, today = new Date()): string 
 
   const debt =
     overdue.length === 1
-      ? `Tenés una cuota vencida: ${describe(overdue[0])}.`
+      ? `Tienes una cuota vencida: ${describe(overdue[0])}.`
       : overdue.length > 1
-        ? `Tenés cuotas vencidas: ${overdue.map(describe).join(', ')}.`
-        : `Tenés cuotas vencidas por ${money(debtor.overdueAmount)}.`;
+        ? `Tienes cuotas vencidas: ${overdue.map(describe).join(', ')}.`
+        : `Tienes cuotas vencidas por ${money(debtor.overdueAmount)}.`;
   const next = upcoming.map((c) => {
     const [, month, day] = c.dueDate.split('-');
     return `La de ${monthName(c.month)} (${money(c.balance)}) vence el ${day}/${month}.`;

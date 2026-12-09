@@ -48,7 +48,32 @@
     }
   </section>
 
-  <section class="section reveal" style="--i: 4" aria-labelledby="trainings-title">
+  @if (sportEvents()?.length || eventsError()) {
+    <section class="section reveal" style="--i: 4" aria-labelledby="events-title">
+      <div class="section-header">
+        <h2 id="events-title">Próximos eventos</h2>
+      </div>
+
+      @if (eventsError(); as message) {
+        <div class="alert" role="alert">
+          <mat-icon>error</mat-icon>
+          <span>{{ message }}</span>
+        </div>
+      } @else {
+        <div class="agenda">
+          @for (e of sportEvents(); track e.id) {
+            <app-sport-event-card
+              [event]="e"
+              [busy]="saving() === e.id"
+              (respond)="respondEvent($event)"
+            />
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <section class="section reveal" style="--i: 5" aria-labelledby="trainings-title">
     <div class="section-header">
       <h2 id="trainings-title">Entrenamientos de la semana</h2>
     </div>

@@ -107,7 +107,7 @@ internal class BillingNotifier(ILogger<BillingNotifier> logger, INotificationPub
     internal static string DuesReminderTitle(DuesReminderDto reminder, int year) =>
         $"Cuota de {BillingTexts.Month(reminder.Month, year)}: {BillingTexts.Money(reminder.Balance)}";
 
-    /// <summary>"Vence el 10/11. Además tenés pendiente: septiembre $ 42.000, octubre $ 42.000. Total a pagar: $ 129.000."</summary>
+    /// <summary>"Vence el 10/11. Además tienes pendiente: septiembre $ 42.000, octubre $ 42.000. Total a pagar: $ 129.000."</summary>
     internal static string DuesReminderBody(DuesReminderDto reminder, int year)
     {
         var due = $"Vence el {reminder.DueDate.ToString("dd/MM", CultureInfo.InvariantCulture)}.";
@@ -116,7 +116,7 @@ internal class BillingNotifier(ILogger<BillingNotifier> logger, INotificationPub
 
         var previous = string.Join(", ", reminder.PreviousCharges.Select(c => $"{BillingTexts.Month(c.Month, year)} {BillingTexts.Money(c.Balance)}"));
         var total = reminder.Balance + reminder.PreviousCharges.Sum(c => c.Balance);
-        return $"{due} Además tenés pendiente: {previous}. Total a pagar: {BillingTexts.Money(total)}.";
+        return $"{due} Además tienes pendiente: {previous}. Total a pagar: {BillingTexts.Money(total)}.";
     }
 
     private static string Trim(string text, int maxLength) =>

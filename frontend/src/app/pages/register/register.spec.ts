@@ -1,7 +1,8 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { Register } from './register';
 
@@ -10,6 +11,7 @@ describe('Register', () => {
   let el: HTMLElement;
   let authService: { register: ReturnType<typeof vi.fn>; login: ReturnType<typeof vi.fn> };
   let router: Router;
+  let handset: BehaviorSubject<BreakpointState>;
 
   const setInput = (selector: string, value: string, index = 0) => {
     const input = el.querySelectorAll<HTMLInputElement>(selector)[index];
@@ -46,17 +48,23 @@ describe('Register', () => {
     setInput('input[autocomplete=bday]', '18/04/1992');
     setInput('input[autocomplete=tel-area-code]', '11');
     setInput('input[autocomplete=tel-local]', '23456789');
-    setInput('input[autocomplete=street-address]', 'Calle Mayor 12');
     setInput('input[autocomplete=address-level2]', 'Pamplona');
+    setInput('input[autocomplete=address-line1]', 'Calle Mayor');
+    setInput('.address-number input', '12');
     if (acceptPrivacy) el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
   };
   const errorTexts = () => [...el.querySelectorAll('mat-error')].map((e) => e.textContent?.trim());
 
   beforeEach(async () => {
     authService = { register: vi.fn(), login: vi.fn() };
+    handset = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
     await TestBed.configureTestingModule({
       imports: [Register],
-      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+        { provide: BreakpointObserver, useValue: { observe: () => handset } },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -71,6 +79,32 @@ describe('Register', () => {
     await submit();
     expect(stepLabel()).toBe('Paso 1 de 2');
     expect(el.textContent).toContain('Introduce tu email');
+  });
+
+  it('focuses the first name when moving to step 2 on a computer', async () => {
+    document.body.appendChild(el);
+    fillStep1();
+    await submit();
+    await fixture.whenStable();
+
+    expect(stepLabel()).toBe('Paso 2 de 2');
+    expect(document.activeElement).toBe(el.querySelector('input[autocomplete=given-name]'));
+    el.remove();
+  });
+
+  it('focuses step 2 itself on a phone, without opening the keyboard or marking the name', async () => {
+    handset.next({ matches: true, breakpoints: {} });
+    document.body.appendChild(el);
+    fillStep1();
+    await submit();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(el.querySelector('fieldset.step'));
+    // Empezar por otro campo no deja "Nombre" en rojo
+    el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.focus();
+    fixture.detectChanges();
+    expect(errorTexts()).not.toContain('Introduce tu nombre');
+    el.remove();
   });
 
   it('requires a strong password and matching confirmation', async () => {
@@ -103,7 +137,9 @@ describe('Register', () => {
       phoneNumber: '+5491123456789',
       birthDate: '1992-04-18',
       gender: 'Female',
-      address: 'Calle Mayor 12',
+      street: 'Calle Mayor',
+      streetNumber: '12',
+      unit: null,
       city: 'Pamplona',
       acceptPrivacyPolicy: true,
     });
@@ -112,6 +148,50 @@ describe('Register', () => {
       password: 'Password123!',
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/membership?bienvenida=true');
+  });
+
+  it('formats the birth date while typing and sends the floor and unit', async () => {
+    authService.register.mockReturnValue(of('new-id'));
+    authService.login.mockReturnValue(of({}));
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('input[autocomplete=bday]', '12101990');
+    setInput('input[autocomplete=address-line2]', ' 4B ');
+
+    expect(el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.value).toBe('12/10/1990');
+    await submit();
+
+    expect(authService.register).toHaveBeenCalledWith(
+      expect.objectContaining({ birthDate: '1990-10-12', unit: '4B' }),
+    );
+  });
+
+  it('validates the street number and a birth date before 1900', async () => {
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('.address-number input', '12a');
+    setInput('input[autocomplete=bday]', '01011899');
+    await submit();
+
+    expect(authService.register).not.toHaveBeenCalled();
+    expect(errorTexts()).toContain('Solo números, o S/N');
+    expect(errorTexts()).toContain('Revisa el año');
+  });
+
+  it('accepts S/N as the street number', async () => {
+    authService.register.mockReturnValue(of('new-id'));
+    authService.login.mockReturnValue(of({}));
+    fillStep1();
+    await submit();
+    fillStep2();
+    setInput('.address-number input', 's/n');
+    await submit();
+
+    expect(authService.register).toHaveBeenCalledWith(
+      expect.objectContaining({ streetNumber: 's/n' }),
+    );
   });
 
   it('returns to step 1 when the email is already registered', async () => {

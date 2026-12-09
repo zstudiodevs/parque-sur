@@ -1,0 +1,109 @@
+@if (errorMessage(); as message) {
+  <div class="alert" role="alert">
+    <mat-icon>error</mat-icon>
+    <span>{{ message }}</span>
+  </div>
+} @else if (!event()) {
+  <div class="state" aria-live="polite">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else {
+  @let e = event()!;
+  <header class="page-header">
+    <div>
+      <p class="eyebrow reveal" style="--i: 0">{{ e.sportName }} · {{ audience() }}</p>
+      <h1 class="reveal" style="--i: 1" [class.cancelled]="e.status === 'Cancelled'">
+        {{ e.title }}
+      </h1>
+      @if (e.status === 'Cancelled') {
+        <span class="badge negative reveal" style="--i: 2">Suspendido</span>
+      }
+    </div>
+    @if (e.canManage && open()) {
+      <div class="header-actions reveal" style="--i: 2">
+        <button mat-stroked-button type="button" [disabled]="busy()" (click)="edit(e)">
+          <mat-icon>edit</mat-icon>
+          Editar
+        </button>
+        <button mat-button type="button" class="danger" [disabled]="busy()" (click)="cancel(e)">
+          <mat-icon>event_busy</mat-icon>
+          Suspender
+        </button>
+      </div>
+    }
+  </header>
+
+  <section class="facts surface reveal" style="--i: 3" aria-label="Datos del evento">
+    <div>
+      <mat-icon aria-hidden="true">celebration</mat-icon>
+      <span>{{ when() }}</span>
+    </div>
+    @if (e.location) {
+      <div>
+        <mat-icon aria-hidden="true">place</mat-icon>
+        <span>{{ e.location }}</span>
+      </div>
+    }
+    @if (e.description) {
+      <p class="notes">{{ e.description }}</p>
+    }
+  </section>
+
+  <section class="section reveal" style="--i: 4" aria-labelledby="attendance-title">
+    <div class="section-header">
+      <h2 id="attendance-title">{{ e.canManage ? 'Asistencia' : 'Tu respuesta' }}</h2>
+      @if (e.canManage) {
+        <span class="muted">{{ attendance() }}</span>
+      }
+    </div>
+    @if (!e.canManage) {
+      <p class="muted">Responder es opcional: si no contestas, se cuenta que no vas.</p>
+    }
+
+    @if (e.attendees.length === 0) {
+      <div class="state surface">
+        <mat-icon>group_off</mat-icon>
+        <p>Todavía no hay jugadores con inscripción activa a quienes vaya dirigido.</p>
+      </div>
+    } @else {
+      <ul class="callups surface">
+        @for (a of e.attendees; track a.memberId) {
+          <li [class.mine]="a.isMine">
+            <div class="who">
+              <span class="name">{{ a.lastName }}, {{ a.firstName }}</span>
+              <span class="muted">{{ a.categoryName }}</span>
+              <span class="badge" [class]="responses[a.response].tone">{{
+                responses[a.response].label
+              }}</span>
+              @if (a.respondedAt) {
+                <span class="muted when">{{ ago(a.respondedAt) }}</span>
+              }
+            </div>
+            @if (a.canRespond) {
+              <div class="actions">
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="busy() || a.response === 'Confirmed'"
+                  (click)="respond(a.memberId, 'Confirmed')"
+                >
+                  <mat-icon>check</mat-icon>
+                  Va
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="busy() || a.response === 'Declined'"
+                  (click)="respond(a.memberId, 'Declined')"
+                >
+                  <mat-icon>close</mat-icon>
+                  No va
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}
