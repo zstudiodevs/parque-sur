@@ -1,5 +1,14 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { afterNextRender, Component, computed, inject, Injector, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   email,
@@ -95,6 +104,7 @@ export class Register {
   /** El calendario abre en la vista de años, alrededor de hace 30 años. */
   protected readonly birthDateStartAt = new Date(this.today.getFullYear() - 30, 0, 1);
   /** En móvil el calendario se abre como diálogo a pantalla completa. */
+  private readonly stepContainer = viewChild<ElementRef<HTMLElement>>('stepContainer');
   protected readonly isHandset = toSignal(
     inject(BreakpointObserver)
       .observe('(max-width: 599.98px)')
@@ -300,8 +310,15 @@ export class Register {
       this.stepEnterClass.set(step > this.step() ? 'enter-slide-right' : 'enter-slide-left');
       this.step.set(step);
     }
-    afterNextRender(() => this.registerForm[focus]().focusBoundControl(), {
-      injector: this.injector,
-    });
+    afterNextRender(
+      () => {
+        // En el celular, al llegar al paso 2 el foco va al paso y no al primer campo: así no se abre el teclado
+        // sin que la persona lo pida, ni "Nombre" queda en rojo si empieza por otro campo.
+        const container = this.stepContainer()?.nativeElement;
+        if (step === 2 && this.isHandset() && container) container.focus();
+        else this.registerForm[focus]().focusBoundControl();
+      },
+      { injector: this.injector },
+    );
   }
 }

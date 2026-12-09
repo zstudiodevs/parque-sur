@@ -27,5 +27,5 @@ export const CLUB_CONTACT = {
 export class Privacy {
   protected readonly isAuthenticated = inject(AuthStore).isAuthenticated;
   protected readonly contact = CLUB_CONTACT;
-  protected readonly updatedOn = '3 de diciembre de 2026';
+  protected readonly updatedOn = '9 de diciembre de 2026';
 }

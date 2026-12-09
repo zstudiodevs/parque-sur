@@ -1,7 +1,8 @@
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { Register } from './register';
 
@@ -10,6 +11,7 @@ describe('Register', () => {
   let el: HTMLElement;
   let authService: { register: ReturnType<typeof vi.fn>; login: ReturnType<typeof vi.fn> };
   let router: Router;
+  let handset: BehaviorSubject<BreakpointState>;
 
   const setInput = (selector: string, value: string, index = 0) => {
     const input = el.querySelectorAll<HTMLInputElement>(selector)[index];
@@ -55,9 +57,14 @@ describe('Register', () => {
 
   beforeEach(async () => {
     authService = { register: vi.fn(), login: vi.fn() };
+    handset = new BehaviorSubject<BreakpointState>({ matches: false, breakpoints: {} });
     await TestBed.configureTestingModule({
       imports: [Register],
-      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+        { provide: BreakpointObserver, useValue: { observe: () => handset } },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
@@ -72,6 +79,32 @@ describe('Register', () => {
     await submit();
     expect(stepLabel()).toBe('Paso 1 de 2');
     expect(el.textContent).toContain('Introduce tu email');
+  });
+
+  it('focuses the first name when moving to step 2 on a computer', async () => {
+    document.body.appendChild(el);
+    fillStep1();
+    await submit();
+    await fixture.whenStable();
+
+    expect(stepLabel()).toBe('Paso 2 de 2');
+    expect(document.activeElement).toBe(el.querySelector('input[autocomplete=given-name]'));
+    el.remove();
+  });
+
+  it('focuses step 2 itself on a phone, without opening the keyboard or marking the name', async () => {
+    handset.next({ matches: true, breakpoints: {} });
+    document.body.appendChild(el);
+    fillStep1();
+    await submit();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(el.querySelector('fieldset.step'));
+    // Empezar por otro campo no deja "Nombre" en rojo
+    el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.focus();
+    fixture.detectChanges();
+    expect(errorTexts()).not.toContain('Introduce tu nombre');
+    el.remove();
   });
 
   it('requires a strong password and matching confirmation', async () => {
