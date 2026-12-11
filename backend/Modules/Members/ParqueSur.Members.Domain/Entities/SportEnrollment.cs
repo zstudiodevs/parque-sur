@@ -26,6 +26,14 @@ internal class SportEnrollment
     public DateTime? EndedAt { get; private set; }
     /// <summary>Estado que tenía al suspenderse la afiliación (Pending o Active); null si no está suspendida.</summary>
     public EnrollmentStatus? SuspendedFromStatus { get; private set; }
+    /// <summary>
+    /// El club no cobra el arancel del deporte (la cuota social sí). Se conserva al cambiar de categoría y al suspender
+    /// o reactivar la afiliación.
+    /// </summary>
+    public bool IsBonified { get; private set; }
+    /// <summary>Cuándo se bonificó; null si no está bonificada.</summary>
+    public DateTime? BonifiedAt { get; private set; }
+    public Guid? BonifiedByUserId { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
     /// <summary>Viva: reserva el deporte (no se puede pedir otra inscripción al mismo). Incluye las suspendidas.</summary>
@@ -124,6 +132,32 @@ internal class SportEnrollment
         EnsureFits(category, gender, sportAge);
 
         CategoryId = category.CategoryId;
+    }
+
+    /// <summary>El arancel del deporte deja de cobrarse (desde la próxima cuota que se genere).</summary>
+    internal void Bonify(Guid adminUserId, DateTime now)
+    {
+        if (!IsLiving)
+            throw new EnrollmentInvalidStatusException(Status);
+        if (IsBonified)
+            throw new EnrollmentAlreadyBonifiedException(Id);
+
+        IsBonified = true;
+        BonifiedAt = now;
+        BonifiedByUserId = adminUserId;
+    }
+
+    /// <summary>El arancel del deporte vuelve a cobrarse (desde la próxima cuota que se genere).</summary>
+    internal void RemoveBonification()
+    {
+        if (!IsLiving)
+            throw new EnrollmentInvalidStatusException(Status);
+        if (!IsBonified)
+            throw new EnrollmentNotBonifiedException(Id);
+
+        IsBonified = false;
+        BonifiedAt = null;
+        BonifiedByUserId = null;
     }
 
     /// <summary>La categoría tiene que estar disponible y aceptar el género y la edad deportiva del socio.</summary>

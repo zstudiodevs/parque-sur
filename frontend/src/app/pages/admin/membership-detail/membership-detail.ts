@@ -36,6 +36,7 @@ import {
   ApproveMembershipDialog,
   ApproveMembershipDialogData,
 } from '../dialogs/approve-membership-dialog';
+import { ChangePlanDialog, ChangePlanDialogData } from '../dialogs/change-plan-dialog';
 import { RejectDialog, RejectDialogData } from '../dialogs/reject-dialog';
 
 /**
@@ -119,6 +120,16 @@ export class MembershipDetail {
       .subscribe((rejected) => this.updated(rejected, 'Solicitud rechazada'));
   }
 
+  /** Pasa la afiliación activa o suspendida a otro plan (p. ej. uno bonificado). */
+  protected changePlan(membership: Membership): void {
+    this.dialog
+      .open<ChangePlanDialog, ChangePlanDialogData, Membership>(ChangePlanDialog, {
+        data: { membership },
+      })
+      .afterClosed()
+      .subscribe((changed) => this.updated(changed, `Plan cambiado a ${changed?.plan.name}`));
+  }
+
   // --- Inscripciones -----------------------------------------------------------------------------
 
   /** Alta de una inscripción por el Admin: nace activa. */
@@ -176,6 +187,40 @@ export class MembershipDetail {
       })
       .afterClosed()
       .subscribe((updated) => this.updated(updated, 'Categoría cambiada'));
+  }
+
+  protected bonifyEnrollment(
+    membership: Membership,
+    { member, enrollment }: EnrollmentAction,
+  ): void {
+    this.confirmThen(
+      {
+        title: `¿Bonificar ${enrollment.sportName} de ${member.firstName}?`,
+        message:
+          'El arancel deja de cobrarse desde la próxima cuota que se genere' +
+          (membership.plan.isBonified ? '. ' : '; la cuota social se sigue cobrando. ') +
+          'Las cuotas ya emitidas no cambian: para corregirlas, anúlalas y vuelve a generarlas. Avisaremos al titular.',
+        confirmLabel: 'Bonificar',
+      },
+      () => this.enrollmentsService.bonify(membership.id, enrollment.id),
+      `Arancel de ${enrollment.sportName} bonificado`,
+    );
+  }
+
+  protected unbonifyEnrollment(
+    membership: Membership,
+    { member, enrollment }: EnrollmentAction,
+  ): void {
+    this.confirmThen(
+      {
+        title: `¿Quitar la bonificación de ${enrollment.sportName} de ${member.firstName}?`,
+        message:
+          'El arancel vuelve a cobrarse desde la próxima cuota que se genere. Avisaremos al titular.',
+        confirmLabel: 'Quitar bonificación',
+      },
+      () => this.enrollmentsService.unbonify(membership.id, enrollment.id),
+      `${enrollment.sportName} vuelve a cobrarse`,
+    );
   }
 
   protected endEnrollment(membership: Membership, { member, enrollment }: EnrollmentAction): void {

@@ -4,8 +4,10 @@ import {
   formatMemberNumber,
   isLivingMember,
   isLivingMembership,
+  planOption,
   sportAgeFrom,
 } from './membership';
+import { Plan } from '../types/membership.type';
 
 describe('membership utils', () => {
   it('computes the real age, counting the birthday', () => {
@@ -54,5 +56,28 @@ describe('membership utils', () => {
   it('formats member numbers', () => {
     expect(formatMemberNumber(42)).toBe('N.º 42');
     expect(formatMemberNumber(null)).toBe('—');
+  });
+
+  it('labels the plans of the office selectors, marking bonified and staff-only ones', () => {
+    const plan: Plan = {
+      id: 'p',
+      name: 'Grupo familiar',
+      kind: 'Family',
+      description: null,
+      isPublic: true,
+      isBonified: false,
+      isActive: true,
+      currentFee: { id: 'f', amount: 35000, validFrom: '2026-01-01' },
+    };
+    const label = (overrides: Partial<Plan>) =>
+      planOption({ ...plan, ...overrides }).replace(/\s/g, ' ');
+
+    expect(label({})).toBe('Grupo familiar · $ 35.000');
+    expect(
+      label({ name: 'Secretaría', kind: 'Individual', isPublic: false, isBonified: true }),
+    ).toBe('Secretaría · Individual · $ 35.000 (bonificado)');
+    expect(label({ name: 'Personal', isPublic: false, currentFee: null })).toBe(
+      'Personal · Grupo familiar (solo personal)',
+    );
   });
 });

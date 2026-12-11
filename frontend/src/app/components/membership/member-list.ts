@@ -21,7 +21,7 @@ export interface EnrollmentAction {
 /**
  * Miembros de una afiliación con sus deportes. `mode`:
  * - `holder`: el titular quita miembros (no a sí mismo) y gestiona los deportes de todos.
- * - `admin`: además aprueba/rechaza miembros e inscripciones y cambia categorías.
+ * - `admin`: además aprueba/rechaza miembros e inscripciones, cambia categorías y bonifica aranceles.
  * - `readonly`: el grupo es de solo lectura, salvo los deportes del propio usuario (`selfUserId`).
  */
 @Component({
@@ -45,12 +45,15 @@ export class MemberList {
   readonly approveEnrollment = output<EnrollmentAction>();
   readonly rejectEnrollment = output<EnrollmentAction>();
   readonly changeCategory = output<EnrollmentAction>();
+  readonly bonifyEnrollment = output<EnrollmentAction>();
+  readonly unbonifyEnrollment = output<EnrollmentAction>();
 
   protected readonly memberStatus = MEMBER_STATUS;
   protected readonly enrollmentStatus = ENROLLMENT_STATUS;
   protected readonly formatMemberNumber = formatMemberNumber;
   protected readonly ageFrom = ageFrom;
   protected readonly isLivingMember = isLivingMember;
+  protected readonly isLivingEnrollment = isLivingEnrollment;
 
   /** Los vivos primero (el titular encabeza); después, los que ya no están. */
   protected readonly sorted = computed(() => {
@@ -116,11 +119,17 @@ export class MemberList {
     );
   }
 
+  /** Bonificar el arancel (o quitarlo): la oficina, sobre inscripciones vivas, como el cambio de categoría. */
+  protected canBonify(enrollment: Enrollment): boolean {
+    return this.canChangeCategory(enrollment);
+  }
+
   protected hasEnrollmentActions(member: Member, enrollment: Enrollment): boolean {
     return (
       this.canEnd(member, enrollment) ||
       this.canReviewEnrollment(enrollment) ||
-      this.canChangeCategory(enrollment)
+      this.canChangeCategory(enrollment) ||
+      this.canBonify(enrollment)
     );
   }
 

@@ -37,6 +37,7 @@ describe('PlansService', () => {
       kind: 'Family' as const,
       description: null,
       isPublic: true,
+      isBonified: false,
     };
     service.createPlan(request).subscribe();
     const create = httpMock.expectOne(api);
@@ -44,7 +45,12 @@ describe('PlansService', () => {
     expect(create.request.body).toEqual(request);
 
     service
-      .updatePlan('p1', { name: 'Familia', description: 'Hasta 6', isPublic: false })
+      .updatePlan('p1', {
+        name: 'Familia',
+        description: 'Hasta 6',
+        isPublic: false,
+        isBonified: true,
+      })
       .subscribe();
     const update = httpMock.expectOne(`${api}/p1`);
     expect(update.request.method).toBe('PUT');
@@ -52,6 +58,7 @@ describe('PlansService', () => {
       name: 'Familia',
       description: 'Hasta 6',
       isPublic: false,
+      isBonified: true,
     });
   });
 

@@ -12,6 +12,7 @@ const plan: Plan = {
   kind: 'Family',
   description: 'Titular y familia',
   isPublic: true,
+  isBonified: false,
   isActive: true,
   currentFee: null,
 };
@@ -72,6 +73,7 @@ describe('PlanDialog', () => {
       name: 'Grupo familiar',
       description: null,
       isPublic: true,
+      isBonified: false,
       kind: 'Family',
     });
     expect(close).toHaveBeenCalledWith(plan);
@@ -101,6 +103,51 @@ describe('PlanDialog', () => {
       name: 'Grupo familiar',
       description: null,
       isPublic: false,
+      isBonified: false,
+    });
+  });
+
+  it('creates a bonified plan, which is never offered to the members', async () => {
+    await render();
+    await type('input', 'Secretaría');
+    await selectKind('Individual');
+    const [publicToggle, bonifiedToggle] = [
+      ...el.querySelectorAll<HTMLButtonElement>('mat-slide-toggle button[role=switch]'),
+    ];
+    expect(publicToggle.getAttribute('aria-checked')).toBe('true');
+
+    bonifiedToggle.click();
+    await fixture.whenStable();
+
+    expect(publicToggle.getAttribute('aria-checked')).toBe('false');
+    expect(publicToggle.disabled).toBe(true);
+    expect(el.textContent).toContain('Un plan bonificado solo lo asigna el personal del club.');
+
+    await submit();
+
+    expect(service.createPlan).toHaveBeenCalledWith({
+      name: 'Secretaría',
+      description: null,
+      isPublic: false,
+      isBonified: true,
+      kind: 'Individual',
+    });
+  });
+
+  it('keeps a bonified plan bonified and not public when editing it', async () => {
+    await render({ plan: { ...plan, isPublic: false, isBonified: true } });
+    const [publicToggle] = [
+      ...el.querySelectorAll<HTMLButtonElement>('mat-slide-toggle button[role=switch]'),
+    ];
+    expect(publicToggle.disabled).toBe(true);
+
+    await submit();
+
+    expect(service.updatePlan).toHaveBeenCalledWith('p1', {
+      name: 'Grupo familiar',
+      description: 'Titular y familia',
+      isPublic: false,
+      isBonified: true,
     });
   });
 

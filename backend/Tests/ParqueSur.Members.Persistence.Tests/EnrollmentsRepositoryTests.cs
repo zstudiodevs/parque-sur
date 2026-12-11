@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Exceptions;
@@ -124,6 +125,49 @@ public class EnrollmentsRepositoryTests(MembersDatabaseFixture fixture) : Member
 
         var read = LastEnrollment(await Get(membership.Id), holderId);
         Assert.Equal((enrollment.Id, newCategory.CategoryId, EnrollmentStatus.Active), (read.Id, read.CategoryId, read.Status));
+    }
+
+    [Fact]
+    public async Task BonifyEnrollment_PersistsAndSurvivesCategoryChange()
+    {
+        var (membership, holderId) = await ActiveMembership();
+        var sportId = Guid.NewGuid();
+        var enrollment = LastEnrollment(await Enroll(membership.Id, holderId, Category(sportId)), holderId);
+
+        var bonified = await Memberships(r => r.BonifyEnrollment(membership.Id, enrollment.Id, AdminId, CancellationToken.None));
+        await Memberships(r => r.ChangeEnrollmentCategory(
+            membership.Id, enrollment.Id, Category(sportId), Gender.Female, sportAge: 14, CancellationToken.None));
+
+        Assert.True(LastEnrollment(bonified, holderId).IsBonified);
+        Assert.True(LastEnrollment(await Get(membership.Id), holderId).IsBonified);
+        var stored = await Db(db => db.Enrollments.SingleAsync(e => e.Id == enrollment.Id));
+        Assert.Equal(AdminId, stored.BonifiedByUserId);
+        Assert.NotNull(stored.BonifiedAt);
+    }
+
+    [Fact]
+    public async Task RemoveEnrollmentBonification_Persists()
+    {
+        var (membership, holderId) = await ActiveMembership();
+        var enrollment = LastEnrollment(await Enroll(membership.Id, holderId), holderId);
+        await Memberships(r => r.BonifyEnrollment(membership.Id, enrollment.Id, AdminId, CancellationToken.None));
+
+        await Memberships(r => r.RemoveEnrollmentBonification(membership.Id, enrollment.Id, CancellationToken.None));
+
+        Assert.False(LastEnrollment(await Get(membership.Id), holderId).IsBonified);
+        var stored = await Db(db => db.Enrollments.SingleAsync(e => e.Id == enrollment.Id));
+        Assert.Null(stored.BonifiedAt);
+    }
+
+    [Fact]
+    public async Task BonifyEnrollment_Twice_Throws()
+    {
+        var (membership, holderId) = await ActiveMembership();
+        var enrollment = LastEnrollment(await Enroll(membership.Id, holderId), holderId);
+        await Memberships(r => r.BonifyEnrollment(membership.Id, enrollment.Id, AdminId, CancellationToken.None));
+
+        await Assert.ThrowsAsync<EnrollmentAlreadyBonifiedException>(() =>
+            Memberships(r => r.BonifyEnrollment(membership.Id, enrollment.Id, AdminId, CancellationToken.None)));
     }
 
     [Fact]

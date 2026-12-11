@@ -104,6 +104,11 @@ export class MembershipsService {
     return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/approve`, { planId });
   }
 
+  /** Cambia el plan de una afiliación activa o suspendida (p. ej. a uno bonificado). */
+  changePlan(membershipId: string, planId: string): Observable<Membership> {
+    return this.http.put<Membership>(`${this.baseUrl}/${membershipId}/plan`, { planId });
+  }
+
   reject(membershipId: string, reason: string): Observable<Membership> {
     return this.http.post<Membership>(`${this.baseUrl}/${membershipId}/reject`, { reason });
   }

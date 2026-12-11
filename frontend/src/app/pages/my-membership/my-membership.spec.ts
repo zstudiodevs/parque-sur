@@ -20,6 +20,7 @@ const plans: Plan[] = [
     kind: 'Individual',
     description: null,
     isPublic: true,
+    isBonified: false,
     isActive: true,
     currentFee: { id: 'f1', amount: 20000, validFrom: '2026-01-01' },
   },
@@ -29,6 +30,7 @@ const plans: Plan[] = [
     kind: 'Family',
     description: 'Titular y familia',
     isPublic: true,
+    isBonified: false,
     isActive: true,
     currentFee: null,
   },
@@ -69,7 +71,7 @@ const member = (overrides: Partial<Member>): Member => ({
 const membership = (overrides: Partial<Membership>): Membership => ({
   id: 'ms1',
   status: 'Pending',
-  plan: { id: 'fam', name: 'Grupo familiar', kind: 'Family' },
+  plan: { id: 'fam', name: 'Grupo familiar', kind: 'Family', isBonified: false },
   currentFee: { id: 'f2', amount: 35000, validFrom: '2026-01-01' },
   requestedAt: '2026-09-20T10:00:00Z',
   reviewedAt: null,
@@ -195,6 +197,7 @@ describe('MyMembership', () => {
               sportId: 's1',
               sportName: 'Hockey',
               amount: 15000,
+              isBonified: false,
             },
           ],
         }),
@@ -210,7 +213,7 @@ describe('MyMembership', () => {
     const activeAlone = (enrollments = [] as ReturnType<typeof testEnrollment>[]) =>
       membership({
         status: 'Active',
-        plan: { id: 'ind', name: 'Individual', kind: 'Individual' },
+        plan: { id: 'ind', name: 'Individual', kind: 'Individual', isBonified: false },
         members: [member({ status: 'Active', memberNumber: 5, enrollments })],
       });
 

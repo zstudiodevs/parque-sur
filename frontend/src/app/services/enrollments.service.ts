@@ -73,6 +73,21 @@ export class EnrollmentsService {
     return this.http.delete<Membership>(this.enrollmentUrl(membershipId, enrollmentId));
   }
 
+  /** El club bonifica el arancel: deja de sumar a la cuota desde la próxima que se genere. */
+  bonify(membershipId: string, enrollmentId: string): Observable<Membership> {
+    return this.http.post<Membership>(
+      `${this.enrollmentUrl(membershipId, enrollmentId)}/bonify`,
+      null,
+    );
+  }
+
+  unbonify(membershipId: string, enrollmentId: string): Observable<Membership> {
+    return this.http.post<Membership>(
+      `${this.enrollmentUrl(membershipId, enrollmentId)}/unbonify`,
+      null,
+    );
+  }
+
   search(criteria: EnrollmentSearch = {}): Observable<PagedResult<EnrollmentSummary>> {
     let params = new HttpParams()
       .set('page', criteria.page ?? 1)

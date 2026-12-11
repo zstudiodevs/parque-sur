@@ -16,6 +16,7 @@ const plan = (overrides: Partial<Plan> = {}): Plan => ({
   kind: 'Family',
   description: 'Titular y familia',
   isPublic: true,
+  isBonified: false,
   isActive: true,
   currentFee: { id: 'f1', amount: 35000, validFrom: '2026-01-01' },
   ...overrides,

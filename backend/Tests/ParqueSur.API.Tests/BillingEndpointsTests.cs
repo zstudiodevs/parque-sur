@@ -130,6 +130,94 @@ public class BillingEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         Assert.Equal(membership.MonthlyTotal, charge.Total);
     }
 
+    // --- Bonificaciones ------------------------------------------------------------------------------
+
+    /// <summary>
+    /// El ejemplo del club: la secretaria pasa al plan bonificado "Secretaría" ($30.000, informativo) y hace Hockey
+    /// ($5.000): su cuota es de $5.000, con la cuota social en $0. La Secretaría puede hacerlo.
+    /// </summary>
+    [Fact]
+    public async Task MonthlyJob_BonifiedPlan_ChargesOnlyTheSport()
+    {
+        var admin = await SignInAdmin();
+        var office = await SignInSecretary();
+        var holder = await SignIn("juana@parquesur.test");
+        var individual = await CreatePlan(admin.Client, "Individual", PlanKind.Individual, 10000);
+        var staffPlan = await Read<PlanDto>(await office.Client.PostAsJsonAsync(
+            "/api/Plans", new CreatePlanRequest("Secretaría", PlanKind.Individual, null, IsPublic: false, IsBonified: true), Json, Ct),
+            HttpStatusCode.Created);
+        await Read<PlanFeeDto>(await office.Client.PostAsJsonAsync(
+            $"/api/Plans/{staffPlan.Id}/fees", new AddPlanFeeRequest(30000, Today), Json, Ct), HttpStatusCode.Created);
+        var (_, category) = await CreateSport(admin.Client, "Hockey", 5000);
+        var membership = await ActiveMembership(admin.Client, holder, individual.Id);
+        await Read<MembershipDto>(await office.Client.PostAsJsonAsync(
+            $"/api/Memberships/{membership.Id}/members/{membership.Members[0].Id}/enrollments", new EnrollRequest(category.Id), Json, Ct));
+
+        var changed = await Read<MembershipDto>(await office.Client.PutAsJsonAsync(
+            $"/api/Memberships/{membership.Id}/plan", new ChangePlanRequest(staffPlan.Id), Json, Ct));
+
+        Assert.Equal(("Secretaría", true, 30000m, 5000m), (changed.Plan.Name, changed.Plan.IsBonified, changed.CurrentFee!.Amount, changed.MonthlyTotal));
+        // No se ofrece en la autogestión
+        var publicPlans = await Read<List<PlanDto>>(await holder.Client.GetAsync("/api/Plans", Ct));
+        Assert.DoesNotContain(publicPlans, p => p.Id == staffPlan.Id);
+        // El titular se entera del cambio
+        var notifications = await Read<PagedResult<NotificationDto>>(await holder.Client.GetAsync("/api/Notifications", Ct));
+        Assert.Contains(notifications.Items, n => n.Type == NotificationType.MembershipPlanChanged);
+
+        Assert.Equal(1, await GenerateCharges());
+
+        var charge = Assert.Single((await MyAccount(holder)).Charges);
+        Assert.Equal((5000m, ChargeStatus.Pending), (charge.Total, charge.Status));
+        Assert.Equal(
+            [
+                new ChargeLineDto(ChargeLineKind.Plan, "Cuota social · Secretaría (bonificada)", 0m),
+                new ChargeLineDto(ChargeLineKind.Sport, "Hockey · Juana Pérez", 5000m),
+            ],
+            charge.Lines);
+    }
+
+    /// <summary>
+    /// Una inscripción bonificada deja solo la cuota social. La cuota ya emitida no cambia: se anula y se vuelve a
+    /// generar, y la nueva sale con la bonificación.
+    /// </summary>
+    [Fact]
+    public async Task BonifiedEnrollment_ChargesOnlyTheSocialFee_AfterVoidingAndRegenerating()
+    {
+        var (admin, holder, membership) = await ClubWithAMember();
+        await GenerateCharges();
+        var issued = Assert.Single((await MyAccount(holder)).Charges);
+        var enrollmentId = membership.Members[0].Enrollments.Single().Id;
+
+        var bonified = await Read<MembershipDto>(await admin.Client.PostAsync(
+            $"/api/Memberships/{membership.Id}/enrollments/{enrollmentId}/bonify", null, Ct));
+
+        Assert.True(bonified.Members[0].Enrollments.Single().IsBonified);
+        Assert.Equal(10000m, bonified.MonthlyTotal);
+        Assert.Equal(11500m, Assert.Single((await MyAccount(holder)).Charges).Total);
+
+        await Read<AccountDto>(await admin.Client.PostAsJsonAsync(
+            $"/api/Billing/charges/{issued.Id}/void", new VoidRequest("Se bonificó Hockey"), Json, Ct));
+        var account = await Read<AccountDto>(await admin.Client.PostAsJsonAsync(
+            $"/api/Billing/memberships/{membership.Id}/charges", new CreateChargeRequest("2026-09"), Json, Ct));
+
+        var regenerated = Assert.Single(account.Charges, c => c.Status != ChargeStatus.Voided);
+        Assert.Equal(10000m, regenerated.Total);
+        Assert.Equal(
+            [
+                new ChargeLineDto(ChargeLineKind.Plan, "Cuota social · Individual", 10000m),
+                new ChargeLineDto(ChargeLineKind.Sport, "Hockey · Juana Pérez (bonificado)", 0m),
+            ],
+            regenerated.Lines);
+        var notification = Assert.Single(
+            (await Read<PagedResult<NotificationDto>>(await holder.Client.GetAsync("/api/Notifications", Ct))).Items,
+            n => n.Type == NotificationType.EnrollmentBonified);
+        Assert.Equal("Bonificamos el arancel de Hockey", notification.Title);
+
+        var unbonified = await Read<MembershipDto>(await admin.Client.PostAsync(
+            $"/api/Memberships/{membership.Id}/enrollments/{enrollmentId}/unbonify", null, Ct));
+        Assert.Equal(11500m, unbonified.MonthlyTotal);
+    }
+
     [Fact]
     public async Task RegisterPayment_UpdatesTheAccount_AndNotifiesTheHolder()
     {

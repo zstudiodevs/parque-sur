@@ -45,9 +45,9 @@ public abstract class MembersTest(MembersDatabaseFixture fixture) : IAsyncLifeti
 
     /// <summary>Plan con una cuota vigente desde hace un mes (o sin cuota si <paramref name="fee"/> es null).</summary>
     protected async Task<PlanDto> CreatePlan(
-        string name = "Grupo familiar", PlanKind kind = PlanKind.Family, bool isPublic = true, decimal? fee = 10000)
+        string name = "Grupo familiar", PlanKind kind = PlanKind.Family, bool isPublic = true, decimal? fee = 10000, bool isBonified = false)
     {
-        var plan = await Plans(r => r.CreatePlan(new CreatePlanRequest(name, kind, null, isPublic), CancellationToken.None));
+        var plan = await Plans(r => r.CreatePlan(new CreatePlanRequest(name, kind, null, isPublic, isBonified), CancellationToken.None));
         if (fee is { } amount)
             await Plans(r => r.AddFee(plan.Id, new AddPlanFeeRequest(amount, Today.AddMonths(-1)), CancellationToken.None));
         return await Plans(r => r.GetPlan(plan.Id, CancellationToken.None));

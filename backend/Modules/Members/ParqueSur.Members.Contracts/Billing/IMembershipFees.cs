@@ -4,7 +4,8 @@ namespace ParqueSur.Members.Contracts.Billing;
 
 /// <summary>
 /// Lo que paga cada afiliación por mes, para Billing: la cuota vigente del plan más el arancel vigente del deporte de
-/// cada inscripción activa (la misma regla que <c>MembershipDto.MonthlyTotal</c> y el ingreso estimado del panel).
+/// cada inscripción activa, sin lo bonificado (la misma regla que <c>MembershipDto.MonthlyTotal</c> y el ingreso
+/// estimado del panel).
 /// </summary>
 public interface IMembershipFees
 {
@@ -19,7 +20,10 @@ public interface IMembershipFees
 }
 
 /// <param name="HolderName">"Juana Pérez", de Users.</param>
-/// <param name="Lines">Primero la cuota del plan y después un renglón por inscripción activa (sin los que no tienen monto).</param>
+/// <param name="Lines">
+/// Primero la cuota del plan y después un renglón por inscripción activa (sin los que no tienen monto). Lo bonificado
+/// va en $0, con "(bonificada)" o "(bonificado)" en la descripción.
+/// </param>
 public record MembershipFeesDto(
     Guid MembershipId,
     MembershipStatus Status,

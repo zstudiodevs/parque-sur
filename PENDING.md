@@ -2,7 +2,7 @@
 
 Plan de desarrollo de lo que falta, para llevar el registro entre sesiones. Al terminar algo, marcarlo con `[x]` y la fecha; al decidir algo, anotarlo en su sección. El detalle de lo que ya está hecho vive en `CLAUDE.md`.
 
-Última revisión: 18/11/2026.
+Última revisión: 11/12/2026.
 
 ## Estado con el club
 
@@ -124,6 +124,13 @@ Módulo nuevo con su schema `Billing` y las capas de siempre (EventId 13xxx / 14
 - [ ] Decidir con el club si se pide el consentimiento al registrarse (hoy solo desde "Mi perfil").
 - [ ] Opcional: webhook de estados de Meta (entregado / leído / fallido) para mostrarle al Admin a quién no le llegó.
 - [x] `NewNotification.SendWhatsApp` (30/10/2026). Falta decidir con el club qué otros avisos salen por WhatsApp (citación, suspensiones).
+
+### 1.2 bis Bonificaciones (pedido de producción, 11/12/2026)
+
+- [x] **Plan bonificado** (11/12/2026): un plan que no se ofrece al público y solo asigna la oficina (Admin o Secretaría), p. ej. "Secretaría" de $30.000; su cuota es informativa y no se cobra. Con Hockey ($5.000), la cuota es de $5.000.
+- [x] **Inscripción bonificada** (11/12/2026): la oficina bonifica el arancel de un deporte (cuando el socio no puede pagar todo, el club prioriza la cuota social); avisa al titular.
+- [x] **Cambiar plan** de una afiliación activa o suspendida (11/12/2026), para pasar a alguien que ya es socio a un plan bonificado; avisa al titular.
+- Decidido: en la cuota generada, lo bonificado va como renglón en $0 con "(bonificada)"/"(bonificado)". Una cuota ya emitida no se recalcula: se anula (si no tiene pagos) y se vuelve a generar con "Generar cuota".
 
 ### 1.3 Aviso de cuota
 

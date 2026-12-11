@@ -76,6 +76,24 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
         Guid membershipId, Guid enrollmentId, [FromBody] ChangeEnrollmentCategoryRequest request, CancellationToken cancellationToken) =>
         Respond(await enrollmentsService.ChangeCategoryAsync(membershipId, enrollmentId, request, cancellationToken));
 
+    /// <summary>El club deja de cobrar el arancel del deporte (desde la próxima cuota que se genere).</summary>
+    [Authorize(Policy = Policies.Staff)]
+    [HttpPost("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}/bonify")]
+    [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> Bonify(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
+        ForCurrentUser(adminUserId => enrollmentsService.BonifyAsync(membershipId, enrollmentId, adminUserId, cancellationToken));
+
+    /// <summary>El arancel del deporte vuelve a cobrarse (desde la próxima cuota que se genere).</summary>
+    [Authorize(Policy = Policies.Staff)]
+    [HttpPost("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}/unbonify")]
+    [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> RemoveBonification(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
+        ForCurrentUser(adminUserId => enrollmentsService.RemoveBonificationAsync(membershipId, enrollmentId, adminUserId, cancellationToken));
+
     [Authorize(Policy = Policies.Staff)]
     [HttpDelete("Memberships/{membershipId:guid}/enrollments/{enrollmentId:guid}")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]

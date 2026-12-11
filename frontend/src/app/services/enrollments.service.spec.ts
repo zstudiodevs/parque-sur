@@ -59,6 +59,14 @@ describe('EnrollmentsService', () => {
     expect(httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1`).request.method).toBe(
       'DELETE',
     );
+
+    service.bonify('ms1', 'e1').subscribe();
+    const bonify = httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/bonify`);
+    expect([bonify.request.method, bonify.request.body]).toEqual(['POST', null]);
+
+    service.unbonify('ms1', 'e1').subscribe();
+    const unbonify = httpMock.expectOne(`${api}/memberships/ms1/enrollments/e1/unbonify`);
+    expect([unbonify.request.method, unbonify.request.body]).toEqual(['POST', null]);
   });
 
   it('searches and counts with only the filters that are set', () => {

@@ -39,6 +39,13 @@ internal class SportEnrollmentEntityTypeConfiguration : IEntityTypeConfiguration
             .IsRequired(false)
             .HasConversion<string>()
             .HasMaxLength(20);
+        builder.Property(e => e.IsBonified)
+            .IsRequired()
+            .HasDefaultValue(false);
+        builder.Property(e => e.BonifiedAt)
+            .IsRequired(false);
+        builder.Property(e => e.BonifiedByUserId)
+            .IsRequired(false);
         builder.Property(e => e.UpdatedAt)
             .IsRequired();
         builder.Ignore(e => e.IsLiving);

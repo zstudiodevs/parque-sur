@@ -37,6 +37,8 @@
             <h2>{{ plan.name }}</h2>
             @if (!plan.isActive) {
               <span class="badge">Inactivo</span>
+            } @else if (plan.isBonified) {
+              <span class="badge positive">Bonificado</span>
             } @else if (!plan.isPublic) {
               <span class="badge pending">Solo personal</span>
             }

@@ -138,7 +138,10 @@ describe('Home', () => {
   it('tells a family holder with a pending request that the group can be completed', async () => {
     onboarding.step.set('pending');
     onboarding.membership.set(
-      testMembership({ status: 'Pending', plan: { id: 'f', name: 'Familiar', kind: 'Family' } }),
+      testMembership({
+        status: 'Pending',
+        plan: { id: 'f', name: 'Familiar', kind: 'Family', isBonified: false },
+      }),
     );
     await render();
 

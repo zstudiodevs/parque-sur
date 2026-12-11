@@ -9,7 +9,10 @@ const holder = testMember({ id: 'h', userId: 'u1', isHolder: true });
 const partner = testMember({ id: 'p', userId: 'u2', isHolder: false, firstName: 'Juan' });
 const minor = testMember({ id: 'k', userId: null, isHolder: false, firstName: 'Lucía' });
 const family = (members = [holder, partner, minor]) =>
-  testMembership({ plan: { id: 'fam', name: 'Familiar', kind: 'Family' }, members });
+  testMembership({
+    plan: { id: 'fam', name: 'Familiar', kind: 'Family', isBonified: false },
+    members,
+  });
 
 describe('onboardingStep', () => {
   it('asks to request a membership when the user never had one', () => {

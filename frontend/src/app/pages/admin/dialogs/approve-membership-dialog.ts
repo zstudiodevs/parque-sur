@@ -12,8 +12,7 @@ import { MembershipsService } from '../../../services/memberships.service';
 import { PlansService } from '../../../services/plans.service';
 import { Membership } from '../../../types/membership.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
-import { describePlan, isLivingMember } from '../../../utils/membership';
-import { formatMoney } from '../../../utils/money';
+import { isLivingMember, planOption } from '../../../utils/membership';
 
 export interface ApproveMembershipDialogData {
   membership: Membership;
@@ -52,12 +51,7 @@ export interface ApproveMembershipDialogData {
           <mat-label>Plan</mat-label>
           <mat-select aria-label="Plan" [formField]="approveForm.planId">
             @for (plan of activePlans(); track plan.id) {
-              <mat-option [value]="plan.id">
-                {{ describePlan(plan) }}
-                @if (plan.currentFee; as fee) {
-                  · {{ formatMoney(fee.amount) }}
-                }
-              </mat-option>
+              <mat-option [value]="plan.id">{{ planOption(plan) }}</mat-option>
             }
           </mat-select>
           <mat-hint>El solicitado es {{ data.membership.plan.name }}</mat-hint>
@@ -86,8 +80,7 @@ export class ApproveMembershipDialog {
   private readonly membershipsService = inject(MembershipsService);
   private readonly plansService = inject(PlansService);
 
-  protected readonly formatMoney = formatMoney;
-  protected readonly describePlan = describePlan;
+  protected readonly planOption = planOption;
   protected readonly memberCount = this.data.membership.members.filter((m) =>
     isLivingMember(m.status),
   ).length;

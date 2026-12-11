@@ -38,7 +38,7 @@ internal class MembershipEnricher(IUserDirectory userDirectory, ISportsCatalog s
             })
             .ToList();
 
-        // Cada inscripción activa suma el arancel vigente de su deporte
+        // Cada inscripción activa suma el arancel vigente de su deporte, salvo que esté bonificada
         var sportFees = members
             .SelectMany(m => m.Enrollments)
             .Where(e => e.Status == EnrollmentStatus.Active)
@@ -47,9 +47,12 @@ internal class MembershipEnricher(IUserDirectory userDirectory, ISportsCatalog s
                 e.MemberId,
                 e.SportId,
                 e.SportName,
-                sports.TryGetValue(e.SportId, out var sport) ? sport.CurrentFee : null))
+                sports.TryGetValue(e.SportId, out var sport) ? sport.CurrentFee : null,
+                e.IsBonified))
             .ToList();
-        var total = (membership.CurrentFee?.Amount ?? 0) + sportFees.Sum(f => f.Amount ?? 0);
+        // La cuota de un plan bonificado es informativa: no se cobra
+        var planFee = membership.Plan.IsBonified ? 0 : membership.CurrentFee?.Amount ?? 0;
+        var total = planFee + sportFees.Where(f => !f.IsBonified).Sum(f => f.Amount ?? 0);
 
         return membership with { Members = members, SportFees = sportFees, MonthlyTotal = total };
     }

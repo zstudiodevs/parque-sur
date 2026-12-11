@@ -14,6 +14,7 @@ export const testEnrollment = (overrides: Partial<Enrollment> = {}): Enrollment 
   requestedAt: '2026-09-20T10:00:00Z',
   reviewedAt: null,
   endedAt: null,
+  isBonified: false,
   rejectionReason: null,
   ...overrides,
 });
@@ -37,7 +38,7 @@ export const testMember = (overrides: Partial<Member> = {}): Member => ({
 export const testMembership = (overrides: Partial<Membership> = {}): Membership => ({
   id: 'ms1',
   status: 'Active',
-  plan: { id: 'ind', name: 'Individual', kind: 'Individual' },
+  plan: { id: 'ind', name: 'Individual', kind: 'Individual', isBonified: false },
   currentFee: { id: 'f1', amount: 20000, validFrom: '2026-01-01' },
   requestedAt: '2026-09-20T10:00:00Z',
   reviewedAt: '2026-09-21T10:00:00Z',
