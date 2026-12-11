@@ -13,6 +13,7 @@ const plan = (id: string, name: string, overrides: Partial<Plan> = {}): Plan => 
   kind: 'Family',
   description: null,
   isPublic: true,
+  isBonified: false,
   isActive: true,
   currentFee: { id: `f-${id}`, amount: 35000, validFrom: '2026-01-01' },
   ...overrides,
@@ -42,7 +43,7 @@ const member = (id: string, status: Member['status']): Member => ({
 const membership: Membership = {
   id: 'ms1',
   status: 'Pending',
-  plan: { id: 'fam', name: 'Grupo familiar', kind: 'Family' },
+  plan: { id: 'fam', name: 'Grupo familiar', kind: 'Family', isBonified: false },
   currentFee: null,
   requestedAt: '2026-09-01T00:00:00Z',
   reviewedAt: null,
@@ -93,7 +94,10 @@ describe('ApproveMembershipDialog', () => {
   it('offers only the active plans, with their fee', async () => {
     const labels = (await options()).map((o) => o.textContent?.replace(/\s+/g, ' ').trim());
 
-    expect(labels).toEqual(['Grupo familiar · $ 35.000', 'Personal bonificado · Individual']);
+    expect(labels).toEqual([
+      'Grupo familiar · $ 35.000',
+      'Personal bonificado · Individual (solo personal)',
+    ]);
   });
 
   it('approves with the requested plan without changing it', async () => {

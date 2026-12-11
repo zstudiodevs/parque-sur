@@ -36,4 +36,7 @@ public enum NotificationType
     SportEventCreated = 31,
     SportEventChanged = 32,
     SportEventCancelled = 33,
+    EnrollmentBonified = 34,
+    EnrollmentBonificationRemoved = 35,
+    MembershipPlanChanged = 36,
 }

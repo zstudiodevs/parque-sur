@@ -9,8 +9,9 @@ namespace ParqueSur.Members.Domain.Tests;
 public class MembershipPlanTests
 {
     private static MembershipPlan Create(
-        string name = "Grupo familiar", PlanKind kind = PlanKind.Family, string? description = null, bool isPublic = true) =>
-        MembershipPlan.Create(name, kind, description, isPublic);
+        string name = "Grupo familiar", PlanKind kind = PlanKind.Family, string? description = null, bool isPublic = true,
+        bool isBonified = false) =>
+        MembershipPlan.Create(name, kind, description, isPublic, isBonified);
 
     [Fact]
     public void Create_SetsDataAndStartsActive()
@@ -21,7 +22,46 @@ public class MembershipPlanTests
         Assert.Equal(PlanKind.Individual, plan.Kind);
         Assert.Equal("Un socio", plan.Description);
         Assert.False(plan.IsPublic);
+        Assert.False(plan.IsBonified);
         Assert.True(plan.IsActive);
+    }
+
+    [Fact]
+    public void Create_Bonified_IsNotPublic()
+    {
+        var plan = Create(name: "Secretaría", kind: PlanKind.Individual, isPublic: false, isBonified: true);
+
+        Assert.True(plan.IsBonified);
+        Assert.False(plan.IsPublic);
+    }
+
+    [Fact]
+    public void Create_BonifiedAndPublic_Throws() =>
+        Assert.Throws<BonifiedPlanCannotBePublicException>(() => Create(isPublic: true, isBonified: true));
+
+    [Fact]
+    public void SetVisibility_ChangesBothFlags()
+    {
+        var plan = Create(isPublic: true);
+
+        plan.SetVisibility(isPublic: false, isBonified: true);
+        Assert.False(plan.IsPublic);
+        Assert.True(plan.IsBonified);
+
+        plan.SetVisibility(isPublic: true, isBonified: false);
+        Assert.True(plan.IsPublic);
+        Assert.False(plan.IsBonified);
+    }
+
+    [Fact]
+    public void SetVisibility_BonifiedAndPublic_ThrowsAndKeepsValues()
+    {
+        var plan = Create(isPublic: false, isBonified: true);
+
+        Assert.Throws<BonifiedPlanCannotBePublicException>(() => plan.SetVisibility(isPublic: true, isBonified: true));
+
+        Assert.False(plan.IsPublic);
+        Assert.True(plan.IsBonified);
     }
 
     [Fact]

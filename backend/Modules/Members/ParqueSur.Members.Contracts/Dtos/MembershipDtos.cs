@@ -3,9 +3,16 @@ using ParqueSur.Shared.Enums;
 
 namespace ParqueSur.Members.Contracts.Dtos;
 
-/// <param name="CurrentFee">Cuota social vigente hoy (la del plan), o null si el plan no tiene.</param>
-/// <param name="SportFees">Arancel vigente de cada inscripción activa (lo completa el servicio desde Sports).</param>
-/// <param name="MonthlyTotal">Cuota social + aranceles de las inscripciones activas.</param>
+/// <param name="CurrentFee">
+/// Cuota social vigente hoy (la del plan), o null si el plan no tiene. Si el plan es bonificado es informativa: no suma.
+/// </param>
+/// <param name="SportFees">
+/// Arancel vigente de cada inscripción activa (lo completa el servicio desde Sports), también de las bonificadas.
+/// </param>
+/// <param name="MonthlyTotal">
+/// Lo que se cobra por mes: la cuota social (salvo que el plan sea bonificado) + los aranceles de las inscripciones
+/// activas no bonificadas.
+/// </param>
 public record MembershipDto(
     Guid Id,
     MembershipStatus Status,
@@ -19,17 +26,21 @@ public record MembershipDto(
     decimal MonthlyTotal);
 
 /// <param name="Amount">Arancel vigente del deporte, o null si no tiene.</param>
+/// <param name="IsBonified">El club no lo cobra: no suma al total.</param>
 public record EnrollmentFeeDto(
     Guid EnrollmentId,
     Guid MemberId,
     Guid SportId,
     string SportName,
-    decimal? Amount);
+    decimal? Amount,
+    bool IsBonified = false);
 
+/// <param name="IsBonified">La cuota social no se cobra (es informativa).</param>
 public record MembershipPlanInfoDto(
     Guid Id,
     string Name,
-    PlanKind Kind);
+    PlanKind Kind,
+    bool IsBonified = false);
 
 /// <summary>
 /// Miembro de una afiliación. Para los socios con cuenta (<see cref="UserId"/>) los datos personales vienen de Users:
@@ -69,6 +80,9 @@ public record RequestMembershipRequest(Guid PlanId);
 /// <summary>Alta en ventanilla por un Admin para el usuario con ese email (nace aprobada).</summary>
 public record CreateMembershipRequest(string Email, Guid PlanId);
 
+/// <summary>Cambio de plan de una afiliación (p. ej. a uno bonificado): el grupo debe cumplir las reglas del plan nuevo.</summary>
+public record ChangePlanRequest(Guid PlanId);
+
 /// <param name="PlanId">Plan con el que se aprueba, si cambia respecto del solicitado.</param>
 public record ApproveMembershipRequest(Guid? PlanId);
 
@@ -101,7 +115,8 @@ public record MembershipStatsDto(
 
 /// <summary>
 /// Ingreso mensual estimado de las afiliaciones activas con las cuotas vigentes hoy: la suma de sus
-/// <see cref="MembershipDto.MonthlyTotal"/> (cuota social del plan + arancel de cada inscripción activa). No refleja pagos.
+/// <see cref="MembershipDto.MonthlyTotal"/> (cuota social del plan + arancel de cada inscripción activa, sin lo
+/// bonificado). No refleja pagos.
 /// </summary>
 public record RevenueStatsDto(
     decimal PlanFees,
@@ -112,7 +127,11 @@ public record RevenueStatsDto(
 
 /// <param name="Count">Afiliaciones activas del plan o inscripciones activas del deporte.</param>
 /// <param name="UnitFee">Cuota o arancel vigente; null si no tiene (suma 0).</param>
-public record RevenueLineDto(Guid Id, string Name, int Count, decimal? UnitFee, decimal Subtotal);
+/// <param name="Subtotal">(<paramref name="Count"/> − <paramref name="Bonified"/>) × <paramref name="UnitFee"/>.</param>
+/// <param name="Bonified">
+/// Cuántas no pagan: todas las afiliaciones de un plan bonificado, o las inscripciones bonificadas del deporte.
+/// </param>
+public record RevenueLineDto(Guid Id, string Name, int Count, decimal? UnitFee, decimal Subtotal, int Bonified = 0);
 
 /// <summary>
 /// Lo que el repositorio sabe del ingreso: las líneas de los planes (sus cuotas viven en Members) y cuántas
@@ -120,7 +139,8 @@ public record RevenueLineDto(Guid Id, string Name, int Count, decimal? UnitFee, 
 /// </summary>
 public record RevenueCountsDto(IReadOnlyList<RevenueLineDto> ByPlan, IReadOnlyList<SportCountDto> ActiveEnrollmentsBySport);
 
-public record SportCountDto(Guid SportId, int Count);
+/// <param name="Bonified">Cuántas de las <paramref name="Count"/> están bonificadas.</param>
+public record SportCountDto(Guid SportId, int Count, int Bonified = 0);
 
 /// <summary>
 /// Composición del club para el panel: socios activos (miembros activos de afiliaciones activas) por plan, género y

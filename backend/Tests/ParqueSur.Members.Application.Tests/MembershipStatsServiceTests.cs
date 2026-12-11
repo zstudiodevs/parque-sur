@@ -47,6 +47,22 @@ public class MembershipStatsServiceTests : MembersServiceTest
         Assert.Equal((16000m, 4500m, 20500m), (revenue.PlanFees, revenue.SportFees, revenue.Total));
     }
 
+    [Fact]
+    public async Task GetRevenue_BonifiedEnrollments_DoNotAdd()
+    {
+        var hockey = Guid.NewGuid();
+        GivenSports(SportInfo(hockey, "Hockey", 5000));
+        // Las afiliaciones de un plan bonificado ya vienen con subtotal 0 del repositorio
+        RevenueLineDto staff = new(Guid.NewGuid(), "Secretaría", 2, 30000, 0, Bonified: 2);
+        memberships.GetRevenueCounts(Arg.Any<CancellationToken>()).Returns(new RevenueCountsDto(
+            [staff], [new SportCountDto(hockey, 3, Bonified: 1)]));
+
+        var revenue = Success(await service.GetRevenueAsync(Ct));
+
+        Assert.Equal([new RevenueLineDto(hockey, "Hockey", 3, 5000, 10000, Bonified: 1)], revenue.BySport);
+        Assert.Equal((0m, 10000m, 10000m), (revenue.PlanFees, revenue.SportFees, revenue.Total));
+    }
+
     // --- Composición -----------------------------------------------------------------------------
 
     [Fact]

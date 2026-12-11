@@ -22,6 +22,10 @@ public interface IEnrollmentsService
     Task<OperationResult<MembershipDto>> EndAsync(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> ChangeCategoryAsync(Guid membershipId, Guid enrollmentId, ChangeEnrollmentCategoryRequest request, CancellationToken cancellationToken);
 
+    /// <summary>El club deja de cobrar (o vuelve a cobrar) el arancel del deporte. Avisa al titular.</summary>
+    Task<OperationResult<MembershipDto>> BonifyAsync(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken);
+    Task<OperationResult<MembershipDto>> RemoveBonificationAsync(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken);
+
     Task<OperationResult<PagedResult<EnrollmentSummaryDto>>> SearchAsync(
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken);
     Task<OperationResult<IReadOnlyList<CategoryEnrollmentCountDto>>> GetCountsAsync(Guid sportId, CancellationToken cancellationToken);

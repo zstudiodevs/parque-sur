@@ -32,10 +32,12 @@ const revenue: RevenueStats = {
   planFees: 40000,
   sportFees: 30000,
   total: 70000,
-  byPlan: [{ id: 'p1', name: 'Grupo familiar', count: 2, unitFee: 20000, subtotal: 40000 }],
+  byPlan: [
+    { id: 'p1', name: 'Grupo familiar', count: 2, unitFee: 20000, subtotal: 40000, bonified: 0 },
+  ],
   bySport: [
-    { id: 's1', name: 'Hockey', count: 2, unitFee: 15000, subtotal: 30000 },
-    { id: 's2', name: 'Básquet', count: 1, unitFee: null, subtotal: 0 },
+    { id: 's1', name: 'Hockey', count: 2, unitFee: 15000, subtotal: 30000, bonified: 0 },
+    { id: 's2', name: 'Básquet', count: 1, unitFee: null, subtotal: 0, bonified: 0 },
   ],
 };
 
@@ -248,6 +250,29 @@ describe('Dashboard', () => {
     expect(rows(byPlan)[0]).toContain(`2 afiliaciones × ${formatMoney(20000)}`);
     expect(bySport.querySelector('a')?.getAttribute('href')).toBe('/admin/sports/s1');
     expect(rows(bySport)[1]).toContain('1 inscripción · sin cuota vigente');
+  });
+
+  it('tells how many of each revenue line are bonified', async () => {
+    const el = await render(
+      vi.fn().mockReturnValue(of(stats)),
+      vi.fn().mockReturnValue(
+        of({
+          ...revenue,
+          byPlan: [
+            { id: 'p2', name: 'Secretaría', count: 2, unitFee: 30000, subtotal: 0, bonified: 2 },
+          ],
+          bySport: [
+            { id: 's1', name: 'Hockey', count: 3, unitFee: 5000, subtotal: 10000, bonified: 1 },
+          ],
+        }),
+      ),
+    );
+    const [byPlan, bySport] = [
+      ...el.querySelectorAll('[aria-labelledby=revenue-title] app-bar-list'),
+    ].map((list) => list.querySelector('li')?.textContent?.replace(/\s+/g, ' ').trim());
+
+    expect(byPlan).toContain(`2 afiliaciones × ${formatMoney(30000)} · 2 bonificadas`);
+    expect(bySport).toContain(`3 inscripciones × ${formatMoney(5000)} · 1 bonificada`);
   });
 
   it('shows the revenue error inside its block', async () => {

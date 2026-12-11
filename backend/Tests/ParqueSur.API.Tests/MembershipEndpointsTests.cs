@@ -253,6 +253,44 @@ public class MembershipEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
     }
 
     [Fact]
+    public async Task Bonification_ErrorsCarryTheirCode()
+    {
+        var club = await CreateClub();
+        var enrolled = await Read<MembershipDto>(await club.Admin.Client.PostAsJsonAsync(
+            $"/api/Memberships/{club.Membership.Id}/members/{club.Membership.Members[0].Id}/enrollments", new EnrollRequest(club.Category.Id), Json, Ct));
+        var route = $"/api/Memberships/{club.Membership.Id}/enrollments/{enrolled.Members[0].Enrollments.Single().Id}";
+
+        await Problem(await club.Admin.Client.PostAsync($"{route}/unbonify", null, Ct), HttpStatusCode.BadRequest, "EnrollmentNotBonified");
+        await Read<MembershipDto>(await club.Admin.Client.PostAsync($"{route}/bonify", null, Ct));
+        await Problem(await club.Admin.Client.PostAsync($"{route}/bonify", null, Ct), HttpStatusCode.BadRequest, "EnrollmentAlreadyBonified");
+        await Problem(
+            await club.Admin.Client.PostAsync($"/api/Memberships/{club.Membership.Id}/enrollments/{Guid.NewGuid()}/bonify", null, Ct),
+            HttpStatusCode.NotFound);
+        // El socio no se bonifica a sí mismo
+        await AssertStatus(await club.Holder.Client.PostAsync($"{route}/bonify", null, Ct), HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task ChangePlan_ErrorsCarryTheirCode()
+    {
+        var club = await CreateClub();
+        var individual = await CreatePlan(club.Admin.Client, "Individual", PlanKind.Individual);
+        await Read<MembershipDto>(await club.Holder.Client.PostAsJsonAsync(
+            "/api/Memberships/me/members/minor", new AddMinorRequest("Lucía", "Pérez", Today.AddYears(-8), Gender.Female), Json, Ct));
+
+        await Problem(
+            await club.Admin.Client.PutAsJsonAsync($"/api/Memberships/{club.Membership.Id}/plan", new ChangePlanRequest(individual.Id), Json, Ct),
+            HttpStatusCode.BadRequest, "IndividualPlanMemberLimit");
+        await Problem(
+            await club.Admin.Client.PutAsJsonAsync($"/api/Memberships/{club.Membership.Id}/plan", new ChangePlanRequest(Guid.NewGuid()), Json, Ct),
+            HttpStatusCode.NotFound, "PlanNotFound");
+        // Un plan bonificado no se ofrece al público
+        await Problem(
+            await club.Admin.Client.PostAsJsonAsync("/api/Plans", new CreatePlanRequest("Personal", PlanKind.Individual, null, true, true), Json, Ct),
+            HttpStatusCode.BadRequest, "BonifiedPlanCannotBePublic");
+    }
+
+    [Fact]
     public async Task RejectEnrollment_KeepsReason()
     {
         var club = await CreateClub();

@@ -15,7 +15,34 @@ public class PlansRepositoryTests(MembersDatabaseFixture fixture) : MembersTest(
 
         var read = await Plans(r => r.GetPlan(created.Id, CancellationToken.None));
 
-        Assert.Equal(new PlanDto(created.Id, "Individual", PlanKind.Individual, "Un socio", false, true, null), read);
+        Assert.Equal(new PlanDto(created.Id, "Individual", PlanKind.Individual, "Un socio", false, false, true, null), read);
+    }
+
+    [Fact]
+    public async Task CreatePlan_Bonified_PersistsIt()
+    {
+        var created = await Plans(r => r.CreatePlan(
+            new CreatePlanRequest("Secretaría", PlanKind.Individual, null, IsPublic: false, IsBonified: true), CancellationToken.None));
+
+        var read = await Plans(r => r.GetPlan(created.Id, CancellationToken.None));
+
+        Assert.True(read.IsBonified);
+        Assert.False(read.IsPublic);
+    }
+
+    [Fact]
+    public async Task CreatePlan_BonifiedAndPublic_Throws() =>
+        await Assert.ThrowsAsync<BonifiedPlanCannotBePublicException>(() => Plans(r => r.CreatePlan(
+            new CreatePlanRequest("Secretaría", PlanKind.Individual, null, IsPublic: true, IsBonified: true), CancellationToken.None)));
+
+    [Fact]
+    public async Task UpdatePlan_PersistsBonification()
+    {
+        var plan = await CreatePlan("Secretaría");
+
+        await Plans(r => r.UpdatePlan(plan.Id, new UpdatePlanRequest("Secretaría", null, false, IsBonified: true), CancellationToken.None));
+
+        Assert.True((await Plans(r => r.GetPlan(plan.Id, CancellationToken.None))).IsBonified);
     }
 
     [Fact]

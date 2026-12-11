@@ -17,6 +17,11 @@ export interface Plan {
   description: string | null;
   /** Se ofrece en la autogestión; los no públicos solo los asigna un Admin. */
   isPublic: boolean;
+  /**
+   * Bonificado (p. ej. "Secretaría"): su cuota es informativa y no se cobra; solo se cobran los aranceles que no
+   * estén bonificados. Nunca es público.
+   */
+  isBonified: boolean;
   isActive: boolean;
   /** Cuota vigente hoy, o null si todavía no hay ninguna. */
   currentFee: Fee | null;
@@ -27,6 +32,8 @@ export interface CreatePlanRequest {
   kind: PlanKind;
   description: string | null;
   isPublic: boolean;
+  /** Bonificado: no puede ser público. */
+  isBonified: boolean;
 }
 
 /** El tipo no se puede cambiar después de crear el plan. */
@@ -57,17 +64,18 @@ export interface Member {
 export interface Membership {
   id: string;
   status: MembershipStatus;
-  plan: { id: string; name: string; kind: PlanKind };
-  /** Cuota social vigente hoy (la del plan). */
+  /** `isBonified`: la cuota social no se cobra. */
+  plan: { id: string; name: string; kind: PlanKind; isBonified: boolean };
+  /** Cuota social vigente hoy (la del plan; informativa si el plan es bonificado). */
   currentFee: Fee | null;
   requestedAt: string;
   reviewedAt: string | null;
   rejectionReason: string | null;
   /** Titular primero. Incluye los que ya no están (Removed, Rejected, Ended). */
   members: Member[];
-  /** Arancel vigente de cada inscripción activa. */
+  /** Arancel vigente de cada inscripción activa (también de las bonificadas, con `isBonified`). */
   sportFees: EnrollmentFee[];
-  /** Cuota social + aranceles de las inscripciones activas. */
+  /** Lo que se cobra: cuota social (salvo plan bonificado) + aranceles de las inscripciones activas no bonificadas. */
   monthlyTotal: number;
 }
 
@@ -85,6 +93,8 @@ export interface Enrollment {
   reviewedAt: string | null;
   rejectionReason: string | null;
   endedAt: string | null;
+  /** El club bonifica el arancel: no se cobra. */
+  isBonified: boolean;
 }
 
 export interface EnrollmentFee {
@@ -94,6 +104,8 @@ export interface EnrollmentFee {
   sportName: string;
   /** null si el deporte no tiene arancel vigente. */
   amount: number | null;
+  /** Bonificado: se informa, pero no suma a la cuota. */
+  isBonified: boolean;
 }
 
 /** Fila del listado de inscripciones de administración. */
@@ -266,7 +278,10 @@ export interface RevenueLine {
   /** Afiliaciones activas del plan o inscripciones activas del deporte. */
   count: number;
   unitFee: number | null;
+  /** (count − bonified) × unitFee. */
   subtotal: number;
+  /** Cuántas de `count` no pagan (plan bonificado o inscripciones bonificadas). */
+  bonified: number;
 }
 
 /** Fila del listado de administración. */

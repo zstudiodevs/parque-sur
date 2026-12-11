@@ -13,6 +13,7 @@ const plan = (id: string, name: string, overrides: Partial<Plan> = {}): Plan => 
   kind: 'Individual',
   description: null,
   isPublic: true,
+  isBonified: false,
   isActive: true,
   currentFee: { id: `f-${id}`, amount: 20000, validFrom: '2026-01-01' },
   ...overrides,

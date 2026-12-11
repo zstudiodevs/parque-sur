@@ -147,6 +147,12 @@ public abstract class MembersServiceTest
             [],
             planFee ?? 0);
 
+    /// <summary>La misma afiliación con un plan bonificado ("Secretaría"), como la arma el repositorio.</summary>
+    protected static MembershipDto BonifiedPlan(MembershipDto membership) =>
+        membership with { Plan = membership.Plan with { Name = "Secretaría", IsBonified = true }, MonthlyTotal = 0 };
+
+    protected static EnrollmentDto Bonified(EnrollmentDto enrollment) => enrollment with { IsBonified = true };
+
     protected static CategoryInfoDto CategoryInfo(
         Guid? sportId = null, string sportName = "Hockey", string name = "Sub 14", CategoryGender gender = CategoryGender.Female,
         int? minAge = null, int? maxAge = null, bool isAvailable = true) =>

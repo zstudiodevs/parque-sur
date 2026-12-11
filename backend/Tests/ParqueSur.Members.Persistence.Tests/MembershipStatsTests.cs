@@ -98,6 +98,31 @@ public class MembershipStatsTests(MembersDatabaseFixture fixture) : MembersTest(
             revenue.ActiveEnrollmentsBySport.OrderBy(s => s.SportId == data.FootballSportId));
     }
 
+    [Fact]
+    public async Task GetRevenueCounts_BonifiedPlansAndEnrollmentsDoNotAdd()
+    {
+        var family = await CreatePlan("Grupo familiar", PlanKind.Family, fee: 10000);
+        var staff = await CreatePlan("Secretaría", PlanKind.Individual, isPublic: false, fee: 30000, isBonified: true);
+        await CreateApproved(staff.Id);
+        await CreateApproved(staff.Id);
+        var hockey = Guid.NewGuid();
+        var membership = await CreateApproved(family.Id);
+        var withMinor = await AddMinor(membership.Id, "Lucía");
+        await Enroll(membership.Id, membership.Members[0].Id, Category(hockey));
+        var minorEnrollment = LastEnrollment(await Enroll(membership.Id, Minor(withMinor, "Lucía").Id, Category(hockey)), Minor(withMinor, "Lucía").Id);
+        await Memberships(r => r.BonifyEnrollment(membership.Id, minorEnrollment.Id, AdminId, CancellationToken.None));
+
+        var revenue = await Memberships(r => r.GetRevenueCounts(CancellationToken.None));
+
+        Assert.Equal(
+            [
+                new RevenueLineDto(family.Id, "Grupo familiar", 1, 10000, 10000),
+                new RevenueLineDto(staff.Id, "Secretaría", 2, 30000, 0, Bonified: 2),
+            ],
+            revenue.ByPlan.OrderBy(p => p.Name));
+        Assert.Equal([new SportCountDto(hockey, 2, Bonified: 1)], revenue.ActiveEnrollmentsBySport);
+    }
+
     // --- Composición -----------------------------------------------------------------------------
 
     [Fact]

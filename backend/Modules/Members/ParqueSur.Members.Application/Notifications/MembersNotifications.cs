@@ -1,3 +1,4 @@
+using System.Globalization;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Notifications.Contracts.Enums;
@@ -30,7 +31,12 @@ internal static class MembersNotifications
         NotificationType.MembershipSuspended,
         NotificationType.MembershipReactivated,
         NotificationType.MembershipCancelled,
+        NotificationType.MembershipPlanChanged,
+        NotificationType.EnrollmentBonified,
+        NotificationType.EnrollmentBonificationRemoved,
     };
+
+    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("es-AR");
 
     // --- Afiliaciones ------------------------------------------------------------------------------
 
@@ -84,6 +90,19 @@ internal static class MembersNotifications
         ToGroup(membership, NotificationType.MembershipCancelled,
             "Tu afiliación fue dada de baja",
             $"La afiliación al plan {membership.Plan.Name} se canceló.");
+
+    /// <summary>Al titular, que es quien paga. Si el plan no cambió, no hay aviso.</summary>
+    public static IEnumerable<NewNotification> MembershipPlanChanged(MembershipDto before, MembershipDto after)
+    {
+        if (before.Plan.Id == after.Plan.Id)
+            yield break;
+
+        var bonified = after.Plan.IsBonified ? " (la cuota social está bonificada)" : string.Empty;
+        yield return ToHolder(after, NotificationType.MembershipPlanChanged,
+            "Cambió el plan de tu afiliación",
+            $"Tu afiliación pasó al plan {after.Plan.Name}{bonified}. Cuota mensual: {Money(after.MonthlyTotal)}, " +
+            "desde la próxima cuota.");
+    }
 
     // --- Miembros ----------------------------------------------------------------------------------
 
@@ -182,6 +201,19 @@ internal static class MembersNotifications
             $"Cambio de categoría en {e.SportName}",
             $"{whose} en {e.SportName} pasó a la categoría {e.CategoryName}."));
 
+    /// <summary>Al titular, que es quien paga la cuota.</summary>
+    public static IEnumerable<NewNotification> EnrollmentBonified(MembershipDto membership, Guid enrollmentId) =>
+        ForHolderOfEnrollment(membership, enrollmentId, NotificationType.EnrollmentBonified, (member, e) => (
+            $"Bonificamos el arancel de {e.SportName}",
+            $"El arancel de {e.SportName} de {NameOf(member)} no se cobra desde la próxima cuota. " +
+            $"Cuota mensual: {Money(membership.MonthlyTotal)}."));
+
+    public static IEnumerable<NewNotification> EnrollmentBonificationRemoved(MembershipDto membership, Guid enrollmentId) =>
+        ForHolderOfEnrollment(membership, enrollmentId, NotificationType.EnrollmentBonificationRemoved, (member, e) => (
+            $"El arancel de {e.SportName} ya no está bonificado",
+            $"El arancel de {e.SportName} de {NameOf(member)} se cobra desde la próxima cuota. " +
+            $"Cuota mensual: {Money(membership.MonthlyTotal)}."));
+
     // --- Entrenadores ------------------------------------------------------------------------------
 
     public static IEnumerable<NewNotification> CoachAssigned(CoachAssignmentDto assignment)
@@ -236,6 +268,18 @@ internal static class MembersNotifications
         yield return Create(member.UserId ?? HolderUserId(membership), type, title, body);
     }
 
+    /// <summary>Al titular (lo que cambia es lo que paga), con el miembro y su inscripción.</summary>
+    private static IEnumerable<NewNotification> ForHolderOfEnrollment(
+        MembershipDto membership,
+        Guid enrollmentId,
+        NotificationType type,
+        Func<MemberDto, EnrollmentDto, (string Title, string Body)> text)
+    {
+        var member = membership.Members.Single(m => m.Enrollments.Any(e => e.Id == enrollmentId));
+        var (title, body) = text(member, member.Enrollments.Single(e => e.Id == enrollmentId));
+        yield return ToHolder(membership, type, title, body);
+    }
+
     /// <summary>A los socios con cuenta que siguen en el grupo (o que terminaron con la afiliación).</summary>
     private static IEnumerable<NewNotification> ToGroup(MembershipDto membership, NotificationType type, string title, string body) =>
         membership.Members
@@ -254,6 +298,10 @@ internal static class MembersNotifications
     private static Guid HolderUserId(MembershipDto membership) => Holder(membership).UserId!.Value;
 
     private static string NameOf(MemberDto member) => $"{member.FirstName} {member.LastName}".Trim();
+
+    /// <summary>"$ 42.000" o "$ 42.000,50" (el mismo formato que los avisos de Billing).</summary>
+    private static string Money(decimal amount) =>
+        "$ " + amount.ToString(decimal.Truncate(amount) == amount ? "N0" : "N2", Culture);
 
     private static string RoleOf(CoachRole role) => role == CoachRole.HeadCoach ? "entrenador principal" : "ayudante";
 

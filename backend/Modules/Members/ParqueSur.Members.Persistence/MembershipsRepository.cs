@@ -103,17 +103,19 @@ internal class MembershipsRepository(
 			{
 				var plan = plans[x.PlanId];
 				var fee = plan.FeeAt(today)?.Amount;
-				return new RevenueLineDto(plan.Id, plan.Name, x.Count, fee, (fee ?? 0) * x.Count);
+				// La cuota de un plan bonificado es informativa: ninguna de sus afiliaciones la paga
+				var bonified = plan.IsBonified ? x.Count : 0;
+				return new RevenueLineDto(plan.Id, plan.Name, x.Count, fee, (fee ?? 0) * (x.Count - bonified), bonified);
 			})
 			.ToList();
 
-		// Mismas inscripciones que suman en MonthlyTotal: las activas de afiliaciones activas
+		// Mismas inscripciones que en MonthlyTotal: las activas de afiliaciones activas (las bonificadas no suman)
 		var enrollmentsBySport = await activeMemberships
 			.SelectMany(ms => ms.Members)
 			.SelectMany(m => m.Enrollments)
 			.Where(e => e.Status == EnrollmentStatus.Active)
 			.GroupBy(e => e.SportId)
-			.Select(g => new SportCountDto(g.Key, g.Count()))
+			.Select(g => new SportCountDto(g.Key, g.Count(), g.Count(e => e.IsBonified)))
 			.ToListAsync(cancellationToken);
 
 		return new RevenueCountsDto(byPlan, enrollmentsBySport);
@@ -378,6 +380,20 @@ internal class MembershipsRepository(
 		return await SaveStatusChange(membership, cancellationToken);
 	}
 
+	public async Task<MembershipDto> ChangePlan(Guid membershipId, Guid planId, DateOnly holderBirthDate, CancellationToken cancellationToken)
+	{
+		var membership = await FindMembership(membershipId, cancellationToken);
+		if (planId == membership.PlanId)
+			return await ToDto(membership, cancellationToken);
+
+		var plan = await FindPlan(planId, cancellationToken);
+		if (!plan.IsActive)
+			throw new PlanNotAvailableException(planId);
+		membership.ChangePlan(plan.Id, plan.Kind, holderBirthDate, clock.Today);
+
+		return await SaveStatusChange(membership, cancellationToken);
+	}
+
 	public Task<MembershipDto> Reject(Guid membershipId, Guid adminUserId, string reason, CancellationToken cancellationToken) =>
 		ChangeStatus(membershipId, m => m.Reject(adminUserId, reason, clock.UtcNow), cancellationToken);
 
@@ -459,6 +475,12 @@ internal class MembershipsRepository(
 			enrollmentId,
 			(membership, _, enrollment) => membership.ChangeEnrollmentCategory(enrollment, category, gender, sportAge),
 			cancellationToken);
+
+	public Task<MembershipDto> BonifyEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.BonifyEnrollment(enrollment, adminUserId, clock.UtcNow), cancellationToken);
+
+	public Task<MembershipDto> RemoveEnrollmentBonification(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken) =>
+		ChangeEnrollment(membershipId, enrollmentId, (membership, _, enrollment) => membership.RemoveEnrollmentBonification(enrollment), cancellationToken);
 
 	public async Task<PagedResult<EnrollmentSummaryDto>> SearchEnrollments(
 		EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken)

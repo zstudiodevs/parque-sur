@@ -35,15 +35,21 @@ internal class MembershipFees(IMembershipsRepository membershipsRepository, Memb
         var holder = membership.Members.FirstOrDefault(m => m.IsHolder);
         var names = membership.Members.ToDictionary(m => m.Id, m => $"{m.FirstName} {m.LastName}".Trim());
 
+        // Lo bonificado queda como renglón en $0: el socio ve el beneficio y el total es lo que se cobra
         List<FeeLineDto> lines = [];
         if (membership.CurrentFee is { } planFee)
-            lines.Add(new FeeLineDto(FeeLineKind.Plan, $"Cuota social · {membership.Plan.Name}", planFee.Amount));
+            lines.Add(membership.Plan.IsBonified
+                ? new FeeLineDto(FeeLineKind.Plan, $"Cuota social · {membership.Plan.Name} (bonificada)", 0)
+                : new FeeLineDto(FeeLineKind.Plan, $"Cuota social · {membership.Plan.Name}", planFee.Amount));
         lines.AddRange(membership.SportFees
             .Where(f => f.Amount is not null)
-            .Select(f => new FeeLineDto(
-                FeeLineKind.Sport,
-                names.TryGetValue(f.MemberId, out var name) && name.Length > 0 ? $"{f.SportName} · {name}" : f.SportName,
-                f.Amount!.Value)));
+            .Select(f =>
+            {
+                var description = names.TryGetValue(f.MemberId, out var name) && name.Length > 0 ? $"{f.SportName} · {name}" : f.SportName;
+                return f.IsBonified
+                    ? new FeeLineDto(FeeLineKind.Sport, $"{description} (bonificado)", 0)
+                    : new FeeLineDto(FeeLineKind.Sport, description, f.Amount!.Value);
+            }));
 
         return new MembershipFeesDto(
             membership.Id,

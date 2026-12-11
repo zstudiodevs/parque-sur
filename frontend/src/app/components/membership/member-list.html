@@ -80,6 +80,9 @@
                   <span class="muted reason">«{{ enrollment.rejectionReason }}»</span>
                 }
               </div>
+              @if (enrollment.isBonified && isLivingEnrollment(enrollment.status)) {
+                <span class="badge positive" title="El arancel no se cobra">Bonificado</span>
+              }
               @let es = enrollmentStatus[enrollment.status];
               <span class="badge" [class]="es.tone">{{ es.label }}</span>
 
@@ -123,6 +126,27 @@
                       <mat-icon>swap_vert</mat-icon>
                       <span>Cambiar categoría</span>
                     </button>
+                  }
+                  @if (canBonify(enrollment)) {
+                    @if (enrollment.isBonified) {
+                      <button
+                        mat-menu-item
+                        type="button"
+                        (click)="unbonifyEnrollment.emit({ member, enrollment })"
+                      >
+                        <mat-icon>money</mat-icon>
+                        <span>Quitar bonificación</span>
+                      </button>
+                    } @else {
+                      <button
+                        mat-menu-item
+                        type="button"
+                        (click)="bonifyEnrollment.emit({ member, enrollment })"
+                      >
+                        <mat-icon>money_off</mat-icon>
+                        <span>Bonificar arancel</span>
+                      </button>
+                    }
                   }
                   @if (canEnd(member, enrollment)) {
                     <button

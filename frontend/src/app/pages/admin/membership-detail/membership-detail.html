@@ -37,6 +37,10 @@
           </button>
         }
         @case ('Active') {
+          <button mat-stroked-button type="button" (click)="changePlan(m)">
+            <mat-icon>swap_horiz</mat-icon>
+            Cambiar plan
+          </button>
           <button mat-stroked-button type="button" (click)="suspend(m)">
             <mat-icon>pause_circle</mat-icon>
             Suspender
@@ -50,6 +54,10 @@
           <button mat-flat-button type="button" (click)="reactivate(m)">
             <mat-icon>play_circle</mat-icon>
             Reactivar
+          </button>
+          <button mat-stroked-button type="button" (click)="changePlan(m)">
+            <mat-icon>swap_horiz</mat-icon>
+            Cambiar plan
           </button>
           <button mat-stroked-button type="button" (click)="cancel(m)">
             <mat-icon>block</mat-icon>
@@ -70,7 +78,12 @@
   <dl class="facts surface reveal" style="--i: 3">
     <div>
       <dt>Plan</dt>
-      <dd>{{ describePlan(m.plan) }}</dd>
+      <dd>
+        {{ describePlan(m.plan) }}
+        @if (m.plan.isBonified) {
+          <span class="badge positive">Bonificado</span>
+        }
+      </dd>
     </div>
     <div>
       <dt>Cuota mensual</dt>
@@ -95,7 +108,7 @@
         <dd>{{ formatDate(m.reviewedAt) }}</dd>
       </div>
     }
-    @if (m.sportFees.length > 0) {
+    @if (m.sportFees.length > 0 || m.plan.isBonified) {
       <app-fee-breakdown class="breakdown" [membership]="m" />
     }
   </dl>
@@ -131,6 +144,8 @@
       (approveEnrollment)="approveEnrollment(m, $event)"
       (rejectEnrollment)="rejectEnrollment(m, $event)"
       (changeCategory)="changeCategory(m, $event)"
+      (bonifyEnrollment)="bonifyEnrollment(m, $event)"
+      (unbonifyEnrollment)="unbonifyEnrollment(m, $event)"
       (endEnrollment)="endEnrollment(m, $event)"
     />
   </section>

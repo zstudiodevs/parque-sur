@@ -331,6 +331,78 @@ public class MembershipsRepositoryTests(MembersDatabaseFixture fixture) : Member
         Assert.Equal(MembershipStatus.Pending, (await Get(membership.Id)).Status);
     }
 
+    // --- Cambio de plan ----------------------------------------------------------------------------
+
+    [Theory]
+    [InlineData(MembershipStatus.Active)]
+    [InlineData(MembershipStatus.Suspended)]
+    public async Task ChangePlan_ToBonifiedPlan_PersistsAndStopsChargingThePlanFee(MembershipStatus status)
+    {
+        var individual = await CreatePlan("Individual", PlanKind.Individual, fee: 6000);
+        var staff = await CreatePlan("Secretaría", PlanKind.Individual, isPublic: false, fee: 30000, isBonified: true);
+        var membership = await CreateApproved(individual.Id);
+        if (status == MembershipStatus.Suspended)
+            await Memberships(r => r.Suspend(membership.Id, CancellationToken.None));
+
+        var changed = await Memberships(r => r.ChangePlan(membership.Id, staff.Id, AdultBirthDate, CancellationToken.None));
+
+        Assert.Equal((staff.Id, true, status), (changed.Plan.Id, changed.Plan.IsBonified, changed.Status));
+        var read = await Get(membership.Id);
+        Assert.Equal((staff.Id, 30000m, 0m), (read.Plan.Id, read.CurrentFee!.Amount, read.MonthlyTotal));
+        Assert.Equal(membership.Members[0].MemberNumber, read.Members[0].MemberNumber);
+    }
+
+    [Fact]
+    public async Task ChangePlan_SamePlan_ChangesNothing()
+    {
+        var plan = await CreatePlan();
+        var membership = await CreateApproved(plan.Id);
+
+        var result = await Memberships(r => r.ChangePlan(membership.Id, plan.Id, AdultBirthDate, CancellationToken.None));
+
+        Assert.Equal(plan.Id, result.Plan.Id);
+    }
+
+    [Fact]
+    public async Task ChangePlan_InactiveOrUnknownPlan_ThrowsAndKeepsThePlan()
+    {
+        var plan = await CreatePlan();
+        var inactive = await CreatePlan("Viejo", PlanKind.Family);
+        await Plans(r => r.SetPlanActive(inactive.Id, false, CancellationToken.None));
+        var membership = await CreateApproved(plan.Id);
+
+        await Assert.ThrowsAsync<PlanNotAvailableException>(() =>
+            Memberships(r => r.ChangePlan(membership.Id, inactive.Id, AdultBirthDate, CancellationToken.None)));
+        await Assert.ThrowsAsync<PlanNotFoundException>(() =>
+            Memberships(r => r.ChangePlan(membership.Id, Guid.NewGuid(), AdultBirthDate, CancellationToken.None)));
+
+        Assert.Equal(plan.Id, (await Get(membership.Id)).Plan.Id);
+    }
+
+    [Fact]
+    public async Task ChangePlan_ToIndividualWithSeveralMembers_Throws()
+    {
+        var family = await CreatePlan();
+        var individual = await CreatePlan("Individual", PlanKind.Individual);
+        var membership = await CreateApproved(family.Id);
+        await AddMinor(membership.Id);
+
+        await Assert.ThrowsAsync<IndividualPlanMemberLimitException>(() =>
+            Memberships(r => r.ChangePlan(membership.Id, individual.Id, AdultBirthDate, CancellationToken.None)));
+    }
+
+    [Fact]
+    public async Task ChangePlan_CancelledMembership_Throws()
+    {
+        var plan = await CreatePlan();
+        var other = await CreatePlan("Individual", PlanKind.Individual);
+        var membership = await CreateApproved(plan.Id);
+        await Memberships(r => r.Cancel(membership.Id, CancellationToken.None));
+
+        await Assert.ThrowsAsync<MembershipInvalidStatusException>(() =>
+            Memberships(r => r.ChangePlan(membership.Id, other.Id, AdultBirthDate, CancellationToken.None)));
+    }
+
     [Fact]
     public async Task Reject_PersistsReasonAndRejectsMembers()
     {

@@ -64,6 +64,9 @@ public interface IMembershipsRepository
     Task<MembershipDto> Reactivate(Guid membershipId, CancellationToken cancellationToken);
     Task<MembershipDto> Cancel(Guid membershipId, CancellationToken cancellationToken);
 
+    /// <summary>Pasa la afiliación a otro plan activo (con el mismo, no hace nada). El grupo debe cumplir sus reglas.</summary>
+    Task<MembershipDto> ChangePlan(Guid membershipId, Guid planId, DateOnly holderBirthDate, CancellationToken cancellationToken);
+
     Task<MembershipDto> AddMemberWithAccount(Guid membershipId, Guid userId, bool addedByAdmin, CancellationToken cancellationToken);
     Task<MembershipDto> AddMinor(Guid membershipId, AddMinorRequest request, bool addedByAdmin, CancellationToken cancellationToken);
     Task<MembershipDto> ApproveMember(Guid membershipId, Guid memberId, CancellationToken cancellationToken);
@@ -89,6 +92,8 @@ public interface IMembershipsRepository
     Task<MembershipDto> EndEnrollment(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken);
     Task<MembershipDto> ChangeEnrollmentCategory(
         Guid membershipId, Guid enrollmentId, EnrollmentCategoryDto category, Gender gender, int sportAge, CancellationToken cancellationToken);
+    Task<MembershipDto> BonifyEnrollment(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken);
+    Task<MembershipDto> RemoveEnrollmentBonification(Guid membershipId, Guid enrollmentId, CancellationToken cancellationToken);
 
     /// <summary>Más recientes primero. Nombres de socios con cuenta, deportes y categorías: los completa el servicio.</summary>
     Task<PagedResult<EnrollmentSummaryDto>> SearchEnrollments(
