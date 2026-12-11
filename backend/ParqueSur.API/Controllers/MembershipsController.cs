@@ -180,6 +180,15 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
     public Task<IActionResult> Reject(Guid membershipId, [FromBody] RejectMembershipRequest request, CancellationToken cancellationToken) =>
         ForCurrentUser(adminUserId => membershipsService.RejectAsync(membershipId, adminUserId, request, cancellationToken));
 
+    /// <summary>Cambia el plan (p. ej. a uno bonificado). Las cuotas ya emitidas no cambian.</summary>
+    [Authorize(Policy = Policies.Staff)]
+    [HttpPut("{membershipId:guid}/plan")]
+    [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public Task<IActionResult> ChangePlan(Guid membershipId, [FromBody] ChangePlanRequest request, CancellationToken cancellationToken) =>
+        ForCurrentUser(adminUserId => membershipsService.ChangePlanAsync(membershipId, adminUserId, request, cancellationToken));
+
     [Authorize(Policy = Policies.Staff)]
     [HttpPost("{membershipId:guid}/suspend")]
     [ProducesResponseType<MembershipDto>(StatusCodes.Status200OK)]

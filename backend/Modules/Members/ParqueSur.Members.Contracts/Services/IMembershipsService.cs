@@ -27,6 +27,9 @@ public interface IMembershipsService
     Task<OperationResult<MembershipDto>> CreateAsync(Guid adminUserId, CreateMembershipRequest request, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> RejectAsync(Guid membershipId, Guid adminUserId, RejectMembershipRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Cambia el plan de una afiliación (p. ej. a uno bonificado). Si cambió, avisa al titular.</summary>
+    Task<OperationResult<MembershipDto>> ChangePlanAsync(Guid membershipId, Guid adminUserId, ChangePlanRequest request, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> SuspendAsync(Guid membershipId, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> ReactivateAsync(Guid membershipId, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> CancelAsync(Guid membershipId, CancellationToken cancellationToken);

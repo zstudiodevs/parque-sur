@@ -11,6 +11,7 @@ internal static class MembersMappings
         plan.Kind,
         plan.Description,
         plan.IsPublic,
+        plan.IsBonified,
         plan.IsActive,
         plan.FeeAt(today)?.ToDto());
 
@@ -21,7 +22,7 @@ internal static class MembersMappings
 
     /// <summary>
     /// Titular primero y el resto por fecha de alta. Los aranceles de los deportes (y por tanto el total) los completa
-    /// el servicio desde Sports: aquí el total es solo la cuota social.
+    /// el servicio desde Sports: aquí el total es solo la cuota social (0 si el plan es bonificado).
     /// </summary>
     public static MembershipDto ToDto(this Membership membership, MembershipPlan plan, DateOnly today)
     {
@@ -29,7 +30,7 @@ internal static class MembersMappings
         return new MembershipDto(
             membership.Id,
             membership.Status,
-            new MembershipPlanInfoDto(plan.Id, plan.Name, plan.Kind),
+            new MembershipPlanInfoDto(plan.Id, plan.Name, plan.Kind, plan.IsBonified),
             planFee?.ToDto(),
             membership.RequestedAt,
             membership.ReviewedAt,
@@ -39,7 +40,7 @@ internal static class MembersMappings
                 .ThenBy(m => m.JoinedAt)
                 .Select(m => m.ToDto())],
             [],
-            planFee?.Amount ?? 0);
+            plan.IsBonified ? 0 : planFee?.Amount ?? 0);
     }
 
     /// <summary>Los socios con cuenta salen sin datos personales: los completa el servicio desde Users.</summary>
@@ -72,5 +73,6 @@ internal static class MembersMappings
         enrollment.RequestedAt,
         enrollment.ReviewedAt,
         enrollment.RejectionReason,
-        enrollment.EndedAt);
+        enrollment.EndedAt,
+        enrollment.IsBonified);
 }

@@ -40,8 +40,24 @@
 
     <div class="toggle">
       <mat-slide-toggle [formField]="planForm.isPublic">Se ofrece a los socios</mat-slide-toggle>
+      <span class="hint">
+        @if (model().isBonified) {
+          Un plan bonificado solo lo asigna el personal del club.
+        } @else {
+          Si no, solo lo asigna el personal del club.
+        }
+      </span>
+    </div>
+
+    <div class="toggle">
+      <mat-slide-toggle
+        [formField]="planForm.isBonified"
+        (change)="onBonifiedChange($event.checked)"
+        >Bonificado</mat-slide-toggle
+      >
       <span class="hint"
-        >Si no, solo lo asigna el personal del club (p. ej. "Personal bonificado").</span
+        >La cuota social no se cobra: el monto es informativo (p. ej. "Secretaría"). Los aranceles
+        de los deportes sí se cobran.</span
       >
     </div>
   </mat-dialog-content>

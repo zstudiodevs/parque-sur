@@ -128,13 +128,14 @@ internal class MembershipsService(
             var sports = (await sportsCatalog.GetSports(counts.ActiveEnrollmentsBySport.Select(s => s.SportId), cancellationToken))
                 .ToDictionary(s => s.Id);
 
-            // Misma regla que MembershipEnricher.Enrich: cada inscripción activa suma el arancel vigente de su deporte
+            // Misma regla que MembershipEnricher.Enrich: cada inscripción activa no bonificada suma el arancel vigente
             var bySport = counts.ActiveEnrollmentsBySport
                 .Select(s =>
                 {
                     var sport = sports.GetValueOrDefault(s.SportId);
                     var fee = sport?.CurrentFee;
-                    return new RevenueLineDto(s.SportId, sport?.Name ?? string.Empty, s.Count, fee, (fee ?? 0) * s.Count);
+                    return new RevenueLineDto(
+                        s.SportId, sport?.Name ?? string.Empty, s.Count, fee, (fee ?? 0) * (s.Count - s.Bonified), s.Bonified);
                 })
                 .OrderByDescending(l => l.Subtotal)
                 .ThenBy(l => l.Name)
@@ -342,6 +343,19 @@ internal class MembershipsService(
             return await membershipsRepository.Approve(membershipId, adminUserId, request.PlanId, holder.BirthDate, cancellationToken);
         }, cancellationToken,
         after => MembersNotifications.MembershipApproved(before!, after), actorUserId: adminUserId);
+    }
+
+    public Task<OperationResult<MembershipDto>> ChangePlanAsync(Guid membershipId, Guid adminUserId, ChangePlanRequest request, CancellationToken cancellationToken)
+    {
+        MembershipDto? before = null;
+        return Run(nameof(ChangePlanAsync), membershipId, async () =>
+        {
+            // La edad del titular (vive en Users) decide si el grupo puede pasar a un plan familiar
+            before = await membershipsRepository.GetMembership(membershipId, cancellationToken);
+            var holder = await RequireUser(HolderUserId(before), cancellationToken);
+            return await membershipsRepository.ChangePlan(membershipId, request.PlanId, holder.BirthDate, cancellationToken);
+        }, cancellationToken,
+        after => MembersNotifications.MembershipPlanChanged(before!, after), actorUserId: adminUserId);
     }
 
     public Task<OperationResult<MembershipDto>> RejectAsync(Guid membershipId, Guid adminUserId, RejectMembershipRequest request, CancellationToken cancellationToken) =>

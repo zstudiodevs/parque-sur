@@ -4,6 +4,7 @@ using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Members.Persistence.Exceptions;
+using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
@@ -103,6 +104,68 @@ public class MembershipsAdminServiceTests : MembersServiceTest
 
         AssertFailure(result, OperationErrorType.NotFound, "UserAccountNotFound");
         await memberships.DidNotReceiveWithAnyArgs().Approve(default, default, default, default, Ct);
+    }
+
+    // --- Cambio de plan ----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task ChangePlan_UsesHolderBirthDateAndNotifiesTheHolder()
+    {
+        var holder = User(birthDate: new DateOnly(1980, 1, 1));
+        GivenUsers(holder);
+        var before = Membership(30000, AccountMember(holder.Id, isHolder: true));
+        var after = BonifiedPlan(before with { Plan = before.Plan with { Id = Guid.NewGuid() } });
+        memberships.GetMembership(before.Id, Arg.Any<CancellationToken>()).Returns(before);
+        memberships.ChangePlan(before.Id, after.Plan.Id, holder.BirthDate, Arg.Any<CancellationToken>()).Returns(after);
+
+        var result = Success(await service.ChangePlanAsync(before.Id, AdminId, new ChangePlanRequest(after.Plan.Id), Ct));
+
+        Assert.Equal(("Secretaría", true, 0m), (result.Plan.Name, result.Plan.IsBonified, result.MonthlyTotal));
+        var notification = PublishedTo(holder.Id);
+        Assert.Equal(NotificationType.MembershipPlanChanged, notification.Type);
+        Assert.True(notification.SendEmail);
+    }
+
+    [Fact]
+    public async Task ChangePlan_SamePlan_DoesNotNotify()
+    {
+        var holder = User();
+        GivenUsers(holder);
+        var membership = Membership(10000, AccountMember(holder.Id, isHolder: true));
+        memberships.GetMembership(membership.Id, Arg.Any<CancellationToken>()).Returns(membership);
+        memberships.ChangePlan(default, default, default, Ct).ReturnsForAnyArgs(membership);
+
+        Success(await service.ChangePlanAsync(membership.Id, AdminId, new ChangePlanRequest(membership.Plan.Id), Ct));
+
+        Assert.Empty(Published());
+    }
+
+    [Fact]
+    public async Task ChangePlan_HolderNoLongerExists_ReturnsNotFound()
+    {
+        var membership = Membership(10000, AccountMember(Guid.NewGuid(), isHolder: true));
+        memberships.GetMembership(membership.Id, Arg.Any<CancellationToken>()).Returns(membership);
+
+        var result = await service.ChangePlanAsync(membership.Id, AdminId, new ChangePlanRequest(Guid.NewGuid()), Ct);
+
+        AssertFailure(result, OperationErrorType.NotFound, "UserAccountNotFound");
+        await memberships.DidNotReceiveWithAnyArgs().ChangePlan(default, default, default, Ct);
+    }
+
+    [Fact]
+    public async Task ChangePlan_PlanNotAvailable_ReturnsValidation()
+    {
+        var holder = User();
+        GivenUsers(holder);
+        var membership = Membership(10000, AccountMember(holder.Id, isHolder: true));
+        memberships.GetMembership(membership.Id, Arg.Any<CancellationToken>()).Returns(membership);
+        memberships.ChangePlan(default, default, default, Ct).ThrowsAsyncForAnyArgs(new PlanNotAvailableException(Guid.NewGuid()));
+
+        var result = await service.ChangePlanAsync(membership.Id, AdminId, new ChangePlanRequest(Guid.NewGuid()), Ct);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("PlanNotAvailable", result.ErrorCode);
+        Assert.Empty(Published());
     }
 
     // --- Resto de las operaciones: delegan y enriquecen ------------------------------------------

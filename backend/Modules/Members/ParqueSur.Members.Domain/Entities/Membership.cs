@@ -230,6 +230,19 @@ internal class Membership
         enrollment.ChangeCategory(category, gender, sportAge);
     }
 
+    /// <summary>El club deja de cobrar el arancel del deporte de esta inscripción.</summary>
+    public void BonifyEnrollment(SportEnrollment enrollment, Guid adminUserId, DateTime now)
+    {
+        EnsureStatus(MembershipStatus.Active, MembershipStatus.Suspended);
+        enrollment.Bonify(adminUserId, now);
+    }
+
+    public void RemoveEnrollmentBonification(SportEnrollment enrollment)
+    {
+        EnsureStatus(MembershipStatus.Active, MembershipStatus.Suspended);
+        enrollment.RemoveBonification();
+    }
+
     private MemberStatus NewMemberStatus(bool addedByAdmin) =>
         addedByAdmin && Status == MembershipStatus.Active ? MemberStatus.Active : MemberStatus.Pending;
 

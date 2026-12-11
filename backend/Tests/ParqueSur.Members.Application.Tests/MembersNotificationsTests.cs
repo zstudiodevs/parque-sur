@@ -282,4 +282,71 @@ public class MembersNotificationsTests : MembersServiceTest
 
         Assert.Equal("Tu inscripción en Hockey, categoría Primera, ya está activa.", PublishedTo(holder.Id).Body);
     }
+
+    // --- Bonificaciones y cambio de plan -----------------------------------------------------------
+
+    [Fact]
+    public async Task BonifyEnrollment_OfMinor_TellsTheHolderTheNewTotal()
+    {
+        var holder = User("Juana", "Pérez");
+        GivenUsers(holder);
+        var category = CategoryInfo(sportName: "Hockey", name: "Sub 10");
+        GivenCategories(category);
+        GivenSports(SportInfo(category.SportId, "Hockey", 5000));
+        var enrollment = Bonified(Enrollment(category.SportId, category.Id));
+        var membership = Membership(30000, AccountMember(holder.Id, isHolder: true), Minor("Lucía", enrollments: enrollment));
+        memberships.BonifyEnrollment(membership.Id, enrollment.Id, AdminId, Arg.Any<CancellationToken>()).Returns(membership);
+
+        Success(await enrollmentsService.BonifyAsync(membership.Id, enrollment.Id, AdminId, Ct));
+
+        var notification = Assert.Single(Published());
+        Assert.Equal(
+            (holder.Id, NotificationType.EnrollmentBonified, "Bonificamos el arancel de Hockey",
+                "El arancel de Hockey de Lucía Pérez no se cobra desde la próxima cuota. Cuota mensual: $ 30.000.",
+                "/membership", true),
+            (notification.UserId, notification.Type, notification.Title, notification.Body, notification.Link, notification.SendEmail));
+    }
+
+    [Fact]
+    public async Task RemoveBonification_TellsTheHolderItIsChargedAgain()
+    {
+        var holder = User("Juana", "Pérez");
+        GivenUsers(holder);
+        var category = CategoryInfo(sportName: "Hockey");
+        GivenCategories(category);
+        GivenSports(SportInfo(category.SportId, "Hockey", 5000));
+        var enrollment = Enrollment(category.SportId, category.Id);
+        var membership = Membership(30000, AccountMember(holder.Id, isHolder: true, enrollments: enrollment));
+        memberships.RemoveEnrollmentBonification(membership.Id, enrollment.Id, Arg.Any<CancellationToken>()).Returns(membership);
+
+        Success(await enrollmentsService.RemoveBonificationAsync(membership.Id, enrollment.Id, AdminId, Ct));
+
+        var notification = PublishedTo(holder.Id);
+        Assert.Equal(
+            ("El arancel de Hockey ya no está bonificado",
+                "El arancel de Hockey de Juana Pérez se cobra desde la próxima cuota. Cuota mensual: $ 35.000."),
+            (notification.Title, notification.Body));
+    }
+
+    [Fact]
+    public async Task ChangePlan_ToBonifiedPlan_TellsTheHolderTheNewTotal()
+    {
+        var holder = User("Juana", "Pérez");
+        GivenUsers(holder);
+        var category = CategoryInfo(sportName: "Hockey");
+        GivenCategories(category);
+        GivenSports(SportInfo(category.SportId, "Hockey", 5000));
+        var before = Membership(30000, AccountMember(holder.Id, isHolder: true, enrollments: Enrollment(category.SportId, category.Id)));
+        var after = BonifiedPlan(before with { Plan = before.Plan with { Id = Guid.NewGuid() } });
+        memberships.GetMembership(before.Id, Arg.Any<CancellationToken>()).Returns(before);
+        memberships.ChangePlan(before.Id, after.Plan.Id, holder.BirthDate, Arg.Any<CancellationToken>()).Returns(after);
+
+        Success(await membershipsService.ChangePlanAsync(before.Id, AdminId, new ChangePlanRequest(after.Plan.Id), Ct));
+
+        var notification = PublishedTo(holder.Id);
+        Assert.Equal(
+            (NotificationType.MembershipPlanChanged, "Cambió el plan de tu afiliación",
+                "Tu afiliación pasó al plan Secretaría (la cuota social está bonificada). Cuota mensual: $ 5.000, desde la próxima cuota."),
+            (notification.Type, notification.Title, notification.Body));
+    }
 }

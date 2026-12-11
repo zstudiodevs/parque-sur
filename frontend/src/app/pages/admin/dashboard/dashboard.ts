@@ -242,7 +242,10 @@ export class Dashboard {
   });
 }
 
-/** Líneas de ingreso como barras: subtotal en pesos y el detalle "3 afiliaciones × $ 15.000". */
+/**
+ * Líneas de ingreso como barras: subtotal en pesos y el detalle "3 afiliaciones × $ 15.000", con las que no pagan
+ * ("· 1 bonificada": plan bonificado o inscripciones bonificadas).
+ */
 function toBarItems(
   lines: RevenueLine[],
   basePath: string,
@@ -254,9 +257,12 @@ function toBarItems(
     value: line.subtotal,
     valueLabel: formatMoney(line.subtotal),
     detail:
-      line.unitFee === null
+      (line.unitFee === null
         ? `${line.count} ${line.count === 1 ? one : many} · sin cuota vigente`
-        : `${line.count} ${line.count === 1 ? one : many} × ${formatMoney(line.unitFee)}`,
+        : `${line.count} ${line.count === 1 ? one : many} × ${formatMoney(line.unitFee)}`) +
+      (line.bonified > 0
+        ? ` · ${line.bonified} ${line.bonified === 1 ? 'bonificada' : 'bonificadas'}`
+        : ''),
     link: [basePath, line.id],
   }));
 }

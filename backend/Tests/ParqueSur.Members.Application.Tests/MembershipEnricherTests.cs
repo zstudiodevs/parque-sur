@@ -127,6 +127,57 @@ public class MembershipEnricherTests : MembersServiceTest
         Assert.Equal(1500, enriched.MonthlyTotal);
     }
 
+    /// <summary>El ejemplo del club: plan "Secretaría" bonificado de $30.000 y Hockey de $5.000 = cuota de $5.000.</summary>
+    [Fact]
+    public async Task Enrich_BonifiedPlan_ChargesOnlyTheSports()
+    {
+        var hockey = CategoryInfo(sportName: "Hockey");
+        GivenCategories(hockey);
+        GivenSports(SportInfo(hockey.SportId, "Hockey", 5000));
+        var membership = BonifiedPlan(Membership(30000, AccountMember(Guid.NewGuid(), isHolder: true, enrollments: Enrollment(hockey.SportId, hockey.Id))));
+
+        var enriched = await Enricher().Enrich(membership, Ct);
+
+        // La cuota del plan se informa, pero no se cobra
+        Assert.Equal(30000, enriched.CurrentFee!.Amount);
+        Assert.Equal(5000, enriched.MonthlyTotal);
+    }
+
+    [Fact]
+    public async Task Enrich_BonifiedEnrollment_IsListedButNotCharged()
+    {
+        var hockey = CategoryInfo(sportName: "Hockey");
+        var tennis = CategoryInfo(sportName: "Tenis");
+        GivenCategories(hockey, tennis);
+        GivenSports(SportInfo(hockey.SportId, "Hockey", 5000), SportInfo(tennis.SportId, "Tenis", 3000));
+        var bonified = Bonified(Enrollment(hockey.SportId, hockey.Id));
+        var charged = Enrollment(tennis.SportId, tennis.Id);
+        var holder = AccountMember(Guid.NewGuid(), isHolder: true, enrollments: [bonified, charged]);
+        var membership = Membership(30000, holder);
+
+        var enriched = await Enricher().Enrich(membership, Ct);
+
+        Assert.Equal(
+            [
+                new EnrollmentFeeDto(bonified.Id, holder.Id, hockey.SportId, "Hockey", 5000, IsBonified: true),
+                new EnrollmentFeeDto(charged.Id, holder.Id, tennis.SportId, "Tenis", 3000),
+            ],
+            enriched.SportFees);
+        Assert.True(enriched.Members.Single().Enrollments.Single(e => e.Id == bonified.Id).IsBonified);
+        Assert.Equal(30000 + 3000, enriched.MonthlyTotal);
+    }
+
+    [Fact]
+    public async Task Enrich_BonifiedPlanAndEnrollments_TotalIsZero()
+    {
+        var hockey = CategoryInfo();
+        GivenCategories(hockey);
+        GivenSports(SportInfo(hockey.SportId, currentFee: 5000));
+        var membership = BonifiedPlan(Membership(30000, Minor(enrollments: Bonified(Enrollment(hockey.SportId, hockey.Id)))));
+
+        Assert.Equal(0, (await Enricher().Enrich(membership, Ct)).MonthlyTotal);
+    }
+
     [Fact]
     public async Task Enrich_WithoutEnrollments_TotalIsPlanFee()
     {

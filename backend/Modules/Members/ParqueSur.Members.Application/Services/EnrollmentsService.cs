@@ -99,6 +99,16 @@ internal class EnrollmentsService(
         }, cancellationToken,
         after => MembersNotifications.EnrollmentCategoryChanged(after, enrollmentId));
 
+    public Task<OperationResult<MembershipDto>> BonifyAsync(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
+        Run(nameof(BonifyAsync), membershipId,
+            () => membershipsRepository.BonifyEnrollment(membershipId, enrollmentId, adminUserId, cancellationToken), cancellationToken,
+            after => MembersNotifications.EnrollmentBonified(after, enrollmentId), actorUserId: adminUserId);
+
+    public Task<OperationResult<MembershipDto>> RemoveBonificationAsync(Guid membershipId, Guid enrollmentId, Guid adminUserId, CancellationToken cancellationToken) =>
+        Run(nameof(RemoveBonificationAsync), membershipId,
+            () => membershipsRepository.RemoveEnrollmentBonification(membershipId, enrollmentId, cancellationToken), cancellationToken,
+            after => MembersNotifications.EnrollmentBonificationRemoved(after, enrollmentId), actorUserId: adminUserId);
+
     public async Task<OperationResult<PagedResult<EnrollmentSummaryDto>>> SearchAsync(
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken)
     {

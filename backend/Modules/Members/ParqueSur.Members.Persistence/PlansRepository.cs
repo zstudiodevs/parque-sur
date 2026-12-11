@@ -39,7 +39,7 @@ internal class PlansRepository(
 
 	public async Task<PlanDto> CreatePlan(CreatePlanRequest request, CancellationToken cancellationToken)
 	{
-		var plan = MembershipPlan.Create(request.Name, request.Kind, request.Description, request.IsPublic);
+		var plan = MembershipPlan.Create(request.Name, request.Kind, request.Description, request.IsPublic, request.IsBonified);
 		await EnsureUniqueName(plan.Name, plan.Id, cancellationToken);
 
 		dbContext.Plans.Add(plan);
@@ -54,7 +54,7 @@ internal class PlansRepository(
 		var plan = await FindPlan(planId, cancellationToken);
 		plan.SetName(request.Name);
 		plan.SetDescription(request.Description);
-		plan.SetPublic(request.IsPublic);
+		plan.SetVisibility(request.IsPublic, request.IsBonified);
 		await EnsureUniqueName(plan.Name, plan.Id, cancellationToken);
 
 		await dbContext.SaveChangesChecked(cancellationToken);

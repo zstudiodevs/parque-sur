@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import {
+  disabled,
   form,
   FormField,
   FormSubmitOptions,
@@ -33,9 +34,13 @@ interface PlanModel {
   kind: PlanKind | '';
   description: string;
   isPublic: boolean;
+  isBonified: boolean;
 }
 
-/** Alta o edición de un plan. El tipo solo se elige al crearlo. Se cierra con el plan guardado. */
+/**
+ * Alta o edición de un plan. El tipo solo se elige al crearlo. Un plan bonificado no se ofrece a los socios: al
+ * marcarlo se apaga "Se ofrece a los socios". Se cierra con el plan guardado.
+ */
 @Component({
   selector: 'app-plan-dialog',
   imports: [
@@ -64,6 +69,7 @@ export class PlanDialog {
     kind: this.data.plan?.kind ?? '',
     description: this.data.plan?.description ?? '',
     isPublic: this.data.plan?.isPublic ?? true,
+    isBonified: this.data.plan?.isBonified ?? false,
   });
 
   protected readonly planForm = form(this.model, (path) => {
@@ -74,6 +80,7 @@ export class PlanDialog {
     maxLength(path.description, L.planDescription.max, {
       message: `Máximo ${L.planDescription.max} caracteres`,
     });
+    disabled(path.isPublic, () => this.model().isBonified);
   });
 
   protected readonly submitting = computed(() => this.planForm().submitting());
@@ -81,8 +88,13 @@ export class PlanDialog {
   private readonly submission: FormSubmitOptions<unknown, PlanModel> = {
     action: async () => {
       this.error.set(null);
-      const { name, kind, description, isPublic } = this.model();
-      const request = { name: name.trim(), description: description.trim() || null, isPublic };
+      const { name, kind, description, isPublic, isBonified } = this.model();
+      const request = {
+        name: name.trim(),
+        description: description.trim() || null,
+        isPublic: isPublic && !isBonified,
+        isBonified,
+      };
       const plan = this.data.plan;
       try {
         const saved = await firstValueFrom(
@@ -97,6 +109,11 @@ export class PlanDialog {
       return undefined;
     },
   };
+
+  /** Un plan bonificado nunca es público. */
+  protected onBonifiedChange(checked: boolean): void {
+    if (checked) this.planForm.isPublic().value.set(false);
+  }
 
   protected onSubmit(event: Event): void {
     event.preventDefault();

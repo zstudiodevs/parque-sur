@@ -7,6 +7,7 @@ namespace ParqueSur.Members.Contracts.Dtos;
 /// Inscripción de un miembro a un deporte. Los nombres del deporte y la categoría vienen de Sports: el repositorio los
 /// deja vacíos y el servicio los completa.
 /// </summary>
+/// <param name="IsBonified">El club no cobra el arancel del deporte.</param>
 public record EnrollmentDto(
     Guid Id,
     Guid MemberId,
@@ -19,7 +20,8 @@ public record EnrollmentDto(
     DateTime RequestedAt,
     DateTime? ReviewedAt,
     string? RejectionReason,
-    DateTime? EndedAt);
+    DateTime? EndedAt,
+    bool IsBonified = false);
 
 /// <summary>
 /// Fila del listado de inscripciones. Nombre del socio (si tiene cuenta) y de deporte y categoría los completa el servicio.

@@ -12,6 +12,7 @@ import { BillingService } from '../../../services/billing.service';
 import { EnrollmentsService } from '../../../services/enrollments.service';
 import { MembershipsService } from '../../../services/memberships.service';
 import { Enrollment, Member, Membership } from '../../../types/membership.type';
+import { ChangePlanDialog } from '../dialogs/change-plan-dialog';
 import { RejectDialogData } from '../dialogs/reject-dialog';
 import { MembershipDetail } from './membership-detail';
 
@@ -28,6 +29,7 @@ const hockey: Enrollment = {
   reviewedAt: null,
   rejectionReason: null,
   endedAt: null,
+  isBonified: false,
 };
 
 const member = (overrides: Partial<Member>): Member => ({
@@ -60,7 +62,7 @@ const lucia = member({
 const membership = (overrides: Partial<Membership> = {}): Membership => ({
   id: 'ms1',
   status: 'Active',
-  plan: { id: 'fam', name: 'Familia', kind: 'Family' },
+  plan: { id: 'fam', name: 'Familia', kind: 'Family', isBonified: false },
   currentFee: { id: 'f1', amount: 35000, validFrom: '2026-01-01' },
   requestedAt: '2026-01-01T10:00:00Z',
   reviewedAt: '2026-01-02T10:00:00Z',
@@ -88,7 +90,7 @@ describe('MembershipDetail', () => {
     ReturnType<typeof vi.fn>
   >;
   let enrollments: Record<
-    'enroll' | 'approve' | 'reject' | 'changeCategory' | 'end',
+    'enroll' | 'approve' | 'reject' | 'changeCategory' | 'end' | 'bonify' | 'unbonify',
     ReturnType<typeof vi.fn>
   >;
   let dialog: { open: ReturnType<typeof vi.fn> };
@@ -127,6 +129,8 @@ describe('MembershipDetail', () => {
       reject: respond(),
       changeCategory: respond(),
       end: respond(),
+      bonify: respond(),
+      unbonify: respond(),
     };
     dialog = { open: vi.fn() };
     snackBar = { open: vi.fn() };
@@ -236,7 +240,11 @@ describe('MembershipDetail', () => {
   });
 
   it('adds members only to a pending or active family group', async () => {
-    await render(membership({ plan: { id: 'ind', name: 'Individual', kind: 'Individual' } }));
+    await render(
+      membership({
+        plan: { id: 'ind', name: 'Individual', kind: 'Individual', isBonified: false },
+      }),
+    );
     expect(el.textContent).not.toContain('Sumar');
 
     TestBed.resetTestingModule();
@@ -321,6 +329,70 @@ describe('MembershipDetail', () => {
     memberList().endEnrollment.emit(action);
     expect(enrollments.end).toHaveBeenCalledWith('ms1', 'e1');
     shows('Baja registrada');
+  });
+
+  it('bonifies a fee and removes the bonification after confirming', async () => {
+    await render();
+    const action = { member: lucia, enrollment: hockey };
+
+    dialogsReturn(true);
+    memberList().bonifyEnrollment.emit(action);
+    expect(dialog.open.mock.calls[0][1].data).toEqual(
+      expect.objectContaining({ title: '¿Bonificar Hockey de Lucía?', confirmLabel: 'Bonificar' }),
+    );
+    expect(dialog.open.mock.calls[0][1].data.message).toContain('anúlalas y vuelve a generarlas');
+    expect(dialog.open.mock.calls[0][1].data.message).toContain(
+      'la cuota social se sigue cobrando',
+    );
+    expect(enrollments.bonify).toHaveBeenCalledWith('ms1', 'e1');
+    shows('Arancel de Hockey bonificado');
+
+    dialogsReturn(true);
+    memberList().unbonifyEnrollment.emit(action);
+    expect(dialog.open.mock.calls[1][1].data.confirmLabel).toBe('Quitar bonificación');
+    expect(enrollments.unbonify).toHaveBeenCalledWith('ms1', 'e1');
+    shows('Hockey vuelve a cobrarse');
+
+    dialogsReturn(false);
+    memberList().bonifyEnrollment.emit(action);
+    expect(enrollments.bonify).toHaveBeenCalledTimes(1);
+
+    // Con el plan bonificado, la cuota social tampoco se cobra
+    TestBed.resetTestingModule();
+    await render(
+      membership({ plan: { id: 'sec', name: 'Secretaría', kind: 'Family', isBonified: true } }),
+    );
+    dialogsReturn(false);
+    memberList().bonifyEnrollment.emit(action);
+    expect(dialog.open.mock.calls[0][1].data.message).not.toContain('cuota social');
+  });
+
+  it('changes the plan of an active or suspended membership', async () => {
+    const bonified = membership({
+      plan: { id: 'sec', name: 'Secretaría', kind: 'Family', isBonified: true },
+      monthlyTotal: 0,
+    });
+    await render();
+    dialogsReturn(bonified);
+
+    button('Cambiar plan')!.click();
+    await fixture.whenStable();
+
+    expect(dialog.open).toHaveBeenCalledWith(ChangePlanDialog, {
+      data: { membership: membership() },
+    });
+    shows('Plan cambiado a Secretaría');
+    // El plan bonificado se marca y el desglose muestra la cuota social bonificada
+    const facts = el.querySelector('.facts')!.textContent!.replace(/\s+/g, ' ');
+    expect(facts).toContain('Secretaría · Grupo familiar Bonificado');
+    expect(el.querySelector('app-fee-breakdown')?.textContent).toContain('Bonificada');
+
+    TestBed.resetTestingModule();
+    await render(membership({ status: 'Suspended' }));
+    expect(button('Cambiar plan')).toBeDefined();
+    TestBed.resetTestingModule();
+    await render(membership({ status: 'Pending', reviewedAt: null }));
+    expect(button('Cambiar plan')).toBeUndefined();
   });
 
   it('shows the updated membership after an action', async () => {

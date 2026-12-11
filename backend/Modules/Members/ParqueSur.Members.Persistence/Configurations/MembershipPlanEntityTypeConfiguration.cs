@@ -27,6 +27,9 @@ internal class MembershipPlanEntityTypeConfiguration : IEntityTypeConfiguration<
             .HasMaxLength(PlanConstants.DescriptionMaxLength);
         builder.Property(p => p.IsPublic)
             .IsRequired();
+        builder.Property(p => p.IsBonified)
+            .IsRequired()
+            .HasDefaultValue(false);
         builder.Property(p => p.IsActive)
             .IsRequired();
         builder.Property(p => p.CreatedAt)

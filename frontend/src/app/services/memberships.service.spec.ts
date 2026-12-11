@@ -93,6 +93,10 @@ describe('MembershipsService', () => {
       planId: 'p2',
     });
 
+    service.changePlan('ms1', 'p3').subscribe();
+    const changePlan = httpMock.expectOne(`${api}/memberships/ms1/plan`);
+    expect([changePlan.request.method, changePlan.request.body]).toEqual(['PUT', { planId: 'p3' }]);
+
     service.reject('ms1', 'Falta documentación').subscribe();
     expect(httpMock.expectOne(`${api}/memberships/ms1/reject`).request.body).toEqual({
       reason: 'Falta documentación',
@@ -138,7 +142,13 @@ describe('PlansService', () => {
 
   it('manages plans and their fees', () => {
     service
-      .createPlan({ name: 'Individual', kind: 'Individual', description: null, isPublic: true })
+      .createPlan({
+        name: 'Individual',
+        kind: 'Individual',
+        description: null,
+        isPublic: true,
+        isBonified: false,
+      })
       .subscribe();
     expect(httpMock.expectOne(`${api}/plans`).request.method).toBe('POST');
 

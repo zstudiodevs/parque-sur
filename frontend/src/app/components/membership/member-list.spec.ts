@@ -15,6 +15,7 @@ const enrollment = (overrides: Partial<Enrollment>): Enrollment => ({
   reviewedAt: null,
   rejectionReason: null,
   endedAt: null,
+  isBonified: false,
   ...overrides,
 });
 
@@ -150,6 +151,50 @@ describe('MemberList', () => {
 
     expect(openMenu(menuButtons('Acciones de Hockey de Titular')[0])).toEqual([
       'swap_vertCambiar categoría',
+      'money_offBonificar arancel',
+      'logoutDar de baja',
+    ]);
+  });
+
+  it('lets an admin bonify a fee or remove the bonification, and shows it to everyone', async () => {
+    await render('admin');
+    const bonified: string[] = [];
+    fixture.componentInstance.bonifyEnrollment.subscribe(({ enrollment }) =>
+      bonified.push(enrollment.id),
+    );
+
+    openMenu(menuButtons('Acciones de Hockey de Titular')[0]);
+    [...lastPanel().querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Bonificar arancel'))!
+      .click();
+    expect(bonified).toEqual(['e1']);
+    expect(text()).not.toContain('Bonificado');
+
+    const [holder, ...others] = members;
+    fixture.componentRef.setInput('members', [
+      { ...holder, enrollments: [{ ...holder.enrollments[0], isBonified: true }] },
+      ...others,
+    ]);
+    await fixture.whenStable();
+    const removed: string[] = [];
+    fixture.componentInstance.unbonifyEnrollment.subscribe(({ enrollment }) =>
+      removed.push(enrollment.id),
+    );
+
+    expect(text()).toContain('Bonificado');
+    expect(openMenu(menuButtons('Acciones de Hockey de Titular')[0])).toContain(
+      'moneyQuitar bonificación',
+    );
+    [...lastPanel().querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.includes('Quitar bonificación'))!
+      .click();
+    expect(removed).toEqual(['e1']);
+
+    // El titular ve el badge, pero no puede bonificar
+    fixture.componentRef.setInput('mode', 'holder');
+    await fixture.whenStable();
+    expect(text()).toContain('Bonificado');
+    expect(openMenu(menuButtons('Acciones de Hockey de Titular')[0])).toEqual([
       'logoutDar de baja',
     ]);
   });

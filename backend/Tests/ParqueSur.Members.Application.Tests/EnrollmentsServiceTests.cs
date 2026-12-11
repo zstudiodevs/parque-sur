@@ -4,6 +4,7 @@ using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Members.Domain.Exceptions;
+using ParqueSur.Notifications.Contracts.Enums;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
@@ -200,6 +201,66 @@ public class EnrollmentsServiceTests : MembersServiceTest
             membership.Id, enrollmentId,
             new EnrollmentCategoryDto(target.Id, target.SportId, target.Gender, 15, 16, true),
             Gender.Male, SportAgeThisYear(adultUser.BirthDate), Arg.Any<CancellationToken>());
+    }
+
+    // --- Bonificación ------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Bonify_DelegatesAndNotifiesTheHolder()
+    {
+        var enrollmentId = adult.Enrollments[0].Id;
+        var bonified = membership with
+        {
+            Members = [holder, adult with { Enrollments = [Bonified(adult.Enrollments[0])] }, minor],
+        };
+        memberships.BonifyEnrollment(membership.Id, enrollmentId, AdminId, Arg.Any<CancellationToken>()).Returns(bonified);
+
+        var result = Success(await service.BonifyAsync(membership.Id, enrollmentId, AdminId, Ct));
+
+        Assert.True(result.Members[1].Enrollments[0].IsBonified);
+        // Lo paga el titular: el aviso es para él, aunque la inscripción sea de otro socio con cuenta
+        var notification = Assert.Single(Published());
+        Assert.Equal((holderUser.Id, NotificationType.EnrollmentBonified), (notification.UserId, notification.Type));
+    }
+
+    [Fact]
+    public async Task RemoveBonification_DelegatesAndNotifiesTheHolder()
+    {
+        var enrollmentId = minor.Enrollments[0].Id;
+        memberships.RemoveEnrollmentBonification(membership.Id, enrollmentId, Arg.Any<CancellationToken>()).Returns(membership);
+
+        Success(await service.RemoveBonificationAsync(membership.Id, enrollmentId, AdminId, Ct));
+
+        await memberships.Received(1).RemoveEnrollmentBonification(membership.Id, enrollmentId, Arg.Any<CancellationToken>());
+        Assert.Equal(NotificationType.EnrollmentBonificationRemoved, PublishedTo(holderUser.Id).Type);
+    }
+
+    [Fact]
+    public async Task Bonify_AdminIsTheHolder_IsNotNotified()
+    {
+        var enrollmentId = adult.Enrollments[0].Id;
+        memberships.BonifyEnrollment(membership.Id, enrollmentId, holderUser.Id, Arg.Any<CancellationToken>()).Returns(membership);
+
+        Success(await service.BonifyAsync(membership.Id, enrollmentId, holderUser.Id, Ct));
+
+        Assert.Empty(Published());
+    }
+
+    public static TheoryData<Exception, string> BonificationErrors => new()
+    {
+        { new EnrollmentAlreadyBonifiedException(Guid.NewGuid()), "EnrollmentAlreadyBonified" },
+        { new EnrollmentNotBonifiedException(Guid.NewGuid()), "EnrollmentNotBonified" },
+        { new EnrollmentInvalidStatusException(EnrollmentStatus.Ended), "EnrollmentInvalidStatus" },
+    };
+
+    [Theory]
+    [MemberData(nameof(BonificationErrors))]
+    public async Task Bonify_DomainErrors_AreValidationFailuresWithoutNotifying(Exception exception, string code)
+    {
+        memberships.BonifyEnrollment(default, default, default, Ct).ThrowsAsyncForAnyArgs(exception);
+
+        AssertFailure(await service.BonifyAsync(membership.Id, Guid.NewGuid(), AdminId, Ct), OperationErrorType.Validation, code);
+        Assert.Empty(Published());
     }
 
     [Fact]

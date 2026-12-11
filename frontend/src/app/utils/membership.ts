@@ -4,10 +4,12 @@ import {
   MemberStatus,
   Membership,
   MembershipStatus,
+  Plan,
   PlanKind,
 } from '../types/membership.type';
 import { Category } from '../types/sport.type';
 import { fromIsoDate, startOfToday } from './dates';
+import { formatMoney } from './money';
 
 export const PLAN_KIND_LABELS: Record<PlanKind, string> = {
   Individual: 'Individual',
@@ -18,6 +20,16 @@ export const PLAN_KIND_LABELS: Record<PlanKind, string> = {
 export function describePlan(plan: { name: string; kind: PlanKind }): string {
   const kind = PLAN_KIND_LABELS[plan.kind];
   return plan.name.toLowerCase() === kind.toLowerCase() ? plan.name : `${plan.name} · ${kind}`;
+}
+
+/**
+ * Opción de un selector de planes de la oficina: "Secretaría · Individual · $ 30.000 (bonificado)". Marca los
+ * bonificados (la cuota no se cobra) y los que no se ofrecen a los socios.
+ */
+export function planOption(plan: Plan): string {
+  const fee = plan.currentFee ? ` · ${formatMoney(plan.currentFee.amount)}` : '';
+  const mark = plan.isBonified ? ' (bonificado)' : plan.isPublic ? '' : ' (solo personal)';
+  return `${describePlan(plan)}${fee}${mark}`;
 }
 
 /** Estilo del badge (clases de `pages/page.scss`). */

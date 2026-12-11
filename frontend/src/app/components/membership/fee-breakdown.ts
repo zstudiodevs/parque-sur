@@ -3,19 +3,40 @@ import { Membership } from '../../types/membership.type';
 import { describePlan } from '../../utils/membership';
 import { formatMoney } from '../../utils/money';
 
-/** Detalle de la cuota mensual de una afiliación: cuota social del plan + arancel de cada deporte activo = total. */
+/**
+ * Detalle de la cuota mensual de una afiliación: cuota social del plan + arancel de cada deporte activo = total. Lo
+ * bonificado se muestra tachado, con la etiqueta, y no suma al total (que ya viene calculado de la API).
+ */
 @Component({
   selector: 'app-fee-breakdown',
   template: `
     <dl class="breakdown">
       <div>
         <dt>Cuota social · {{ planLabel() }}</dt>
-        <dd>{{ planFee() }}</dd>
+        @if (membership().plan.isBonified) {
+          <dd class="bonified">
+            <span class="label">Bonificada</span>
+            @if (membership().currentFee; as fee) {
+              <s>{{ formatMoney(fee.amount) }}</s>
+            }
+          </dd>
+        } @else {
+          <dd>{{ planFee() }}</dd>
+        }
       </div>
       @for (line of sportLines(); track line.enrollmentId) {
         <div>
           <dt>{{ line.sportName }} · {{ line.memberName }}</dt>
-          <dd>{{ line.amount === null ? 'Sin arancel' : formatMoney(line.amount) }}</dd>
+          @if (line.isBonified) {
+            <dd class="bonified">
+              <span class="label">Bonificado</span>
+              @if (line.amount !== null) {
+                <s>{{ formatMoney(line.amount) }}</s>
+              }
+            </dd>
+          } @else {
+            <dd>{{ line.amount === null ? 'Sin arancel' : formatMoney(line.amount) }}</dd>
+          }
         </div>
       }
       <div class="total">
@@ -46,6 +67,22 @@ import { formatMoney } from '../../utils/money';
         margin: 0;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+
+      .bonified {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-2);
+
+        s {
+          color: var(--mat-sys-on-surface-variant);
+        }
+      }
+
+      .label {
+        color: var(--mat-sys-primary);
+        font-size: 0.75rem;
+        font-weight: 600;
       }
     }
 

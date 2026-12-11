@@ -46,6 +46,33 @@ public class MembershipFeesTests : MembersServiceTest
         Assert.Equal((await Enricher().Enrich(membership, Ct)).MonthlyTotal, fees.Total);
     }
 
+    /// <summary>Lo bonificado queda en $0 (el socio ve el beneficio) y el total es lo que se cobra.</summary>
+    [Fact]
+    public async Task Get_BonifiedPlanAndEnrollment_LinesInZeroWithSuffix()
+    {
+        var holder = User("Marta", "Gómez");
+        GivenUsers(holder);
+        var hockey = CategoryInfo(sportName: "Hockey");
+        var basket = CategoryInfo(sportName: "Básquet");
+        GivenCategories(hockey, basket);
+        GivenSports(SportInfo(hockey.SportId, "Hockey", 5000), SportInfo(basket.SportId, "Básquet", 8000));
+        var membership = BonifiedPlan(Membership(30000,
+            AccountMember(holder.Id, isHolder: true, enrollments: [Enrollment(hockey.SportId, hockey.Id), Bonified(Enrollment(basket.SportId, basket.Id))])));
+        memberships.GetMembership(membership.Id, Ct).Returns(membership);
+
+        var fees = await Fees().Get(membership.Id, Ct);
+
+        Assert.Equal(
+            [
+                new FeeLineDto(FeeLineKind.Plan, "Cuota social · Secretaría (bonificada)", 0m),
+                new FeeLineDto(FeeLineKind.Sport, "Hockey · Marta Gómez", 5000m),
+                new FeeLineDto(FeeLineKind.Sport, "Básquet · Marta Gómez (bonificado)", 0m),
+            ],
+            fees.Lines);
+        Assert.Equal(5000m, fees.Total);
+        Assert.Equal(fees.Lines.Sum(l => l.Amount), fees.Total);
+    }
+
     [Fact]
     public async Task Get_PlanWithoutFee_NoPlanLine()
     {

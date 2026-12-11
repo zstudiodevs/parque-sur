@@ -12,7 +12,7 @@ namespace ParqueSur.Members.Application.Tests;
 public class PlansServiceTests : MembersServiceTest
 {
     private static readonly PlanFeeDto Fee = new(Guid.NewGuid(), 10000, new DateOnly(2026, 9, 1));
-    private static readonly PlanDto Plan = new(Guid.NewGuid(), "Grupo familiar", PlanKind.Family, null, true, true, Fee);
+    private static readonly PlanDto Plan = new(Guid.NewGuid(), "Grupo familiar", PlanKind.Family, null, true, false, true, Fee);
 
     private readonly IPlansService service;
 
@@ -67,6 +67,7 @@ public class PlansServiceTests : MembersServiceTest
         { new PlanNameAlreadyExistsException("Grupo familiar"), OperationErrorType.Conflict, "PlanNameAlreadyExists" },
         { new PlanFeeNotRemovableException(new DateOnly(2026, 9, 1)), OperationErrorType.Validation, "PlanFeeNotRemovable" },
         { new PlanNameMinLengthException("A"), OperationErrorType.Validation, "PlanNameMinLength" },
+        { new BonifiedPlanCannotBePublicException(true), OperationErrorType.Validation, "BonifiedPlanCannotBePublic" },
     };
 
     [Theory]

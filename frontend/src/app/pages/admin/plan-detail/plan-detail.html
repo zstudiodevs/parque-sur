@@ -21,12 +21,20 @@
         <span class="badge">{{ planKindLabels[p.kind] }}</span>
         @if (!p.isActive) {
           <span class="badge">Inactivo</span>
+        } @else if (p.isBonified) {
+          <span class="badge positive">Bonificado</span>
         } @else if (!p.isPublic) {
           <span class="badge pending">Solo personal</span>
         }
       </div>
       @if (p.description) {
         <p class="muted reveal" style="--i: 2">{{ p.description }}</p>
+      }
+      @if (p.isBonified) {
+        <p class="muted reveal" style="--i: 2">
+          Monto informativo: la cuota social de este plan no se cobra. Los aranceles de los deportes
+          sí.
+        </p>
       }
     </div>
     <div class="header-actions reveal" style="--i: 2">
