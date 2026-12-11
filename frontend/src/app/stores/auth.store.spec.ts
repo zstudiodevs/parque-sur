@@ -33,6 +33,47 @@ describe('AuthStore', () => {
     expect(restored.refreshToken()).toBe('refresh');
   });
 
+  it('without "remember me", keeps the session in sessionStorage, also after a refresh', () => {
+    const store = createStore();
+    store.setTokens({ accessToken: 'access', refreshToken: 'refresh' }, false);
+    expect(localStorage.getItem('parquesur.accessToken')).toBeNull();
+    expect(sessionStorage.getItem('parquesur.accessToken')).toBe('access');
+
+    // Un refresh no dice nada: los tokens nuevos quedan donde estaban
+    store.setTokens({ accessToken: 'access2', refreshToken: 'refresh2' });
+    expect(localStorage.getItem('parquesur.accessToken')).toBeNull();
+    expect(sessionStorage.getItem('parquesur.refreshToken')).toBe('refresh2');
+
+    // Al recargar la página la sesión sigue (misma pestaña) y sigue sin recordarse
+    const restored = createStore();
+    expect(restored.accessToken()).toBe('access2');
+    restored.setTokens({ accessToken: 'access3', refreshToken: 'refresh3' });
+    expect(localStorage.getItem('parquesur.accessToken')).toBeNull();
+    expect(sessionStorage.getItem('parquesur.accessToken')).toBe('access3');
+  });
+
+  it('moves the session when logging in again with the other choice', () => {
+    const store = createStore();
+    store.setTokens({ accessToken: 'a', refreshToken: 'r' }, false);
+    store.setTokens({ accessToken: 'b', refreshToken: 's' }, true);
+    expect(sessionStorage.getItem('parquesur.accessToken')).toBeNull();
+    expect(localStorage.getItem('parquesur.accessToken')).toBe('b');
+
+    store.setTokens({ accessToken: 'c', refreshToken: 't' }, false);
+    expect(localStorage.getItem('parquesur.accessToken')).toBeNull();
+    expect(sessionStorage.getItem('parquesur.accessToken')).toBe('c');
+  });
+
+  it('clearing a session without "remember me" empties sessionStorage and remembers the next one', () => {
+    const store = createStore();
+    store.setTokens({ accessToken: 'a', refreshToken: 'r' }, false);
+    store.clear();
+    expect(sessionStorage.getItem('parquesur.accessToken')).toBeNull();
+
+    store.setTokens({ accessToken: 'b', refreshToken: 's' });
+    expect(localStorage.getItem('parquesur.accessToken')).toBe('b');
+  });
+
   it('clears state and localStorage', () => {
     const store = createStore();
     store.setTokens({ accessToken: 'access', refreshToken: 'refresh' });

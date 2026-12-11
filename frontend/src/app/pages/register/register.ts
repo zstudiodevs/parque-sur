@@ -19,6 +19,7 @@ import {
   maxLength,
   minDate,
   minLength,
+  pattern,
   required,
   submit,
   validate,
@@ -48,7 +49,7 @@ import {
   PHONE_NATIONAL_MAX,
   validatePhoneParts,
 } from '../../utils/phone';
-import { PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
+import { EMAIL_WITH_DOMAIN, PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 
 type RegisterModel = Omit<RegisterRequest, 'birthDate' | 'gender' | 'phoneNumber' | 'unit'> & {
   confirmPassword: string;
@@ -139,6 +140,9 @@ export class Register {
   protected readonly registerForm = form(this.model, (path) => {
     required(path.email, { message: 'Introduce tu email' });
     email(path.email, { message: 'Introduce un email válido' });
+    pattern(path.email, EMAIL_WITH_DOMAIN, {
+      message: 'Revisa el email: falta el dominio completo (p. ej. @gmail.com)',
+    });
     maxLength(path.email, L.email.max, { message: `Máximo ${L.email.max} caracteres` });
 
     required(path.password, { message: 'Crea una contraseña' });

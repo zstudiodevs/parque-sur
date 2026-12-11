@@ -81,6 +81,17 @@ describe('Register', () => {
     expect(el.textContent).toContain('Introduce tu email');
   });
 
+  it('rejects an email without the full domain', async () => {
+    fillStep1('lucia@example');
+    await submit();
+    expect(stepLabel()).toBe('Paso 1 de 2');
+    expect(el.textContent).toContain('falta el dominio completo');
+
+    fillStep1('lucia@example.com.ar');
+    await submit();
+    expect(stepLabel()).toBe('Paso 2 de 2');
+  });
+
   it('focuses the first name when moving to step 2 on a computer', async () => {
     document.body.appendChild(el);
     fillStep1();
@@ -159,7 +170,9 @@ describe('Register', () => {
     setInput('input[autocomplete=bday]', '12101990');
     setInput('input[autocomplete=address-line2]', ' 4B ');
 
-    expect(el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.value).toBe('12/10/1990');
+    expect(el.querySelector<HTMLInputElement>('input[autocomplete=bday]')!.value).toBe(
+      '12/10/1990',
+    );
     await submit();
 
     expect(authService.register).toHaveBeenCalledWith(
