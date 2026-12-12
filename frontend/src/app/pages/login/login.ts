@@ -37,7 +37,11 @@ export class Login {
   /** Query param `returnUrl` (lo añade el authGuard). */
   readonly returnUrl = input<string>();
 
-  protected readonly model = signal<LoginRequest>({ email: '', password: '' });
+  protected readonly model = signal<LoginRequest & { remember: boolean }>({
+    email: '',
+    password: '',
+    remember: true,
+  });
   protected readonly error = signal<string | null>(null);
   protected readonly showPassword = signal(false);
 
@@ -53,7 +57,8 @@ export class Login {
         action: async () => {
           this.error.set(null);
           try {
-            await firstValueFrom(this.authService.login(this.model()));
+            const { email, password, remember } = this.model();
+            await firstValueFrom(this.authService.login({ email, password }, remember));
           } catch (error) {
             this.error.set(toAuthError(error, 'login').message);
             return undefined;

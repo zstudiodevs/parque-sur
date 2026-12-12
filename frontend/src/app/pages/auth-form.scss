@@ -141,10 +141,33 @@ mat-form-field {
   }
 }
 
-// "¿Olvidaste tu contraseña?" debajo del campo de la contraseña.
-.forgot {
-  align-self: flex-end;
+// Debajo del campo de la contraseña: "Recordarme" a la izquierda y "¿Olvidaste tu contraseña?" a la derecha.
+.remember {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   margin: calc(var(--space-2) * -1) 0 var(--space-2);
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--mat-sys-primary);
+    cursor: pointer;
+  }
+}
+
+.forgot {
   padding: var(--space-1) 0;
   border-radius: 4px;
   color: var(--mat-sys-primary);

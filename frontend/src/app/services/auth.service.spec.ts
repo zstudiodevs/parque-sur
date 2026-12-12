@@ -65,6 +65,17 @@ describe('AuthService', () => {
     expect(localStorage.getItem('parquesur.refreshToken')).toBe('refresh');
   });
 
+  it('login without "remember me" keeps the session only for the browser session', () => {
+    service.login({ email: user.email, password: 'Password123!' }, false).subscribe();
+
+    httpMock.expectOne(`${api}/login`).flush(tokens);
+    httpMock.expectOne(`${api}/me`).flush(user);
+
+    expect(store.isAuthenticated()).toBe(true);
+    expect(localStorage.getItem('parquesur.refreshToken')).toBeNull();
+    expect(sessionStorage.getItem('parquesur.refreshToken')).toBe('refresh');
+  });
+
   it('logout clears the session even if the API call fails', () => {
     store.setTokens(tokens);
     service.logout().subscribe();

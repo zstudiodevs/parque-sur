@@ -74,12 +74,38 @@ public class UsersRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixt
     [InlineData("Corta1!")]
     [InlineData("sinmayuscula1!")]
     [InlineData("SinSimbolo123")]
+    [InlineData("SINMINUSCULA1!")]
+    [InlineData("SinNumero!!")]
     public async Task CreateUser_WeakPassword_Throws(string password)
     {
         var exception = await Assert.ThrowsAsync<UserCreationFailedException>(() => CreateUser(password: password));
 
         Assert.NotEmpty(exception.Errors);
         Assert.Equal(0, await Db(db => db.Users.CountAsync()));
+    }
+
+    // La "ñ" (y cualquier letra con tilde) es una letra: no cuenta como símbolo, y sí como minúscula o mayúscula
+    [Theory]
+    [InlineData("Mañana2026", "non alphanumeric")]
+    [InlineData("mañana_2026", "uppercase")]
+    [InlineData("MAÑANA_2026", "lowercase")]
+    public async Task CreateUser_LettersWithAccentsAreNotSymbols(string password, string missing)
+    {
+        var exception = await Assert.ThrowsAsync<UserCreationFailedException>(() => CreateUser(password: password));
+
+        var error = Assert.Single(exception.Errors);
+        Assert.Contains(missing, error);
+    }
+
+    [Theory]
+    [InlineData("Ñandú_2026")]
+    [InlineData("ñandúÑ2026!")]
+    [InlineData("Juana Pérez 2026")]
+    public async Task CreateUser_PasswordWithAccentsAndSymbols_Succeeds(string password)
+    {
+        await CreateUser(password: password);
+
+        Assert.Equal(1, await Db(db => db.Users.CountAsync()));
     }
 
     [Fact]

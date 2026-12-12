@@ -152,7 +152,10 @@ internal partial class User : IdentityUser<Guid>
             throw new EmailNullOrEmptyException(email);
         if (email.Length > UserConstants.EmailMaxLength)
             throw new EmailMaxLengthException(email);
-        if (!MailAddress.TryCreate(email, out var mailAddress) || mailAddress.Address != email)
+        // MailAddress acepta dominios sin extensión ("juana@parquesur"), que en la práctica no existen: se exige
+        // al menos un punto y una extensión de 2 letras o más ("juana@parquesur.com.ar")
+        if (!MailAddress.TryCreate(email, out var mailAddress) || mailAddress.Address != email
+            || !EmailDomainRegex().IsMatch(mailAddress.Host))
             throw new EmailInvalidFormatException(email);
 
         Email = email;
@@ -224,4 +227,7 @@ internal partial class User : IdentityUser<Guid>
 
     [GeneratedRegex(@"^([0-9]{1,6}|S/N)$")]
     private static partial Regex StreetNumberRegex();
+
+    [GeneratedRegex(@"^([^.]+\.)+\p{L}{2,}$")]
+    private static partial Regex EmailDomainRegex();
 }
