@@ -65,11 +65,28 @@ describe('Login', () => {
     setInput('input[autocomplete=current-password]', 'Password123!');
     await submit();
 
-    expect(authService.login).toHaveBeenCalledWith({
-      email: 'test@example.com',
-      password: 'Password123!',
-    });
+    expect(authService.login).toHaveBeenCalledWith(
+      { email: 'test@example.com', password: 'Password123!' },
+      true,
+    );
     expect(router.navigateByUrl).toHaveBeenCalledWith('/reservas');
+  });
+
+  it('logs in without remembering the session when "Recordarme" is unchecked', async () => {
+    authService.login.mockReturnValue(of({}));
+    const remember = el.querySelector<HTMLInputElement>('.remember input[type=checkbox]')!;
+    expect(remember.checked).toBe(true);
+    expect(remember.closest('label')!.textContent).toContain('Recordarme');
+
+    remember.click();
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+
+    expect(authService.login).toHaveBeenCalledWith(
+      { email: 'test@example.com', password: 'Password123!' },
+      false,
+    );
   });
 
   it('sends admins to the admin dashboard when there is no specific return url', async () => {

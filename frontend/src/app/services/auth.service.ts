@@ -40,9 +40,13 @@ export class AuthService {
     return this.http.post<string>(`${this.baseUrl}/register`, request);
   }
 
-  login(request: LoginRequest): Observable<User> {
+  /**
+   * Inicia sesión. `remember` ("Recordarme" del login) decide si la sesión sobrevive a cerrar el navegador; sin
+   * indicarlo (registro, cambio de contraseña) se conserva lo elegido.
+   */
+  login(request: LoginRequest, remember?: boolean): Observable<User> {
     return this.http.post<AuthTokens>(`${this.baseUrl}/login`, request).pipe(
-      tap((tokens) => this.store.setTokens(tokens)),
+      tap((tokens) => this.store.setTokens(tokens, remember)),
       switchMap(() => this.loadCurrentUser()),
     );
   }

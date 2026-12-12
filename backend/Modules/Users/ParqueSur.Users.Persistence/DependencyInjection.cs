@@ -8,6 +8,7 @@ using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Domain.Constants;
 using ParqueSur.Users.Domain.Entities;
+using ParqueSur.Users.Persistence.Identity;
 using ParqueSur.Users.Persistence.Seeding;
 
 namespace ParqueSur.Users.Persistence;
@@ -30,7 +31,14 @@ public static class DependencyInjection
         {
             options.User.RequireUniqueEmail = true;
             options.Password.RequiredLength = UserConstants.PasswordMinLength;
+            // Los requisitos de letras, números y símbolos los valida ClubPasswordValidator: los de Identity
+            // tomaban la "ñ" como símbolo
+            options.Password.RequireDigit = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireNonAlphanumeric = false;
         })
+            .AddPasswordValidator<ClubPasswordValidator>()
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<UsersDbContext>();
 
