@@ -156,6 +156,25 @@ describe('Login', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
+  it('shows the lockout message when the account is locked', async () => {
+    authService.login.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 429,
+            error: { detail: 'Too many failed login attempts.', code: 'AccountLockedOut' },
+          }),
+      ),
+    );
+    setInput('input[type=email]', 'test@example.com');
+    setInput('input[autocomplete=current-password]', 'Password123!');
+    await submit();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('bloqueamos el ingreso');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
   it('sends coaches to their categories when there is no specific return url', async () => {
     authService.login.mockReturnValue(of({}));
     coachesService.getMine.mockReturnValue(

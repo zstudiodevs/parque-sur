@@ -118,6 +118,21 @@ public class AuthServiceTests
         await authRepository.DidNotReceiveWithAnyArgs().AddRefreshToken(default, default!, default, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task Login_LockedAccount_ReturnsFailureWithTheLockedOutCode()
+    {
+        LoginRequest request = new(User.Email, "Secreta123!");
+        var exception = new AccountLockedOutException(User.Email, DateTimeOffset.UtcNow.AddMinutes(15));
+        authRepository.ValidateCredentials(request, Arg.Any<CancellationToken>()).ThrowsAsync(exception);
+
+        var result = await service.LoginAsync(request, CancellationToken.None);
+
+        // La API responde 429 con el código (el resto del login, 401 solo con el mensaje)
+        Assert.False(result.IsSuccess);
+        Assert.Equal((exception.Message, AuthErrorCodes.AccountLockedOut), (result.ErrorMessage, result.ErrorCode));
+        await authRepository.DidNotReceiveWithAnyArgs().AddRefreshToken(default, default!, default, CancellationToken.None);
+    }
+
     // --- Refresh ---------------------------------------------------------------------------------
 
     [Fact]

@@ -23,9 +23,26 @@ internal class AuthRepository(
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var user = await userManager.FindByEmailAsync(request.Email);
-		if (user is null || user.DeletedAt is not null || !await userManager.CheckPasswordAsync(user, request.Password))
+		if (user is null || user.DeletedAt is not null)
 			throw new InvalidCredentialsException(request.Email);
 
+		// Bloqueada: ni se mira la contraseña (aunque sea la correcta) hasta que venza el bloqueo
+		if (await userManager.IsLockedOutAsync(user))
+			throw new AccountLockedOutException(request.Email, user.LockoutEnd);
+
+		if (!await userManager.CheckPasswordAsync(user, request.Password))
+		{
+			await userManager.AccessFailedAsync(user);
+			if (await userManager.IsLockedOutAsync(user))
+			{
+				logger.LogAccountLockedOut(user.Id, user.LockoutEnd);
+				throw new AccountLockedOutException(request.Email, user.LockoutEnd);
+			}
+			throw new InvalidCredentialsException(request.Email);
+		}
+
+		if (user.AccessFailedCount > 0)
+			await userManager.ResetAccessFailedCountAsync(user);
 		user.RegisterLogin(clock.UtcNow);
 		await userManager.UpdateAsync(user);
 
@@ -172,6 +189,13 @@ internal class AuthRepository(
 			result = await userManager.AddPasswordAsync(user, newPassword);
 		if (!result.Succeeded)
 			throw new PasswordChangeFailedException([.. result.Errors.Select(e => e.Description)]);
+
+		// Elegir una contraseña nueva por el enlace del email desbloquea la cuenta
+		if (user.LockoutEnd is not null || user.AccessFailedCount > 0)
+		{
+			await userManager.SetLockoutEndDateAsync(user, null);
+			await userManager.ResetAccessFailedCountAsync(user);
+		}
 
 		// Este y cualquier otro enlace pendiente del usuario dejan de valer
 		await dbContext.PasswordResetTokens

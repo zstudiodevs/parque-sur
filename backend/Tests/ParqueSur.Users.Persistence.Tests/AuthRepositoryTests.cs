@@ -66,6 +66,84 @@ public class AuthRepositoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtu
         await Assert.ThrowsAsync<InvalidCredentialsException>(() => Login("juana@parquesur.test", Password));
     }
 
+    // --- Bloqueo por contraseñas incorrectas -----------------------------------------------------
+
+    private async Task FailLogins(string email, int times)
+    {
+        for (var i = 0; i < times; i++)
+            await Assert.ThrowsAnyAsync<Exception>(() => Login(email, "Otra123!"));
+    }
+
+    private async Task<(int Failed, DateTimeOffset? LockoutEnd)> LockoutOf(Guid userId)
+    {
+        var row = await Db(db => db.Users.Where(u => u.Id == userId)
+            .Select(u => new { u.AccessFailedCount, u.LockoutEnd })
+            .SingleAsync());
+        return (row.AccessFailedCount, row.LockoutEnd);
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_FifthWrongPassword_LocksTheAccount()
+    {
+        var id = await CreateUser();
+        await FailLogins("juana@parquesur.test", 4);
+
+        var exception = await Assert.ThrowsAsync<AccountLockedOutException>(() => Login("juana@parquesur.test", "Otra123!"));
+
+        var (_, lockoutEnd) = await LockoutOf(id);
+        Assert.NotNull(lockoutEnd);
+        // La base guarda microsegundos: la excepción trae el valor en memoria, con ticks
+        Assert.InRange(exception.LockoutEnd!.Value, lockoutEnd.Value.AddMilliseconds(-1), lockoutEnd.Value.AddMilliseconds(1));
+        // 15 minutos desde ahora (Identity usa el reloj del sistema, no el de los tests)
+        Assert.InRange(lockoutEnd.Value - DateTimeOffset.UtcNow, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_LockedAccount_RejectsEvenTheRightPassword()
+    {
+        var id = await CreateUser();
+        await FailLogins("juana@parquesur.test", 5);
+
+        await Assert.ThrowsAsync<AccountLockedOutException>(() => Login("juana@parquesur.test", Password));
+        Assert.Null(await Db(db => db.Users.Where(u => u.Id == id).Select(u => u.LastLoginAt).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_RightPassword_ResetsTheFailedCount()
+    {
+        var id = await CreateUser();
+        await FailLogins("juana@parquesur.test", 4);
+
+        await Login("juana@parquesur.test", Password);
+        await FailLogins("juana@parquesur.test", 4);
+
+        Assert.Equal((4, (DateTimeOffset?)null), await LockoutOf(id));
+        Assert.Equal(id, (await Login("juana@parquesur.test", Password)).Id);
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_AfterTheLockoutEnds_AcceptsTheRightPassword()
+    {
+        var id = await CreateUser();
+        await FailLogins("juana@parquesur.test", 5);
+        await Db(db => db.Users.Where(u => u.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.LockoutEnd, DateTimeOffset.UtcNow.AddSeconds(-1))));
+
+        Assert.Equal(id, (await Login("juana@parquesur.test", Password)).Id);
+        Assert.Equal(0, (await LockoutOf(id)).Failed);
+    }
+
+    [Fact]
+    public async Task ValidateCredentials_UnknownEmail_DoesNotLockAnything()
+    {
+        var id = await CreateUser();
+
+        for (var i = 0; i < 6; i++)
+            await Assert.ThrowsAsync<InvalidCredentialsException>(() => Login("nadie@parquesur.test", Password));
+
+        Assert.Equal((0, (DateTimeOffset?)null), await LockoutOf(id));
+    }
+
     // --- Contraseña y roles ----------------------------------------------------------------------
 
     [Fact]
