@@ -30,6 +30,17 @@ describe('CoachesService', () => {
     expect(httpMock.expectOne(`${api}/me/categories/c1/players`).request.method).toBe('GET');
   });
 
+  it('exports the roster with the search', () => {
+    service.exportMyRoster('c1', ' lucía ').subscribe();
+    const exported = httpMock.expectOne(
+      `${api}/me/categories/c1/players/export?search=${encodeURIComponent('lucía')}`,
+    );
+    expect(exported.request.responseType).toBe('blob');
+
+    service.exportMyRoster('c1').subscribe();
+    httpMock.expectOne(`${api}/me/categories/c1/players/export`);
+  });
+
   it('searches assignments with only the filters that are set', () => {
     service.search().subscribe();
     httpMock.expectOne(`${api}?includeEnded=false`);

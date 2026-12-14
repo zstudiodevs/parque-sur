@@ -38,7 +38,8 @@ public record EnrollmentSummaryDto(
     Guid CategoryId,
     string CategoryName,
     EnrollmentStatus Status,
-    DateTime RequestedAt);
+    DateTime RequestedAt,
+    bool IsBonified = false);
 
 /// <summary>Inscriptos por categoría de un deporte (vivos: activos y pendientes).</summary>
 public record CategoryEnrollmentCountDto(

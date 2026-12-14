@@ -22,7 +22,10 @@ public interface IMembershipsService
     Task<OperationResult<AlertsDto>> GetAlertsAsync(CancellationToken cancellationToken);
     Task<OperationResult<TrendsDto>> GetTrendsAsync(int months, CancellationToken cancellationToken);
     Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
-        MembershipStatus? status, bool pendingMembers, string? search, int page, int pageSize, CancellationToken cancellationToken);
+        MembershipSearchFilter filter, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>Las afiliaciones del listado con los mismos filtros, sin paginar, con los datos de cada miembro.</summary>
+    Task<OperationResult<IReadOnlyList<MembershipExportRow>>> ExportAsync(MembershipSearchFilter filter, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> GetAsync(Guid membershipId, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> CreateAsync(Guid adminUserId, CreateMembershipRequest request, CancellationToken cancellationToken);
     Task<OperationResult<MembershipDto>> ApproveAsync(Guid membershipId, Guid adminUserId, ApproveMembershipRequest request, CancellationToken cancellationToken);

@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ParqueSur.API.Export;
 using ParqueSur.API.Extensions;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Services;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Authorization;
 
 namespace ParqueSur.API.Controllers;
@@ -115,6 +117,22 @@ public class EnrollmentsController(IEnrollmentsService enrollmentsService) : Con
     {
         var result = await enrollmentsService.SearchAsync(status, sportId, page, pageSize, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Las inscripciones del listado con los mismos filtros, todas (hasta 10.000), como planilla de Excel.</summary>
+    [Authorize(Policy = Policies.Staff)]
+    [HttpGet("Enrollments/export")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ExcelExport.ContentType)]
+    public async Task<IActionResult> Export(
+        [FromQuery] EnrollmentStatus? status,
+        [FromQuery] Guid? sportId,
+        [FromServices] ClubClock clock,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await enrollmentsService.ExportAsync(status, sportId, cancellationToken);
+        return result.IsSuccess
+            ? ExcelExport.File("inscripciones", "Inscripciones", ClubExports.Enrollments, result.Value!, clock.Today)
+            : this.ToProblem(result);
     }
 
     /// <summary>Inscriptos vivos (activos y pendientes) por categoría de un deporte.</summary>

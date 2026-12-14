@@ -92,6 +92,19 @@ public class UserDirectoryTests(UsersDatabaseFixture fixture) : UsersTest(fixtur
     }
 
     [Fact]
+    public async Task IdsByGender_ReturnsTheActiveUsersOfThatGender()
+    {
+        var juana = await CreateUser("juana@parquesur.test");
+        var pedro = await Users(r => r.CreateUser(
+            NewUser("pedro@parquesur.test", "Pedro") with { Gender = Gender.Male }, CancellationToken.None));
+        var deleted = await CreateUser("borrada@parquesur.test", "Borrada");
+        await DeleteUser(deleted);
+
+        Assert.Equal([juana], await Directory(d => d.IdsByGender(Gender.Female, CancellationToken.None)));
+        Assert.Equal([pedro], await Directory(d => d.IdsByGender(Gender.Male, CancellationToken.None)));
+    }
+
+    [Fact]
     public async Task SearchIds_IgnoresCaseInNamesAndEmail()
     {
         var garcia = await CreateUser("Juana.Garcia@parquesur.test", "Juana", "García");

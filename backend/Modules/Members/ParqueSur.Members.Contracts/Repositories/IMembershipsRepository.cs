@@ -16,16 +16,20 @@ public interface IMembershipsRepository
     /// <summary>La afiliación viva del usuario o, si no tiene, la última en la que fue titular; null si nunca tuvo.</summary>
     Task<MembershipDto?> GetCurrentMembershipOfUser(Guid userId, CancellationToken cancellationToken);
 
-    /// <param name="pendingMembers">Solo las que tienen algún miembro pendiente de aprobación.</param>
-    /// <param name="userIds">Usuarios cuyo nombre/email coincide con la búsqueda (resueltos en Users).</param>
-    /// <param name="search">Texto a buscar en el nombre de los menores sin cuenta.</param>
+    /// <summary>Listado paginado de la administración, más recientes primero.</summary>
+    /// <param name="users">Lo que los filtros necesitan de Users (búsqueda y género de las cuentas).</param>
     Task<PagedResult<MembershipSummaryDto>> SearchMemberships(
-        MembershipStatus? status,
-        bool pendingMembers,
-        IReadOnlyCollection<Guid>? userIds,
-        string? search,
+        MembershipSearchFilter filter,
+        MembershipUserFilter users,
         int page,
         int pageSize,
+        CancellationToken cancellationToken);
+
+    /// <summary>Las afiliaciones del listado con los mismos filtros, sin paginar (como mucho <paramref name="limit"/>).</summary>
+    Task<IReadOnlyList<MembershipExportRow>> ExportMemberships(
+        MembershipSearchFilter filter,
+        MembershipUserFilter users,
+        int limit,
         CancellationToken cancellationToken);
 
     Task<MembershipStatsDto> GetStats(CancellationToken cancellationToken);
@@ -98,6 +102,10 @@ public interface IMembershipsRepository
     /// <summary>Más recientes primero. Nombres de socios con cuenta, deportes y categorías: los completa el servicio.</summary>
     Task<PagedResult<EnrollmentSummaryDto>> SearchEnrollments(
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>Las inscripciones del listado con los mismos filtros, sin paginar (como mucho <paramref name="limit"/>).</summary>
+    Task<IReadOnlyList<EnrollmentSummaryDto>> ExportEnrollments(
+        EnrollmentStatus? status, Guid? sportId, int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken);
 

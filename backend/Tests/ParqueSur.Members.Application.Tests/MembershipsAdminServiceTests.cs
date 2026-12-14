@@ -235,11 +235,14 @@ public class MembershipsAdminServiceTests : MembersServiceTest
         var holder = User("Juana", "Pérez");
         GivenUsers(holder);
         PagedResult<MembershipSummaryDto> page = new([Summary(holder.Id), Summary(Guid.NewGuid())], 2, 1, 20);
-        memberships.SearchMemberships(MembershipStatus.Active, true, null, "  ", 1, 20, Arg.Any<CancellationToken>()).Returns(page);
+        MembershipSearchFilter filter = new(MembershipStatus.Active, PendingMembers: true, Search: "  ");
+        memberships.SearchMemberships(filter, Arg.Is<MembershipUserFilter>(u => u.SearchUserIds == null && u.GenderUserIds == null), 1, 20,
+            Arg.Any<CancellationToken>()).Returns(page);
 
-        var result = Success(await service.SearchAsync(MembershipStatus.Active, true, "  ", 1, 20, Ct));
+        var result = Success(await service.SearchAsync(filter, 1, 20, Ct));
 
         await directory.DidNotReceiveWithAnyArgs().SearchIds(default!, default, Ct);
+        await directory.DidNotReceiveWithAnyArgs().IdsByGender(default, Ct);
         Assert.Equal([("Juana Pérez", holder.Email), ("", "")], result.Items.Select(i => (i.HolderName, i.HolderEmail)));
         Assert.Equal(2, result.Total);
     }
@@ -249,12 +252,67 @@ public class MembershipsAdminServiceTests : MembersServiceTest
     {
         IReadOnlyList<Guid> userIds = [Guid.NewGuid()];
         directory.SearchIds("ana", 200, Arg.Any<CancellationToken>()).Returns(userIds);
-        memberships.SearchMemberships(null, false, userIds, "ana", 2, 10, Arg.Any<CancellationToken>())
+        MembershipSearchFilter filter = new(Search: "ana");
+        memberships.SearchMemberships(filter, Arg.Any<MembershipUserFilter>(), 2, 10, Arg.Any<CancellationToken>())
             .Returns(new PagedResult<MembershipSummaryDto>([], 0, 2, 10));
 
-        Success(await service.SearchAsync(null, false, "ana", 2, 10, Ct));
+        Success(await service.SearchAsync(filter, 2, 10, Ct));
 
-        await memberships.Received(1).SearchMemberships(null, false, userIds, "ana", 2, 10, Arg.Any<CancellationToken>());
+        await memberships.Received(1).SearchMemberships(
+            filter, Arg.Is<MembershipUserFilter>(u => u.SearchUserIds == userIds && u.GenderUserIds == null), 2, 10, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Search_WithGender_PassesTheUsersOfThatGender()
+    {
+        IReadOnlyList<Guid> women = [Guid.NewGuid(), Guid.NewGuid()];
+        directory.IdsByGender(Gender.Female, Arg.Any<CancellationToken>()).Returns(women);
+        var planId = Guid.NewGuid();
+        MembershipSearchFilter filter = new(Gender: Gender.Female, PlanId: planId);
+        memberships.SearchMemberships(filter, Arg.Any<MembershipUserFilter>(), 1, 20, Arg.Any<CancellationToken>())
+            .Returns(new PagedResult<MembershipSummaryDto>([], 0, 1, 20));
+
+        Success(await service.SearchAsync(filter, 1, 20, Ct));
+
+        await memberships.Received(1).SearchMemberships(
+            filter, Arg.Is<MembershipUserFilter>(u => u.GenderUserIds == women && u.SearchUserIds == null), 1, 20, Arg.Any<CancellationToken>());
+    }
+
+    // --- Exportación a Excel ---------------------------------------------------------------------
+
+    [Fact]
+    public async Task Export_UsesTheFiltersAndCompletesTheAccountsFromUsers()
+    {
+        var holder = User("Juana", "Pérez") with { PhoneNumber = "+5491123456789" };
+        GivenUsers(holder);
+        IReadOnlyList<Guid> women = [holder.Id];
+        directory.IdsByGender(Gender.Female, Arg.Any<CancellationToken>()).Returns(women);
+        MembershipSearchFilter filter = new(MembershipStatus.Active, Gender: Gender.Female);
+        MembershipExportRow row = new(
+            Guid.NewGuid(), MembershipStatus.Active, "Grupo familiar", PlanKind.Family, false,
+            [
+                new(holder.Id, 12, true, MemberStatus.Active, "", ""),
+                new(null, 13, false, MemberStatus.Active, "Lucía", "Pérez"),
+            ],
+            2, 0, 0, DateTime.UtcNow);
+        memberships.ExportMemberships(filter, Arg.Is<MembershipUserFilter>(u => u.GenderUserIds == women), Members.Application.Services.MembershipsService.MaxExportRows,
+            Arg.Any<CancellationToken>()).Returns([row]);
+
+        var result = Success(await service.ExportAsync(filter, Ct));
+
+        var members = Assert.Single(result).Members;
+        Assert.Equal(
+            [("Juana Pérez", holder.Email, holder.PhoneNumber), ("Lucía Pérez", null, null)],
+            members.Select(m => (m.FullName, m.Email, m.PhoneNumber)));
+    }
+
+    [Fact]
+    public async Task Export_PropagatesUnexpectedExceptions()
+    {
+        memberships.ExportMemberships(Arg.Any<MembershipSearchFilter>(), Arg.Any<MembershipUserFilter>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("BD caída"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ExportAsync(new MembershipSearchFilter(), Ct));
     }
 
     // --- Contadores y evolución ------------------------------------------------------------------

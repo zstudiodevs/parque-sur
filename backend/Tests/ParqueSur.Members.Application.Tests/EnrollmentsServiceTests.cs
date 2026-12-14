@@ -294,6 +294,20 @@ public class EnrollmentsServiceTests : MembersServiceTest
     }
 
     [Fact]
+    public async Task Export_UsesTheFiltersWithoutPaging_AndCompletesTheNames()
+    {
+        EnrollmentSummaryDto row = new(Guid.NewGuid(), membership.Id, holder.Id, holderUser.Id, 7, "", category.SportId, "",
+            category.Id, "", EnrollmentStatus.Active, DateTime.UtcNow, IsBonified: true);
+        memberships.ExportEnrollments(EnrollmentStatus.Active, category.SportId, Members.Application.Services.MembershipsService.MaxExportRows, Arg.Any<CancellationToken>())
+            .Returns([row]);
+
+        var rows = Success(await service.ExportAsync(EnrollmentStatus.Active, category.SportId, Ct));
+
+        var exported = Assert.Single(rows);
+        Assert.Equal(("Juana Pérez", "Hockey", "Sub 14", true), (exported.MemberName, exported.SportName, exported.CategoryName, exported.IsBonified));
+    }
+
+    [Fact]
     public async Task GetCounts_ReturnsRepositoryCounts()
     {
         IReadOnlyList<CategoryEnrollmentCountDto> counts = [new(category.Id, 3, 1)];

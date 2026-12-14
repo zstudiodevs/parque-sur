@@ -71,7 +71,12 @@
     [categoryId]="roster.categoryId"
   />
 
-  <h2 class="players-title">Jugadores</h2>
+  <div class="players-header">
+    <h2 class="players-title">Jugadores</h2>
+    @if (roster.players.length > 0) {
+      <app-export-button [download]="exportRoster" fileName="plantel" />
+    }
+  </div>
 
   @if (roster.players.length === 0) {
     <div class="state surface">

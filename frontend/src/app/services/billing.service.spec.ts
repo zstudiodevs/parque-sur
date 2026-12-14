@@ -59,6 +59,17 @@ describe('BillingService', () => {
     service.searchDebtors().subscribe();
     httpMock.expectOne(`${api}/debtors?page=1&pageSize=20&minOverdue=1`);
 
+    service.exportDebtors({ search: 'pérez', minOverdue: 2 }).subscribe();
+    const exported = httpMock.expectOne(
+      (r) =>
+        r.url === `${api}/debtors/export` &&
+        r.params.keys().join() === 'minOverdue,search' &&
+        r.params.get('minOverdue') === '2' &&
+        r.params.get('search') === 'pérez',
+    );
+    expect(exported.request.responseType).toBe('blob');
+    exported.flush(new Blob(['x']));
+
     service.searchDebtors({ search: 'pérez', minOverdue: 2, page: 3, pageSize: 10 }).subscribe();
     httpMock.expectOne(
       (req) =>

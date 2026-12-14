@@ -51,15 +51,29 @@ export class BillingService {
   }
 
   searchDebtors(criteria: DebtorSearch = {}): Observable<PagedResult<Debtor>> {
-    let params = new HttpParams()
-      .set('page', criteria.page ?? 1)
-      .set('pageSize', criteria.pageSize ?? 20)
-      .set('minOverdue', criteria.minOverdue ?? 1);
-    if (criteria.search) params = params.set('search', criteria.search);
+    const params = debtorParams(
+      criteria,
+      new HttpParams().set('page', criteria.page ?? 1).set('pageSize', criteria.pageSize ?? 20),
+    );
     return this.http.get<PagedResult<Debtor>>(`${this.url}/debtors`, { params });
+  }
+
+  /** Los deudores con los filtros del listado, todos (sin paginar), como planilla de Excel. */
+  exportDebtors(criteria: DebtorSearch = {}): Observable<Blob> {
+    return this.http.get(`${this.url}/debtors/export`, {
+      params: debtorParams(criteria),
+      responseType: 'blob',
+    });
   }
 
   getStats(): Observable<BillingStats> {
     return this.http.get<BillingStats>(`${this.url}/stats`);
   }
+}
+
+/** Los filtros del listado de deudores como query params (los usan el listado y la exportación). */
+function debtorParams(criteria: DebtorSearch, params = new HttpParams()): HttpParams {
+  params = params.set('minOverdue', criteria.minOverdue ?? 1);
+  if (criteria.search) params = params.set('search', criteria.search);
+  return params;
 }

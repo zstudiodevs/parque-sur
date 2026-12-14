@@ -383,6 +383,19 @@ public class BillingServiceTests
     }
 
     [Fact]
+    public async Task ExportDebtors_AsksForEveryDebtorUpToTheLimit()
+    {
+        users.SearchIds("gómez", Arg.Any<int>(), Ct).Returns([marta.Id]);
+        billing.SearchDebtors(default, default, default, default, default).ReturnsForAnyArgs(new PagedResult<DebtorDataDto>(
+            [new DebtorDataDto(family.MembershipId, marta.Id, 3, 90000m, new DateOnly(2026, 7, 10), [])], 1, 1, BillingService.MaxExportRows));
+
+        var debtors = Success(await service.ExportDebtorsAsync("gómez", 2, Ct));
+
+        Assert.Equal("Marta Gómez", Assert.Single(debtors).HolderName);
+        await billing.Received(1).SearchDebtors(2, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == marta.Id), 1, BillingService.MaxExportRows, Ct);
+    }
+
+    [Fact]
     public async Task GetStats_FromTheRepository()
     {
         var stats = new BillingStatsDto("2026-09", true, 100m, 50m, 50m, 0m, 1, 0);

@@ -4,6 +4,7 @@
     <h1 class="reveal" style="--i: 1">Afiliaciones</h1>
   </div>
   <div class="header-actions reveal" style="--i: 2">
+    <app-export-button [download]="exportMemberships" fileName="afiliaciones" />
     <button mat-flat-button type="button" (click)="createMembership()">
       <mat-icon>add</mat-icon>
       Nueva afiliación
@@ -50,6 +51,26 @@
         </mat-select>
       </mat-form-field>
 
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="gender">
+        <mat-label>Género</mat-label>
+        <mat-select [value]="genderFilter()" (selectionChange)="setGender($event.value)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (option of genderOptions; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="plan-filter">
+        <mat-label>Plan</mat-label>
+        <mat-select [value]="planFilter()" (selectionChange)="setPlan($event.value)">
+          <mat-option [value]="null">Todos</mat-option>
+          @for (plan of planOptions(); track plan.id) {
+            <mat-option [value]="plan.id">{{ plan.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
       <mat-checkbox
         class="pending-members"
         [checked]="pendingMembersFilter()"
@@ -74,8 +95,8 @@
   <div class="state surface">
     <mat-icon>{{ view() === 'pending' ? 'task_alt' : 'badge' }}</mat-icon>
     <p>
-      @if (searchText()) {
-        No hay afiliaciones que coincidan con la búsqueda.
+      @if (searchText() || filtered()) {
+        No hay afiliaciones que coincidan con los filtros.
       } @else if (view() === 'pending') {
         No hay solicitudes pendientes.
       } @else if (pendingMembersFilter()) {

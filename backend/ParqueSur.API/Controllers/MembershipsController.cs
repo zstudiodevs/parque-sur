@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ParqueSur.API.Export;
 using ParqueSur.API.Extensions;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 using ParqueSur.Shared.ResultPattern;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Authorization;
 
 namespace ParqueSur.API.Controllers;
@@ -71,7 +74,8 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
 
     /// <summary>
     /// Listado paginado (más recientes primero). <c>search</c> busca en nombre/email de los socios;
-    /// <c>pendingMembers</c> deja solo las que tienen miembros pendientes de aprobación.
+    /// <c>pendingMembers</c> deja solo las que tienen miembros pendientes de aprobación; <c>gender</c>, las que tienen
+    /// algún miembro de ese género; <c>planId</c>, las de ese plan.
     /// </summary>
     [Authorize(Policy = Policies.Staff)]
     [HttpGet]
@@ -80,12 +84,38 @@ public class MembershipsController(IMembershipsService membershipsService) : Con
         [FromQuery] MembershipStatus? status,
         [FromQuery] bool pendingMembers,
         [FromQuery] string? search,
+        [FromQuery] Gender? gender,
+        [FromQuery] Guid? planId,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await membershipsService.SearchAsync(status, pendingMembers, search, page, pageSize, cancellationToken);
+        var result = await membershipsService.SearchAsync(
+            new MembershipSearchFilter(status, pendingMembers, search, gender, planId), page, pageSize, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>
+    /// Las afiliaciones del listado con los mismos filtros, todas (hasta 10.000), como planilla de Excel: titular con
+    /// su contacto, plan, estado, integrantes y pendientes.
+    /// </summary>
+    [Authorize(Policy = Policies.Staff)]
+    [HttpGet("export")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ExcelExport.ContentType)]
+    public async Task<IActionResult> Export(
+        [FromQuery] MembershipStatus? status,
+        [FromQuery] bool pendingMembers,
+        [FromQuery] string? search,
+        [FromQuery] Gender? gender,
+        [FromQuery] Guid? planId,
+        [FromServices] ClubClock clock,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await membershipsService.ExportAsync(
+            new MembershipSearchFilter(status, pendingMembers, search, gender, planId), cancellationToken);
+        return result.IsSuccess
+            ? ExcelExport.File("afiliaciones", "Afiliaciones", ClubExports.Memberships, result.Value!, clock.Today)
+            : this.ToProblem(result);
     }
 
     /// <summary>Cifras del club para el panel de administración (socios y afiliaciones activas).</summary>

@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { EnrollmentsService } from '../../../services/enrollments.service';
 import { SportsService } from '../../../services/sports.service';
 import { EnrollmentStatus, EnrollmentSummary, Membership } from '../../../types/membership.type';
@@ -33,6 +34,7 @@ const PAGE_SIZE = 20;
   selector: 'app-enrollments-list',
   imports: [
     RouterLink,
+    ExportButton,
     MatButtonModule,
     MatButtonToggleModule,
     MatFormFieldModule,
@@ -78,15 +80,17 @@ export class EnrollmentsList {
   protected readonly page = signal(1);
 
   protected readonly sports = rxResource({ stream: () => this.sportsService.getSports(true) });
+  /** Los filtros aplicados (sin la página): los usan el listado y la exportación. */
+  private readonly criteria = computed(() => ({
+    status: this.view() === 'pending' ? ('Pending' as const) : this.statusFilter(),
+    sportId: this.sportFilter(),
+  }));
   protected readonly enrollments = rxResource({
-    params: () => ({
-      status: this.view() === 'pending' ? ('Pending' as const) : this.statusFilter(),
-      sportId: this.sportFilter(),
-      page: this.page(),
-      pageSize: PAGE_SIZE,
-    }),
+    params: () => ({ ...this.criteria(), page: this.page(), pageSize: PAGE_SIZE }),
     stream: ({ params }) => this.enrollmentsService.search(params),
   });
+  /** Descarga la planilla con los filtros aplicados (todas las páginas). */
+  protected readonly exportEnrollments = () => this.enrollmentsService.export(this.criteria());
   /** Contador de la pestaña "Pendientes" (de todos los deportes). */
   private readonly pending = rxResource({
     stream: () => this.enrollmentsService.search({ status: 'Pending', pageSize: 1 }),

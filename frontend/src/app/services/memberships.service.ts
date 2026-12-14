@@ -81,13 +81,19 @@ export class MembershipsService {
   }
 
   search(criteria: MembershipSearch = {}): Observable<PagedResult<MembershipSummary>> {
-    let params = new HttpParams()
-      .set('page', criteria.page ?? 1)
-      .set('pageSize', criteria.pageSize ?? 20);
-    if (criteria.status) params = params.set('status', criteria.status);
-    if (criteria.pendingMembers) params = params.set('pendingMembers', true);
-    if (criteria.search?.trim()) params = params.set('search', criteria.search.trim());
+    const params = searchParams(
+      criteria,
+      new HttpParams().set('page', criteria.page ?? 1).set('pageSize', criteria.pageSize ?? 20),
+    );
     return this.http.get<PagedResult<MembershipSummary>>(this.baseUrl, { params });
+  }
+
+  /** Las afiliaciones con los filtros del listado, todas (sin paginar), como planilla de Excel. */
+  export(criteria: MembershipSearch = {}): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/export`, {
+      params: searchParams(criteria),
+      responseType: 'blob',
+    });
   }
 
   get(membershipId: string): Observable<Membership> {
@@ -150,4 +156,14 @@ export class MembershipsService {
   removeMember(membershipId: string, memberId: string): Observable<Membership> {
     return this.http.delete<Membership>(`${this.baseUrl}/${membershipId}/members/${memberId}`);
   }
+}
+
+/** Los filtros del listado como query params (los usan el listado y la exportación). */
+function searchParams(criteria: MembershipSearch, params = new HttpParams()): HttpParams {
+  if (criteria.status) params = params.set('status', criteria.status);
+  if (criteria.pendingMembers) params = params.set('pendingMembers', true);
+  if (criteria.search?.trim()) params = params.set('search', criteria.search.trim());
+  if (criteria.gender) params = params.set('gender', criteria.gender);
+  if (criteria.planId) params = params.set('planId', criteria.planId);
+  return params;
 }

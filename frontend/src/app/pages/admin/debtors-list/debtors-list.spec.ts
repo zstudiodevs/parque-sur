@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { of } from 'rxjs';
 import { debtor } from '../../../components/billing/billing.testing';
 import { BillingService } from '../../../services/billing.service';
@@ -7,6 +9,12 @@ import { NotificationsService } from '../../../services/notifications.service';
 import { Debtor } from '../../../types/billing.type';
 import { NotificationChannels } from '../../../types/notification.type';
 import { DebtorsList } from './debtors-list';
+
+/** La descarga que el botón "Exportar a Excel" haría con los filtros actuales. */
+function exportDownload(fixture: { debugElement: import('@angular/core').DebugElement }) {
+  const button = fixture.debugElement.query(By.directive(ExportButton));
+  return (button.componentInstance as ExportButton).download()();
+}
 
 const WHATSAPP_ON: NotificationChannels = { email: true, whatsApp: true };
 
@@ -20,18 +28,22 @@ async function render(
   const searchDebtors = vi
     .fn()
     .mockReturnValue(of({ items, total: items.length, page: 1, pageSize: 20 }));
+  const exportDebtors = vi.fn().mockReturnValue(of(new Blob()));
   await TestBed.configureTestingModule({
     imports: [DebtorsList],
     providers: [
       provideRouter([]),
-      { provide: BillingService, useValue: { searchDebtors, getStats: () => of(null) } },
+      {
+        provide: BillingService,
+        useValue: { searchDebtors, exportDebtors, getStats: () => of(null) },
+      },
       { provide: NotificationsService, useValue: { channels: () => of(channels) } },
     ],
   }).compileComponents();
   const fixture = TestBed.createComponent(DebtorsList);
   if (minOverdue) fixture.componentRef.setInput('minOverdue', minOverdue);
   await fixture.whenStable();
-  return { fixture, el: fixture.nativeElement as HTMLElement, searchDebtors };
+  return { fixture, el: fixture.nativeElement as HTMLElement, searchDebtors, exportDebtors };
 }
 
 describe('DebtorsList', () => {
@@ -93,5 +105,13 @@ describe('DebtorsList', () => {
     });
 
     expect(el.querySelector<HTMLButtonElement>('button.notify')?.disabled).toBe(false);
+  });
+
+  it('exports with the filters applied', async () => {
+    const { fixture, exportDebtors } = await render([], { minOverdue: '3' });
+
+    exportDownload(fixture).subscribe();
+
+    expect(exportDebtors).toHaveBeenCalledWith({ search: '', minOverdue: 3 });
   });
 });
