@@ -8,6 +8,7 @@ using ParqueSur.Shared.ResultPattern;
 using ParqueSur.Shared.Time;
 using ParqueSur.Users.Application.Authentication;
 using ParqueSur.Users.Application.Extensions;
+using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 using ParqueSur.Users.Contracts.Repositories;
 using ParqueSur.Users.Contracts.Services;
@@ -57,7 +58,11 @@ internal class AuthService(
         catch (Exception ex) when (ex is DomainException or PersistenceException)
         {
             logger.LogLoginFailed(request.Email, ex);
-            return OperationResult<AuthTokensResponse>.Failure(ex.Message);
+            // La cuenta bloqueada lleva su código: la API responde 429 (el resto del login, 401 con el mensaje)
+            var failure = OperationResult<AuthTokensResponse>.Failure(ex);
+            return failure.ErrorCode == AuthErrorCodes.AccountLockedOut
+                ? failure
+                : OperationResult<AuthTokensResponse>.Failure(ex.Message);
         }
     }
 

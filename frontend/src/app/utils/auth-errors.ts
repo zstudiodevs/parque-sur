@@ -14,10 +14,25 @@ export interface AuthError {
   invalidLink?: boolean;
 }
 
+/** Código del 429 del login cuando la cuenta quedó bloqueada (el del límite por IP es `TooManyRequests`). */
+const ACCOUNT_LOCKED_OUT = 'AccountLockedOut';
+
+export const TOO_MANY_REQUESTS = 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+
 /** Traduce los errores de la API (ProblemDetails en inglés) a mensajes para el usuario. */
 export function toAuthError(error: unknown, context: AuthErrorContext): AuthError {
   if (!(error instanceof HttpErrorResponse)) return { message: GENERIC };
   if (error.status === 0) return { message: OFFLINE };
+
+  // Límite de pedidos por IP (login, registro, recuperar la contraseña) o cuenta bloqueada por contraseñas incorrectas
+  if (error.status === HttpStatusCode.TooManyRequests) {
+    return error.error?.code === ACCOUNT_LOCKED_OUT
+      ? {
+          message:
+            'Por seguridad bloqueamos el ingreso a esta cuenta durante 15 minutos. Puedes esperar o recuperar tu contraseña.',
+        }
+      : { message: TOO_MANY_REQUESTS };
+  }
 
   const detail = typeof error.error?.detail === 'string' ? (error.error.detail as string) : '';
 

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { toAuthError } from './auth-errors';
+import { TOO_MANY_REQUESTS, toAuthError } from './auth-errors';
 
 const httpError = (status: number, detail?: string) =>
   new HttpErrorResponse({ status, error: detail ? { detail } : null });
@@ -77,5 +77,26 @@ describe('toAuthError', () => {
     );
     expect(error.invalidLink).toBeFalsy();
     expect(error.message).toContain('requisitos');
+  });
+
+  it.each(['login', 'register', 'forgotPassword'] as const)(
+    'maps the rate limit (429) on %s to a wait message',
+    (context) => {
+      const error = new HttpErrorResponse({
+        status: 429,
+        error: { detail: 'Too many requests. Try again later.', code: 'TooManyRequests' },
+      });
+      expect(toAuthError(error, context).message).toBe(TOO_MANY_REQUESTS);
+    },
+  );
+
+  it('maps a locked account on login to the lockout message', () => {
+    const error = new HttpErrorResponse({
+      status: 429,
+      error: { detail: 'Too many failed login attempts.', code: 'AccountLockedOut' },
+    });
+    const message = toAuthError(error, 'login').message;
+    expect(message).toContain('bloqueamos el ingreso');
+    expect(message).toContain('recuperar tu contraseña');
   });
 });

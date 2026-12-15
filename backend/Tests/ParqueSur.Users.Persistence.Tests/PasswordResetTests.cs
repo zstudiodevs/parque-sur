@@ -117,6 +117,22 @@ public class PasswordResetTests(UsersDatabaseFixture fixture) : UsersTest(fixtur
     }
 
     [Fact]
+    public async Task Reset_UnlocksALockedAccount()
+    {
+        var id = await CreateUser();
+        await Request("juana@parquesur.test", H("a"));
+        for (var i = 0; i < 5; i++)
+            await Assert.ThrowsAnyAsync<Exception>(() => Login("juana@parquesur.test", "Otra123!"));
+        await Assert.ThrowsAsync<AccountLockedOutException>(() => Login("juana@parquesur.test", Password));
+
+        await Reset(H("a"));
+
+        Assert.Equal(id, (await Login("juana@parquesur.test", NewPassword)).Id);
+        var lockout = await Db(db => db.Users.Where(u => u.Id == id).Select(u => new { u.AccessFailedCount, u.LockoutEnd }).SingleAsync());
+        Assert.Equal((0, (DateTimeOffset?)null), (lockout.AccessFailedCount, lockout.LockoutEnd));
+    }
+
+    [Fact]
     public async Task Reset_UsesTheTokenAndEveryOtherPendingOneOfTheUser()
     {
         var id = await CreateUser("juana@parquesur.test");

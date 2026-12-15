@@ -41,7 +41,7 @@ public abstract class ApiTest(ApiFixture fixture) : IAsyncLifetime
         Fixture.WhatsApp.Clear();
     }
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     // --- Clientes y sesión -----------------------------------------------------------------------
 

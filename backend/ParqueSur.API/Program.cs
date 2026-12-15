@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using ParqueSur.API.Observability;
+using ParqueSur.API.RateLimiting;
 using ParqueSur.API.Realtime;
 using ParqueSur.Billing.Application;
 using ParqueSur.Members.Application;
@@ -101,6 +102,8 @@ namespace ParqueSur.API
             // Errores no controlados como ProblemDetails (500), sin detalles internos fuera de Development
             builder.Services.AddProblemDetails();
             builder.Services.AddHealthChecks();
+            // Límite de pedidos por IP en login, registro y recuperar la contraseña
+            builder.Services.AddAuthRateLimiting(builder.Configuration);
             var contextTypes = DatabaseMigrator.DbContextTypes(builder.Services);
 
             var app = builder.Build();
@@ -125,6 +128,8 @@ namespace ParqueSur.API
             app.UseHttpsRedirection();
 
             app.UseCors(FrontendCorsPolicy);
+            // Después de CORS: el 429 lleva sus headers y el navegador puede leerlo
+            app.UseRateLimiter();
 
             app.UseAuthentication();
             app.UseUserContext();

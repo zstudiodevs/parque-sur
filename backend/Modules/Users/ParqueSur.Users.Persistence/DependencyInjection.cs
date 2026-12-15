@@ -37,6 +37,10 @@ public static class DependencyInjection
             options.Password.RequireLowercase = false;
             options.Password.RequireUppercase = false;
             options.Password.RequireNonAlphanumeric = false;
+            // Bloqueo temporal de la cuenta tras varias contraseñas incorrectas seguidas (AuthRepository)
+            options.Lockout.AllowedForNewUsers = true;
+            options.Lockout.MaxFailedAccessAttempts = LockoutConstants.MaxFailedAttempts;
+            options.Lockout.DefaultLockoutTimeSpan = LockoutConstants.Duration;
         })
             .AddPasswordValidator<ClubPasswordValidator>()
             .AddRoles<IdentityRole<Guid>>()

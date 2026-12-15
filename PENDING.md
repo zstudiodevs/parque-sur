@@ -56,7 +56,7 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 ### Robustez y seguridad
 
 - [ ] **Salida durable** de emails y WhatsApp (outbox en la base): con socios reales, perder avisos al reiniciar ya importa (también en "Técnico").
-- [ ] **Lockout** por intentos fallidos en el login y **rate limiting** en `login`, `register` y `forgot-password`.
+- [x] **Lockout** por intentos fallidos en el login (5 seguidos → 15 min; recuperar la contraseña desbloquea) y **rate limiting** por IP en `login`, `register` y `forgot-password` (14/12/2026). Falta confirmar en los logs de Render que `ClientIp` es la IP del socio y no la de un proxy.
 - [x] **CI** (02/12/2026, Fase 5 del roadmap): `.github/workflows/ci.yml` en cada push y PR; Render despliega `main` solo si pasa (`render.yaml`).
 - [ ] Limpieza periódica de refresh tokens vencidos o revocados.
 
@@ -184,5 +184,6 @@ Autorizaciones de viaje para menores, reglas por deuda (p. ej. no citar a quien 
 - [ ] **Salida durable** de emails y WhatsApp (tabla outbox en lugar de la cola en memoria): con los avisos de cuota, perder mensajes al reiniciar la API ya importa.
 - [x] Gestión de roles desde la API (04/12/2026): pantalla "Personal" (`/admin/staff`, solo Admin) con `/api/Staff`; `sql/assign-roles.sql` queda para el primer Admin.
 - [ ] Registro con confirmación por email; cambio de email del usuario; borrado lógico desde la API; `Status` inicial del usuario (se crea con `None` y el login no lo comprueba).
-- [ ] Lockout por intentos fallidos en el login y limpieza de refresh tokens vencidos o revocados.
+- [x] Lockout por intentos fallidos en el login y límite de pedidos por IP (14/12/2026).
+- [ ] Limpieza de refresh tokens vencidos o revocados.
 - [ ] Preferencias de notificación por tipo y canal (desactivar emails o WhatsApp de ciertos avisos).

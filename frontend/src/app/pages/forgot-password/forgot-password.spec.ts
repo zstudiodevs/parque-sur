@@ -81,4 +81,16 @@ describe('ForgotPassword', () => {
     expect(el.querySelector('[role=alert]')!.textContent).toContain('conectar');
     expect(el.querySelector('h1')!.textContent).toContain('¿Olvidaste tu contraseña?');
   });
+
+  it('asks to wait when the API rate limits the request', async () => {
+    authService.forgotPassword.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 429, error: { code: 'TooManyRequests' } })),
+    );
+    await fixture.whenStable();
+    setEmail('juana@parquesur.test');
+    await submit();
+
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('Demasiados intentos');
+    expect(el.querySelector('h1')!.textContent).toContain('¿Olvidaste tu contraseña?');
+  });
 });
