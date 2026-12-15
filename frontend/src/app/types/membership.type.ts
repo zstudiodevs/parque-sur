@@ -313,6 +313,9 @@ export interface MembershipSearch {
   /** Solo las que tienen miembros pendientes de aprobación. */
   pendingMembers?: boolean;
   search?: string | null;
+  /** Solo las que tienen algún miembro (no quitado ni rechazado) de ese género. */
+  gender?: Gender | null;
+  planId?: string | null;
   page?: number;
   pageSize?: number;
 }

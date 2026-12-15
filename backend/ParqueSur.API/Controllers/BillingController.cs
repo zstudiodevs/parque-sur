@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ParqueSur.API.Export;
 using ParqueSur.API.Extensions;
 using ParqueSur.Billing.Contracts.Dtos;
 using ParqueSur.Billing.Contracts.Services;
 using ParqueSur.Shared.Pagination;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Authorization;
 
 namespace ParqueSur.API.Controllers;
@@ -52,6 +54,22 @@ public class BillingController(IBillingService billingService) : ControllerBase
     {
         var result = await billingService.SearchDebtorsAsync(search, minOverdue, page, pageSize, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>Los deudores con los mismos filtros, todos (hasta 10.000), como planilla de Excel.</summary>
+    [HttpGet("debtors/export")]
+    [Authorize(Policy = Policies.Staff)]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ExcelExport.ContentType)]
+    public async Task<IActionResult> ExportDebtors(
+        [FromQuery] string? search,
+        [FromServices] ClubClock clock,
+        [FromQuery] int minOverdue = 1,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await billingService.ExportDebtorsAsync(search, minOverdue, cancellationToken);
+        return result.IsSuccess
+            ? ExcelExport.File("deudores", "Deudores", ClubExports.Debtors, result.Value!, clock.Today)
+            : this.ToProblem(result);
     }
 
     [HttpGet("memberships/{membershipId:guid}")]

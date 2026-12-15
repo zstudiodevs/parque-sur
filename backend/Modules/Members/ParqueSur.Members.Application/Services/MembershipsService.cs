@@ -53,6 +53,8 @@ internal class MembershipsService(
 
     /// <summary>Máximo de usuarios que se buscan por nombre/email en el listado de administración.</summary>
     private const int SearchUserLimit = 200;
+    /// <summary>Tope de filas de la exportación a Excel.</summary>
+    public const int MaxExportRows = 10_000;
 
     // --- Autogestión -------------------------------------------------------------------------------
 
@@ -296,14 +298,12 @@ internal class MembershipsService(
     }
 
     public async Task<OperationResult<PagedResult<MembershipSummaryDto>>> SearchAsync(
-        MembershipStatus? status, bool pendingMembers, string? search, int page, int pageSize, CancellationToken cancellationToken)
+        MembershipSearchFilter filter, int page, int pageSize, CancellationToken cancellationToken)
     {
         try
         {
-            var userIds = string.IsNullOrWhiteSpace(search)
-                ? null
-                : await userDirectory.SearchIds(search, SearchUserLimit, cancellationToken);
-            var result = await membershipsRepository.SearchMemberships(status, pendingMembers, userIds, search, page, pageSize, cancellationToken);
+            var users = await ResolveUserFilter(filter, cancellationToken);
+            var result = await membershipsRepository.SearchMemberships(filter, users, page, pageSize, cancellationToken);
 
             var holders = await enricher.UsersById(result.Items.Select(i => i.HolderUserId), cancellationToken);
             var items = result.Items
@@ -318,6 +318,44 @@ internal class MembershipsService(
             logger.LogMembershipsOperationFailed(nameof(SearchAsync), null, ex);
             return OperationResult<PagedResult<MembershipSummaryDto>>.Failure(ex);
         }
+    }
+
+    public async Task<OperationResult<IReadOnlyList<MembershipExportRow>>> ExportAsync(
+        MembershipSearchFilter filter, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var users = await ResolveUserFilter(filter, cancellationToken);
+            var rows = await membershipsRepository.ExportMemberships(filter, users, MaxExportRows, cancellationToken);
+
+            // Nombre, email y teléfono de los miembros con cuenta (los menores sin cuenta traen los suyos)
+            var accounts = await enricher.UsersById(
+                rows.SelectMany(r => r.Members).Where(m => m.UserId is not null).Select(m => m.UserId!.Value), cancellationToken);
+            IReadOnlyList<MembershipExportRow> result = [.. rows.Select(row => row with
+            {
+                Members = [.. row.Members.Select(m => m.UserId is { } id && accounts.TryGetValue(id, out var user)
+                    ? m with { FirstName = user.FirstName, LastName = user.LastName, Email = user.Email, PhoneNumber = user.PhoneNumber }
+                    : m)],
+            })];
+            return OperationResult<IReadOnlyList<MembershipExportRow>>.Success(result);
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogMembershipsOperationFailed(nameof(ExportAsync), null, ex);
+            return OperationResult<IReadOnlyList<MembershipExportRow>>.Failure(ex);
+        }
+    }
+
+    /// <summary>Lo que los filtros necesitan de Users: quiénes coinciden con la búsqueda y quiénes son del género.</summary>
+    private async Task<MembershipUserFilter> ResolveUserFilter(MembershipSearchFilter filter, CancellationToken cancellationToken)
+    {
+        var searchUserIds = string.IsNullOrWhiteSpace(filter.Search)
+            ? null
+            : await userDirectory.SearchIds(filter.Search, SearchUserLimit, cancellationToken);
+        var genderUserIds = filter.Gender is { } gender
+            ? await userDirectory.IdsByGender(gender, cancellationToken)
+            : null;
+        return new MembershipUserFilter(searchUserIds, genderUserIds);
     }
 
     public Task<OperationResult<MembershipDto>> GetAsync(Guid membershipId, CancellationToken cancellationToken) =>

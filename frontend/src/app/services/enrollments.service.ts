@@ -89,12 +89,19 @@ export class EnrollmentsService {
   }
 
   search(criteria: EnrollmentSearch = {}): Observable<PagedResult<EnrollmentSummary>> {
-    let params = new HttpParams()
-      .set('page', criteria.page ?? 1)
-      .set('pageSize', criteria.pageSize ?? 20);
-    if (criteria.status) params = params.set('status', criteria.status);
-    if (criteria.sportId) params = params.set('sportId', criteria.sportId);
+    const params = filterParams(
+      criteria,
+      new HttpParams().set('page', criteria.page ?? 1).set('pageSize', criteria.pageSize ?? 20),
+    );
     return this.http.get<PagedResult<EnrollmentSummary>>(this.enrollmentsUrl, { params });
+  }
+
+  /** Las inscripciones con los filtros del listado, todas (sin paginar), como planilla de Excel. */
+  export(criteria: EnrollmentSearch = {}): Observable<Blob> {
+    return this.http.get(`${this.enrollmentsUrl}/export`, {
+      params: filterParams(criteria),
+      responseType: 'blob',
+    });
   }
 
   /** Inscriptos vivos (activos y pendientes) por categoría de un deporte. */
@@ -111,4 +118,11 @@ export class EnrollmentsService {
   private enrollmentUrl(membershipId: string, enrollmentId: string): string {
     return `${this.membershipsUrl}/${membershipId}/enrollments/${enrollmentId}`;
   }
+}
+
+/** Los filtros del listado como query params (los usan el listado y la exportación). */
+function filterParams(criteria: EnrollmentSearch, params = new HttpParams()): HttpParams {
+  if (criteria.status) params = params.set('status', criteria.status);
+  if (criteria.sportId) params = params.set('sportId', criteria.sportId);
+  return params;
 }

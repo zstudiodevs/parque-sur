@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { of, throwError } from 'rxjs';
 import { match } from '../../../components/match/match.testing';
 import { CoachesService } from '../../../services/coaches.service';
@@ -41,6 +43,12 @@ const roster = (players: RosterPlayer[]): CoachRoster => ({
   players,
 });
 
+/** La descarga que el botón "Exportar a Excel" haría con los filtros actuales. */
+function exportDownload(fixture: { debugElement: import('@angular/core').DebugElement }) {
+  const button = fixture.debugElement.query(By.directive(ExportButton));
+  return (button.componentInstance as ExportButton).download()();
+}
+
 describe('roster search helpers', () => {
   it('ignores accents and case', () => {
     expect(normalize('Lucía ÁLVAREZ')).toBe('lucia alvarez');
@@ -56,11 +64,12 @@ describe('roster search helpers', () => {
 describe('CategoryRoster', () => {
   async function render(result: ReturnType<CoachesService['getMyRoster']>) {
     const getMyRoster = vi.fn(() => result);
+    const exportMyRoster = vi.fn().mockReturnValue(of(new Blob()));
     TestBed.configureTestingModule({
       imports: [CategoryRoster],
       providers: [
         provideRouter([]),
-        { provide: CoachesService, useValue: { getMyRoster } },
+        { provide: CoachesService, useValue: { getMyRoster, exportMyRoster } },
         { provide: MatchesService, useValue: { getByCategory: () => of([match()]) } },
         { provide: TrainingsService, useValue: { getByCategory: () => of([]) } },
       ],
@@ -68,7 +77,7 @@ describe('CategoryRoster', () => {
     const fixture = TestBed.createComponent(CategoryRoster);
     fixture.componentRef.setInput('categoryId', 'c1');
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, getMyRoster };
+    return { fixture, element: fixture.nativeElement as HTMLElement, getMyRoster, exportMyRoster };
   }
 
   it('shows the category and each player with their contact', async () => {
@@ -158,5 +167,22 @@ describe('CategoryRoster', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'Solo quien entrena esta categoría o integra la subcomisión de su deporte puede ver su plantel.',
     );
+  });
+
+  it('exports the roster with the search applied', async () => {
+    const { fixture, exportMyRoster } = await render(of(roster([player()])));
+    (fixture.componentInstance as unknown as { search: { set(v: string): void } }).search.set(
+      'ana',
+    );
+
+    exportDownload(fixture).subscribe();
+
+    expect(exportMyRoster).toHaveBeenCalledWith('c1', 'ana');
+  });
+
+  it('does not offer the export without players', async () => {
+    const { fixture } = await render(of(roster([])));
+
+    expect(fixture.debugElement.query(By.directive(ExportButton))).toBeNull();
   });
 });

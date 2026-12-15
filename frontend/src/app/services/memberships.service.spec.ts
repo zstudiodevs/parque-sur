@@ -80,6 +80,15 @@ describe('MembershipsService', () => {
 
     service.search({ status: 'Pending', search: ' ana ', page: 2, pageSize: 10 }).subscribe();
     httpMock.expectOne(`${api}/memberships?page=2&pageSize=10&status=Pending&search=ana`);
+
+    service.search({ gender: 'Female', planId: 'p1' }).subscribe();
+    httpMock.expectOne(`${api}/memberships?page=1&pageSize=20&gender=Female&planId=p1`);
+
+    service.export({ status: 'Active', gender: 'Male', planId: 'p1', page: 3 }).subscribe();
+    const exported = httpMock.expectOne(
+      `${api}/memberships/export?status=Active&gender=Male&planId=p1`,
+    );
+    expect(exported.request.responseType).toBe('blob');
   });
 
   it('reviews memberships and members', () => {

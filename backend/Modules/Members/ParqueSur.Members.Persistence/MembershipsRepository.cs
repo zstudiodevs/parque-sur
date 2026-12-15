@@ -24,6 +24,8 @@ internal class MembershipsRepository(
 		"SELECT nextval('\"" + DependencyInjection.Schema + "\".\"" + MembersDbContext.MemberNumberSequence + "\"') AS \"Value\"";
 
 	private static readonly MemberStatus[] LivingMemberStatuses = [MemberStatus.Pending, MemberStatus.Active];
+	/// <summary>Los miembros que siguen en el grupo o estaban al terminar la afiliación (no los quitados ni los rechazados).</summary>
+	private static readonly MemberStatus[] ListedMemberStatuses = [MemberStatus.Pending, MemberStatus.Active, MemberStatus.Ended];
 
 	public async Task<MembershipDto> GetMembership(Guid membershipId, CancellationToken cancellationToken)
 	{
@@ -265,10 +267,8 @@ internal class MembershipsRepository(
 	}
 
 	public async Task<PagedResult<MembershipSummaryDto>> SearchMemberships(
-		MembershipStatus? status,
-		bool pendingMembers,
-		IReadOnlyCollection<Guid>? userIds,
-		string? search,
+		MembershipSearchFilter filter,
+		MembershipUserFilter users,
 		int page,
 		int pageSize,
 		CancellationToken cancellationToken)
@@ -276,24 +276,7 @@ internal class MembershipsRepository(
 		page = Math.Max(page, 1);
 		pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
-		var query = dbContext.Memberships.AsNoTracking();
-		if (status is not null)
-			query = query.Where(ms => ms.Status == status);
-		if (pendingMembers)
-			query = query.Where(ms => ms.Members.Any(m => m.Status == MemberStatus.Pending));
-
-		search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-		if (search is not null)
-		{
-			var ids = userIds?.ToArray() ?? [];
-			var pattern = Like.Contains(search);
-			// ILike: PostgreSQL distingue mayúsculas al comparar (nombres de los menores sin cuenta)
-			query = query.Where(ms => ms.Members.Any(m =>
-				(m.UserId != null && ids.Contains(m.UserId.Value))
-				|| EF.Functions.ILike(m.FirstName!, pattern)
-				|| EF.Functions.ILike(m.LastName!, pattern)));
-		}
-
+		var query = FilteredMemberships(filter, users);
 		var total = await query.CountAsync(cancellationToken);
 		var rows = await query
 			.OrderByDescending(ms => ms.RequestedAt)
@@ -335,6 +318,91 @@ internal class MembershipsRepository(
 			.ToList();
 
 		return new PagedResult<MembershipSummaryDto>(items, total, page, pageSize);
+	}
+
+	public async Task<IReadOnlyList<MembershipExportRow>> ExportMemberships(
+		MembershipSearchFilter filter,
+		MembershipUserFilter users,
+		int limit,
+		CancellationToken cancellationToken)
+	{
+		var rows = await FilteredMemberships(filter, users)
+			.OrderByDescending(ms => ms.RequestedAt)
+			.Take(Math.Max(limit, 1))
+			.Select(ms => new
+			{
+				ms.Id,
+				ms.Status,
+				ms.PlanId,
+				ms.RequestedAt,
+				Members = ms.Members
+					.Where(m => ListedMemberStatuses.Contains(m.Status))
+					.OrderByDescending(m => m.IsHolder)
+					.ThenBy(m => m.JoinedAt)
+					.Select(m => new { m.UserId, m.MemberNumber, m.IsHolder, m.Status, m.FirstName, m.LastName })
+					.ToList(),
+				MemberCount = ms.Members.Count(m => LivingMemberStatuses.Contains(m.Status)),
+				PendingMemberCount = ms.Members.Count(m => m.Status == MemberStatus.Pending),
+				PendingEnrollmentCount = ms.Members.SelectMany(m => m.Enrollments).Count(e => e.Status == EnrollmentStatus.Pending),
+			})
+			.AsSplitQuery()
+			.ToListAsync(cancellationToken);
+
+		var planIds = rows.Select(r => r.PlanId).Distinct().ToArray();
+		var plans = await dbContext.Plans
+			.AsNoTracking()
+			.Where(p => planIds.Contains(p.Id))
+			.ToDictionaryAsync(p => p.Id, cancellationToken);
+
+		// Nombre, email y teléfono de las cuentas: los completa el servicio desde Users
+		return [.. rows.Select(r => new MembershipExportRow(
+			r.Id,
+			r.Status,
+			plans[r.PlanId].Name,
+			plans[r.PlanId].Kind,
+			plans[r.PlanId].IsBonified,
+			[.. r.Members.Select(m => new MembershipExportMember(
+				m.UserId, m.MemberNumber, m.IsHolder, m.Status, m.FirstName ?? string.Empty, m.LastName ?? string.Empty))],
+			r.MemberCount,
+			r.PendingMemberCount,
+			r.PendingEnrollmentCount,
+			r.RequestedAt))];
+	}
+
+	/// <summary>Las afiliaciones que cumplen los filtros del listado (sin orden ni paginación).</summary>
+	private IQueryable<Membership> FilteredMemberships(MembershipSearchFilter filter, MembershipUserFilter users)
+	{
+		var query = dbContext.Memberships.AsNoTracking();
+		if (filter.Status is not null)
+			query = query.Where(ms => ms.Status == filter.Status);
+		if (filter.PendingMembers)
+			query = query.Where(ms => ms.Members.Any(m => m.Status == MemberStatus.Pending));
+		if (filter.PlanId is not null)
+			query = query.Where(ms => ms.PlanId == filter.PlanId);
+
+		var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
+		if (search is not null)
+		{
+			var ids = users.SearchUserIds?.ToArray() ?? [];
+			var pattern = Like.Contains(search);
+			// ILike: PostgreSQL distingue mayúsculas al comparar (nombres de los menores sin cuenta)
+			query = query.Where(ms => ms.Members.Any(m =>
+				(m.UserId != null && ids.Contains(m.UserId.Value))
+				|| EF.Functions.ILike(m.FirstName!, pattern)
+				|| EF.Functions.ILike(m.LastName!, pattern)));
+		}
+
+		if (filter.Gender is { } gender)
+		{
+			// El género de las cuentas vive en Users (llega como ids); el de los menores sin cuenta, en Members.
+			// Cuentan los miembros no quitados ni rechazados: así también aparecen las afiliaciones terminadas.
+			var ids = users.GenderUserIds?.ToArray() ?? [];
+			query = query.Where(ms => ms.Members.Any(m =>
+				ListedMemberStatuses.Contains(m.Status)
+				&& ((m.UserId != null && ids.Contains(m.UserId.Value)) || (m.UserId == null && m.Gender == gender))));
+		}
+
+		return query;
 	}
 
 	public async Task<MembershipDto> CreateMembership(
@@ -488,6 +556,28 @@ internal class MembershipsRepository(
 		page = Math.Max(page, 1);
 		pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
 
+		var query = FilteredEnrollments(status, sportId);
+		var total = await query.CountAsync(cancellationToken);
+		var items = await query
+			.Skip((page - 1) * pageSize)
+			.Take(pageSize)
+			.ToListAsync(cancellationToken);
+
+		return new PagedResult<EnrollmentSummaryDto>(items, total, page, pageSize);
+	}
+
+	public async Task<IReadOnlyList<EnrollmentSummaryDto>> ExportEnrollments(
+		EnrollmentStatus? status, Guid? sportId, int limit, CancellationToken cancellationToken) =>
+		await FilteredEnrollments(status, sportId)
+			.Take(Math.Max(limit, 1))
+			.ToListAsync(cancellationToken);
+
+	/// <summary>
+	/// Las inscripciones del listado, más recientes primero. Nombres de los socios con cuenta, deportes y categorías: los
+	/// completa el servicio.
+	/// </summary>
+	private IQueryable<EnrollmentSummaryDto> FilteredEnrollments(EnrollmentStatus? status, Guid? sportId)
+	{
 		var query =
 			from e in dbContext.Enrollments.AsNoTracking()
 			join m in dbContext.Members on e.MemberId equals m.Id
@@ -497,12 +587,8 @@ internal class MembershipsRepository(
 		if (sportId is not null)
 			query = query.Where(x => x.Enrollment.SportId == sportId);
 
-		var total = await query.CountAsync(cancellationToken);
-		// Nombres de los socios con cuenta, deportes y categorías: los completa el servicio
-		var items = await query
+		return query
 			.OrderByDescending(x => x.Enrollment.RequestedAt)
-			.Skip((page - 1) * pageSize)
-			.Take(pageSize)
 			.Select(x => new EnrollmentSummaryDto(
 				x.Enrollment.Id,
 				x.Member.MembershipId,
@@ -515,10 +601,8 @@ internal class MembershipsRepository(
 				x.Enrollment.CategoryId,
 				string.Empty,
 				x.Enrollment.Status,
-				x.Enrollment.RequestedAt))
-			.ToListAsync(cancellationToken);
-
-		return new PagedResult<EnrollmentSummaryDto>(items, total, page, pageSize);
+				x.Enrollment.RequestedAt,
+				x.Enrollment.IsBonified));
 	}
 
 	public async Task<IReadOnlyList<CategoryEnrollmentCountDto>> GetEnrollmentCounts(Guid sportId, CancellationToken cancellationToken) =>

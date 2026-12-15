@@ -124,6 +124,22 @@ internal class EnrollmentsService(
         }
     }
 
+    public async Task<OperationResult<IReadOnlyList<EnrollmentSummaryDto>>> ExportAsync(
+        EnrollmentStatus? status, Guid? sportId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rows = await membershipsRepository.ExportEnrollments(status, sportId, MembershipsService.MaxExportRows, cancellationToken);
+            var enriched = await enricher.Enrich(new PagedResult<EnrollmentSummaryDto>(rows, rows.Count, 1, Math.Max(rows.Count, 1)), cancellationToken);
+            return OperationResult<IReadOnlyList<EnrollmentSummaryDto>>.Success(enriched.Items);
+        }
+        catch (Exception ex) when (ex is DomainException or PersistenceException)
+        {
+            logger.LogEnrollmentsOperationFailed(nameof(ExportAsync), sportId, ex);
+            return OperationResult<IReadOnlyList<EnrollmentSummaryDto>>.Failure(ex);
+        }
+    }
+
     public async Task<OperationResult<IReadOnlyList<CategoryEnrollmentCountDto>>> GetCountsAsync(Guid sportId, CancellationToken cancellationToken)
     {
         try

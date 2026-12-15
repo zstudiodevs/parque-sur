@@ -11,6 +11,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { BillingStats } from '../../../components/billing/billing-stats';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { BillingService } from '../../../services/billing.service';
 import { NotificationsService } from '../../../services/notifications.service';
 import { Debtor } from '../../../types/billing.type';
@@ -36,6 +37,7 @@ const MIN_OVERDUE_OPTIONS = [1, 2, 3] as const;
   imports: [
     RouterLink,
     BillingStats,
+    ExportButton,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -86,6 +88,10 @@ export class DebtorsList {
     }),
     stream: ({ params }) => this.billingService.searchDebtors(params),
   });
+
+  /** Descarga la planilla con los filtros aplicados (todas las páginas). */
+  protected readonly exportDebtors = () =>
+    this.billingService.exportDebtors({ search: this.search(), minOverdue: this.minOverdue() });
 
   protected readonly result = computed(() =>
     this.debtors.hasValue() ? this.debtors.value() : null,

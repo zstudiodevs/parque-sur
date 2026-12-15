@@ -1,5 +1,6 @@
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Enums;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Pagination;
 
 namespace ParqueSur.Members.Persistence.Tests;
@@ -32,8 +33,15 @@ public class MembershipSearchTests(MembersDatabaseFixture fixture) : MembersTest
 
     private Task<PagedResult<MembershipSummaryDto>> Search(
         MembershipStatus? status = null, bool pendingMembers = false, IReadOnlyCollection<Guid>? userIds = null, string? search = null,
-        int page = 1, int pageSize = 20) =>
-        Memberships(r => r.SearchMemberships(status, pendingMembers, userIds, search, page, pageSize, CancellationToken.None));
+        int page = 1, int pageSize = 20, Gender? gender = null, IReadOnlyCollection<Guid>? genderUserIds = null, Guid? planId = null) =>
+        Memberships(r => r.SearchMemberships(
+            new MembershipSearchFilter(status, pendingMembers, search, gender, planId), new MembershipUserFilter(userIds, genderUserIds),
+            page, pageSize, CancellationToken.None));
+
+    private Task<IReadOnlyList<MembershipExportRow>> Export(
+        MembershipSearchFilter? filter = null, IReadOnlyCollection<Guid>? genderUserIds = null, int limit = 10_000) =>
+        Memberships(r => r.ExportMemberships(
+            filter ?? new MembershipSearchFilter(), new MembershipUserFilter(null, genderUserIds), limit, CancellationToken.None));
 
     [Fact]
     public async Task Search_WithoutFilters_NewestFirst()
@@ -152,5 +160,97 @@ public class MembershipSearchTests(MembersDatabaseFixture fixture) : MembersTest
         var result = await Search(page: page, pageSize: pageSize);
 
         Assert.Equal((3, expectedPage, expectedPageSize, expectedItems), (result.Total, result.Page, result.PageSize, result.Items.Count));
+    }
+
+    // --- Género y plan ---------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Search_ByGender_MatchesAccountsByTheIdsResolvedInUsers()
+    {
+        var data = await CreateDataset();
+
+        // Solo el titular de la pendiente es del género buscado (según Users)
+        var result = await Search(gender: Gender.Male, genderUserIds: [data.PendingHolderId]);
+
+        Assert.Equal([data.Pending.Id], result.Items.Select(m => m.Id));
+    }
+
+    [Fact]
+    public async Task Search_ByGender_MatchesMinorsWithoutAccountByTheirOwnGender()
+    {
+        var data = await CreateDataset();
+
+        // "Lucía Fernández" (menor sin cuenta, femenino) está en la activa; ninguna cuenta es del género
+        var result = await Search(gender: Gender.Female, genderUserIds: []);
+
+        Assert.Equal([data.Active.Id], result.Items.Select(m => m.Id));
+        Assert.Equal(0, (await Search(gender: Gender.Male, genderUserIds: [])).Total);
+    }
+
+    [Fact]
+    public async Task Search_ByGender_IgnoresRemovedMembersButKeepsEndedMemberships()
+    {
+        var plan = await CreatePlan();
+        var removed = await CreateApproved(plan.Id);
+        var withMinor = await AddMinor(removed.Id, "Tomás", "Gómez");
+        await Memberships(r => r.RemoveMember(removed.Id, Minor(withMinor, "Tomás").Id, CancellationToken.None));
+        var cancelled = await CreateApproved(plan.Id);
+        await AddMinor(cancelled.Id, "Ana", "Gómez");
+        await Memberships(r => r.Cancel(cancelled.Id, CancellationToken.None));
+
+        var result = await Search(gender: Gender.Female, genderUserIds: []);
+
+        Assert.Equal([cancelled.Id], result.Items.Select(m => m.Id));
+    }
+
+    [Fact]
+    public async Task Search_ByPlan()
+    {
+        var data = await CreateDataset();
+        var other = await CreatePlan("Individual", PlanKind.Individual);
+        var individual = await CreateApproved(other.Id);
+
+        Assert.Equal([individual.Id], (await Search(planId: other.Id)).Items.Select(m => m.Id));
+        Assert.Equal(3, (await Search(planId: data.Active.Plan.Id)).Total);
+    }
+
+    [Fact]
+    public async Task Search_CombinesTheFilters()
+    {
+        var data = await CreateDataset();
+
+        var result = await Search(MembershipStatus.Pending, gender: Gender.Female, genderUserIds: [data.PendingHolderId], planId: data.Pending.Plan.Id);
+
+        Assert.Equal([data.Pending.Id], result.Items.Select(m => m.Id));
+    }
+
+    // --- Exportación -----------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Export_ReturnsEveryMatchNewestFirstWithoutPaging()
+    {
+        var data = await CreateDataset();
+
+        var rows = await Export();
+
+        Assert.Equal([data.Cancelled.Id, data.Active.Id, data.Pending.Id], rows.Select(r => r.Id));
+        Assert.Equal([data.Active.Id], (await Export(new MembershipSearchFilter(Gender: Gender.Female), genderUserIds: [])).Select(r => r.Id));
+        Assert.Equal(2, (await Export(limit: 2)).Count);
+    }
+
+    [Fact]
+    public async Task Export_ListsTheMembersHolderFirstWithTheirNumbers()
+    {
+        var data = await CreateDataset();
+
+        var row = (await Export(new MembershipSearchFilter(MembershipStatus.Active))).Single();
+
+        Assert.Equal(("Grupo familiar", PlanKind.Family, false), (row.PlanName, row.PlanKind, row.PlanIsBonified));
+        Assert.Equal((3, 1, 1), (row.MemberCount, row.PendingMemberCount, row.PendingEnrollmentCount));
+        Assert.True(row.Members[0].IsHolder);
+        Assert.Equal(data.ActiveHolderId, row.Holder.UserId);
+        Assert.NotNull(row.Holder.MemberNumber);
+        // Las cuentas vienen sin nombre (lo completa el servicio desde Users); el menor trae el suyo
+        Assert.Equal(["", "", "Lucía Fernández"], row.Members.Select(m => m.FullName));
     }
 }

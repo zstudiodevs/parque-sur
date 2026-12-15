@@ -31,6 +31,16 @@ export class CoachesService {
     return this.http.get<CoachRoster>(`${this.baseUrl}/me/categories/${categoryId}/players`);
   }
 
+  /** El plantel como planilla de Excel, con los jugadores que coinciden con `search` (nombre o número). */
+  exportMyRoster(categoryId: string, search = ''): Observable<Blob> {
+    let params = new HttpParams();
+    if (search.trim()) params = params.set('search', search.trim());
+    return this.http.get(`${this.baseUrl}/me/categories/${categoryId}/players/export`, {
+      params,
+      responseType: 'blob',
+    });
+  }
+
   /** Vigentes y programadas; con `includeEnded`, también las terminadas. */
   search(sportId?: string, includeEnded = false): Observable<CoachAssignment[]> {
     let params = new HttpParams().set('includeEnded', includeEnded);

@@ -132,6 +132,11 @@ Módulo nuevo con su schema `Billing` y las capas de siempre (EventId 13xxx / 14
 - [x] **Cambiar plan** de una afiliación activa o suspendida (11/12/2026), para pasar a alguien que ya es socio a un plan bonificado; avisa al titular.
 - Decidido: en la cuota generada, lo bonificado va como renglón en $0 con "(bonificada)"/"(bonificado)". Una cuota ya emitida no se recalcula: se anula (si no tiene pagos) y se vuelve a generar con "Generar cuota".
 
+### 1.2 ter Pedidos de la oficina (14/12/2026)
+
+- [x] **Filtros de Afiliaciones por género y plan** (14/12/2026): género = afiliaciones con algún miembro (también los menores sin cuenta) de ese género; plan = uno de todos los planes. También por query params (`?gender=Female&planId=…`).
+- [x] **Exportar a Excel** (14/12/2026) Afiliaciones, Inscripciones, Cuotas (deudores) y el plantel del entrenador, con los filtros aplicados y todas las filas (no solo la página; tope de 10.000). Lo arma la API con ClosedXML.
+
 ### 1.3 Aviso de cuota
 
 - [x] `DuesRemindersJob` (30/10/2026): en cuanto se generan las cuotas, a cada **titular**: monto del mes, vencimiento, deuda anterior por mes y total. Una sola vez por cuota (`ReminderSentAt`), aunque se reinicie la API; no avisa cuotas ya vencidas.
@@ -162,7 +167,7 @@ En el orden sugerido (lo que reutiliza más de lo hecho va primero):
 - [ ] **Resultados y estadísticas** de los partidos (marcador, goleadores/anotadores; aviso al entrenador cuando alguien no va, pendiente de Schedule).
 - [ ] **Cartelera de novedades y comunicados del entrenador** (a toda la categoría, con notificación y WhatsApp/email), **compartir por WhatsApp** (enlaces `wa.me` con el texto armado).
 - [ ] **Apto físico y ficha médica** (vencimiento del apto, aviso antes de que venza; acceso restringido a los datos médicos).
-- [ ] **Listas para la liga** (exportar el plantel de una categoría con los datos que pide la liga).
+- [ ] **Listas para la liga** (exportar el plantel de una categoría con los datos que pide la liga). Base: el plantel ya se exporta a Excel (14/12/2026); falta saber qué columnas y formato pide la liga.
 - [ ] **Cambio de categoría anual**: al empezar el año, proponer al Admin el cambio de las inscripciones cuya categoría ya no corresponde (hoy solo se listan en "Avisos" del panel).
 - [ ] **Eventos del club**, **turnos de voluntariado**, **registro de ventas** (qué se vende, fecha límite de rendición, cantidad o monto mínimo a rendir) y **caja de eventos**.
 - [x] **Rol Secretaría** (04/12/2026): rol de Identity `Secretary` con la política `Staff` (toda la administración salvo "Personal" y la gestión de partidos y entrenamientos).

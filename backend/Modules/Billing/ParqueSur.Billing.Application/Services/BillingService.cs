@@ -30,6 +30,8 @@ internal class BillingService(
 {
     private const int SearchUserLimit = 200;
     public const int MaxPageSize = 100;
+    /// <summary>Tope de filas de una exportación a Excel.</summary>
+    public const int MaxExportRows = 10_000;
 
     public Task<OperationResult<AccountDto>> GetMyAccountAsync(Guid userId, CancellationToken cancellationToken) =>
         Run(nameof(GetMyAccountAsync), userId, async () =>
@@ -90,36 +92,45 @@ internal class BillingService(
 
     public Task<OperationResult<PagedResult<DebtorDto>>> SearchDebtorsAsync(
         string? search, int minOverdueCount, int page, int pageSize, CancellationToken cancellationToken) =>
-        Run(nameof(SearchDebtorsAsync), null, async () =>
-        {
-            var userIds = string.IsNullOrWhiteSpace(search)
-                ? null
-                : await userDirectory.SearchIds(search.Trim(), SearchUserLimit, cancellationToken);
-            var result = await billingRepository.SearchDebtors(
-                minOverdueCount, userIds, Math.Max(1, page), Math.Clamp(pageSize, 1, MaxPageSize), cancellationToken);
+        Run(nameof(SearchDebtorsAsync), null, () =>
+            Debtors(search, minOverdueCount, Math.Max(1, page), Math.Clamp(pageSize, 1, MaxPageSize), cancellationToken));
 
-            var holders = (await userDirectory.GetByIds(result.Items.Select(d => d.HolderUserId), cancellationToken)).ToDictionary(u => u.Id);
-            return new PagedResult<DebtorDto>(
-                [.. result.Items.Select(d =>
-                {
-                    var holder = holders.GetValueOrDefault(d.HolderUserId);
-                    return new DebtorDto(
-                        d.MembershipId,
-                        d.HolderUserId,
-                        holder is null ? string.Empty : $"{holder.FirstName} {holder.LastName}",
-                        holder?.FirstName ?? string.Empty,
-                        holder?.Email ?? string.Empty,
-                        holder?.PhoneNumber,
-                        holder?.WhatsAppConsent ?? false,
-                        d.OverdueCount,
-                        d.OverdueAmount,
-                        d.OldestDueDate,
-                        d.PendingCharges);
-                })],
-                result.Total,
-                result.Page,
-                result.PageSize);
-        });
+    public Task<OperationResult<IReadOnlyList<DebtorDto>>> ExportDebtorsAsync(
+        string? search, int minOverdueCount, CancellationToken cancellationToken) =>
+        Run(nameof(ExportDebtorsAsync), null, async () =>
+            (await Debtors(search, minOverdueCount, 1, MaxExportRows, cancellationToken)).Items);
+
+    /// <summary>Los deudores de la página con los datos del titular (de Users).</summary>
+    private async Task<PagedResult<DebtorDto>> Debtors(
+        string? search, int minOverdueCount, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var userIds = string.IsNullOrWhiteSpace(search)
+            ? null
+            : await userDirectory.SearchIds(search.Trim(), SearchUserLimit, cancellationToken);
+        var result = await billingRepository.SearchDebtors(minOverdueCount, userIds, page, pageSize, cancellationToken);
+
+        var holders = (await userDirectory.GetByIds(result.Items.Select(d => d.HolderUserId), cancellationToken)).ToDictionary(u => u.Id);
+        return new PagedResult<DebtorDto>(
+            [.. result.Items.Select(d =>
+            {
+                var holder = holders.GetValueOrDefault(d.HolderUserId);
+                return new DebtorDto(
+                    d.MembershipId,
+                    d.HolderUserId,
+                    holder is null ? string.Empty : $"{holder.FirstName} {holder.LastName}",
+                    holder?.FirstName ?? string.Empty,
+                    holder?.Email ?? string.Empty,
+                    holder?.PhoneNumber,
+                    holder?.WhatsAppConsent ?? false,
+                    d.OverdueCount,
+                    d.OverdueAmount,
+                    d.OldestDueDate,
+                    d.PendingCharges);
+            })],
+            result.Total,
+            result.Page,
+            result.PageSize);
+    }
 
     public Task<OperationResult<BillingStatsDto>> GetStatsAsync(CancellationToken cancellationToken) =>
         Run(nameof(GetStatsAsync), null, () => billingRepository.GetStats(cancellationToken));

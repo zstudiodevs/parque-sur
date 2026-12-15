@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { MatchCard } from '../../../components/match/match-card';
 import { CategoryTrainings } from '../../../components/training/category-trainings';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { MatchDialog, MatchDialogData } from '../../../components/match/match-dialog';
 import { CoachesService } from '../../../services/coaches.service';
 import { MatchesService } from '../../../services/matches.service';
@@ -44,6 +45,7 @@ export function matchesPlayer(player: RosterPlayer, query: string): boolean {
   imports: [
     MatButtonModule,
     CategoryTrainings,
+    ExportButton,
     MatchCard,
     MatFormFieldModule,
     MatIconModule,
@@ -64,6 +66,9 @@ export class CategoryRoster {
   readonly categoryId = input.required<string>();
 
   protected readonly search = signal('');
+  /** Descarga el plantel (con la búsqueda aplicada) como planilla de Excel. */
+  protected readonly exportRoster = () =>
+    this.coachesService.exportMyRoster(this.categoryId(), this.search());
 
   protected readonly roster = rxResource({
     params: () => this.categoryId(),

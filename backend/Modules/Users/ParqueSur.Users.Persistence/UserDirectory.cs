@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ParqueSur.Shared.Enums;
 using ParqueSur.Shared.Infrastructure.Persistence;
 using ParqueSur.Users.Contracts.Directory;
 using ParqueSur.Users.Domain.Entities;
@@ -52,6 +53,12 @@ internal class UserDirectory(UsersDbContext dbContext) : IUserDirectory
 			.Take(limit)
 			.ToListAsync(cancellationToken);
 	}
+
+	public async Task<IReadOnlyList<Guid>> IdsByGender(Gender gender, CancellationToken cancellationToken) =>
+		await ActiveUsers()
+			.Where(u => u.Gender == gender)
+			.Select(u => u.Id)
+			.ToListAsync(cancellationToken);
 
 	private IQueryable<User> ActiveUsers() => dbContext.Users
 		.AsNoTracking()

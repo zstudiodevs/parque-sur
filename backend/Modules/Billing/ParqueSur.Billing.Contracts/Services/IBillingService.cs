@@ -26,5 +26,9 @@ public interface IBillingService
     Task<OperationResult<PagedResult<DebtorDto>>> SearchDebtorsAsync(
         string? search, int minOverdueCount, int page, int pageSize, CancellationToken cancellationToken);
 
+    /// <summary>Los deudores con los mismos filtros, sin paginar (para exportar).</summary>
+    Task<OperationResult<IReadOnlyList<DebtorDto>>> ExportDebtorsAsync(
+        string? search, int minOverdueCount, CancellationToken cancellationToken);
+
     Task<OperationResult<BillingStatsDto>> GetStatsAsync(CancellationToken cancellationToken);
 }

@@ -12,19 +12,23 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
+import { ExportButton } from '../../../components/export-button/export-button';
 import { MembershipsService } from '../../../services/memberships.service';
-import { Membership, MembershipStatus } from '../../../types/membership.type';
+import { PlansService } from '../../../services/plans.service';
+import { Membership, MembershipSearch, MembershipStatus } from '../../../types/membership.type';
+import { Gender, GENDER_OPTIONS } from '../../../types/user.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { formatIsoDate } from '../../../utils/dates';
 import { MEMBERSHIP_STATUS, PLAN_KIND_LABELS } from '../../../utils/membership';
 import { provideSpanishPaginator } from '../../../utils/paginator';
-import { isTrue, oneOf } from '../../../utils/query-params';
+import { guidOrNull, isTrue, oneOf } from '../../../utils/query-params';
 import { NewMembershipDialog } from '../dialogs/new-membership-dialog';
 
 type View = 'pending' | 'all';
 
 const VIEWS: readonly View[] = ['pending', 'all'];
 const MEMBERSHIP_STATUSES = Object.keys(MEMBERSHIP_STATUS) as MembershipStatus[];
+const GENDERS = GENDER_OPTIONS.map((option) => option.value);
 
 const PAGE_SIZE = 20;
 
@@ -33,6 +37,7 @@ const PAGE_SIZE = 20;
   selector: 'app-memberships-list',
   imports: [
     RouterLink,
+    ExportButton,
     MatButtonModule,
     MatButtonToggleModule,
     MatCheckboxModule,
@@ -49,6 +54,7 @@ const PAGE_SIZE = 20;
 })
 export class MembershipsList {
   private readonly membershipsService = inject(MembershipsService);
+  private readonly plansService = inject(PlansService);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
 
@@ -60,11 +66,14 @@ export class MembershipsList {
   ][];
   protected readonly formatDate = (iso: string) => formatIsoDate(iso.slice(0, 10));
   protected readonly pageSize = PAGE_SIZE;
+  protected readonly genderOptions = GENDER_OPTIONS;
 
   // Query params con el filtro inicial (los enlaces del panel llevan al listado ya filtrado).
   readonly viewParam = input<string>(undefined, { alias: 'view' });
   readonly statusParam = input<string>(undefined, { alias: 'status' });
   readonly pendingMembersParam = input<string>(undefined, { alias: 'pendingMembers' });
+  readonly genderParam = input<string>(undefined, { alias: 'gender' });
+  readonly planIdParam = input<string>(undefined, { alias: 'planId' });
 
   protected readonly view = linkedSignal<View>(() => oneOf(this.viewParam(), VIEWS) ?? 'pending');
   protected readonly statusFilter = linkedSignal<MembershipStatus | null>(() =>
@@ -72,6 +81,11 @@ export class MembershipsList {
   );
   /** Solo afiliaciones con miembros pendientes de aprobación (en la vista "Todas"). */
   protected readonly pendingMembersFilter = linkedSignal(() => isTrue(this.pendingMembersParam()));
+  /** Solo las que tienen algún miembro de ese género (en la vista "Todas"). */
+  protected readonly genderFilter = linkedSignal<Gender | null>(() =>
+    oneOf(this.genderParam(), GENDERS),
+  );
+  protected readonly planFilter = linkedSignal<string | null>(() => guidOrNull(this.planIdParam()));
   protected readonly searchText = signal('');
   protected readonly page = signal(1);
   /** La búsqueda espera a que se deje de escribir. */
@@ -80,16 +94,40 @@ export class MembershipsList {
     { initialValue: '' },
   );
 
+  /** Los filtros aplicados (sin la página): los usan el listado y la exportación. */
+  protected readonly criteria = computed<MembershipSearch>(() =>
+    this.view() === 'pending'
+      ? { status: 'Pending', pendingMembers: false, search: this.search() }
+      : {
+          status: this.statusFilter(),
+          pendingMembers: this.pendingMembersFilter(),
+          search: this.search(),
+          gender: this.genderFilter(),
+          planId: this.planFilter(),
+        },
+  );
+  /** Descarga la planilla con los filtros aplicados (todas las páginas). */
+  protected readonly exportMemberships = () => this.membershipsService.export(this.criteria());
+  /** Algún filtro además de la vista: cambia el texto del listado vacío. */
+  protected readonly filtered = computed(() => {
+    const criteria = this.criteria();
+    return this.view() === 'all' && !!(criteria.status || criteria.gender || criteria.planId);
+  });
+
   protected readonly memberships = rxResource({
-    params: () => ({
-      status: this.view() === 'pending' ? ('Pending' as const) : this.statusFilter(),
-      pendingMembers: this.view() === 'all' && this.pendingMembersFilter(),
-      search: this.search(),
-      page: this.page(),
-      pageSize: PAGE_SIZE,
-    }),
+    params: () => ({ ...this.criteria(), page: this.page(), pageSize: PAGE_SIZE }),
     stream: ({ params }) => this.membershipsService.search(params),
   });
+  /** Todos los planes (también los inactivos y bonificados) para el filtro. */
+  private readonly plans = rxResource({ stream: () => this.plansService.getPlans(true) });
+  protected readonly planOptions = computed(() =>
+    this.plans.hasValue()
+      ? this.plans.value().map((plan) => ({
+          id: plan.id,
+          label: plan.isActive ? plan.name : `${plan.name} (inactivo)`,
+        }))
+      : [],
+  );
   /** Contador de la pestaña "Pendientes". */
   private readonly pending = rxResource({
     stream: () => this.membershipsService.search({ status: 'Pending', pageSize: 1 }),
@@ -118,6 +156,16 @@ export class MembershipsList {
 
   protected setPendingMembers(value: boolean): void {
     this.pendingMembersFilter.set(value);
+    this.page.set(1);
+  }
+
+  protected setGender(gender: Gender | null): void {
+    this.genderFilter.set(gender);
+    this.page.set(1);
+  }
+
+  protected setPlan(planId: string | null): void {
+    this.planFilter.set(planId);
     this.page.set(1);
   }
 

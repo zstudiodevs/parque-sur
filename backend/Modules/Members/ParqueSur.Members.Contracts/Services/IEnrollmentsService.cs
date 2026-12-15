@@ -28,6 +28,10 @@ public interface IEnrollmentsService
 
     Task<OperationResult<PagedResult<EnrollmentSummaryDto>>> SearchAsync(
         EnrollmentStatus? status, Guid? sportId, int page, int pageSize, CancellationToken cancellationToken);
+
+    /// <summary>Las inscripciones del listado con los mismos filtros, sin paginar, con los nombres completos.</summary>
+    Task<OperationResult<IReadOnlyList<EnrollmentSummaryDto>>> ExportAsync(
+        EnrollmentStatus? status, Guid? sportId, CancellationToken cancellationToken);
     Task<OperationResult<IReadOnlyList<CategoryEnrollmentCountDto>>> GetCountsAsync(Guid sportId, CancellationToken cancellationToken);
 
     /// <summary>Inscriptos por deporte y categoría para el panel (más inscriptos activos primero).</summary>

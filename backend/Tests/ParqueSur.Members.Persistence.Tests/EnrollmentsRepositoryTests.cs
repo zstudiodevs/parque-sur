@@ -234,6 +234,21 @@ public class EnrollmentsRepositoryTests(MembersDatabaseFixture fixture) : Member
     }
 
     [Fact]
+    public async Task ExportEnrollments_SameRowsAsTheListWithoutPaging()
+    {
+        var (hockey, _, _, _, _) = await EnrollmentsDataset();
+
+        var list = await Memberships(r => r.SearchEnrollments(null, null, 1, 20, CancellationToken.None));
+        var exported = await Memberships(r => r.ExportEnrollments(null, null, 10_000, CancellationToken.None));
+
+        Assert.Equal(list.Items, exported);
+        Assert.Equal(2, (await Memberships(r => r.ExportEnrollments(null, null, 2, CancellationToken.None))).Count);
+        Assert.All(
+            await Memberships(r => r.ExportEnrollments(EnrollmentStatus.Active, hockey, 10_000, CancellationToken.None)),
+            e => Assert.Equal((hockey, EnrollmentStatus.Active), (e.SportId, e.Status)));
+    }
+
+    [Fact]
     public async Task SearchEnrollments_FiltersByStatusAndSport()
     {
         var (hockey, football, _, _, _) = await EnrollmentsDataset();

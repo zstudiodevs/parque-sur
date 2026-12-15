@@ -14,6 +14,9 @@ public interface IUserDirectory
 
     /// <summary>Ids de los usuarios cuyo nombre, apellido o email contienen el texto (como mucho <paramref name="limit"/>).</summary>
     Task<IReadOnlyList<Guid>> SearchIds(string text, int limit, CancellationToken cancellationToken);
+
+    /// <summary>Ids de todos los usuarios de ese género (p. ej. para filtrar afiliaciones por género).</summary>
+    Task<IReadOnlyList<Guid>> IdsByGender(Gender gender, CancellationToken cancellationToken);
 }
 
 /// <param name="PhoneNumber">Teléfono en formato E.164 (p. ej. para que un entrenador contacte a la familia de un jugador).</param>

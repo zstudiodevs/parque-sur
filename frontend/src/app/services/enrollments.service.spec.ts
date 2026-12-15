@@ -76,6 +76,10 @@ describe('EnrollmentsService', () => {
     service.search({ status: 'Pending', sportId: 's1', page: 2 }).subscribe();
     httpMock.expectOne(`${api}/enrollments?page=2&pageSize=20&status=Pending&sportId=s1`);
 
+    service.export({ status: 'Active', sportId: 's1', page: 4 }).subscribe();
+    const exported = httpMock.expectOne(`${api}/enrollments/export?status=Active&sportId=s1`);
+    expect(exported.request.responseType).toBe('blob');
+
     service.counts('s1').subscribe();
     httpMock.expectOne(`${api}/enrollments/counts?sportId=s1`);
 

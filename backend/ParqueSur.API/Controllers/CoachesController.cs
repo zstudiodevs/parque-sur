@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ParqueSur.API.Export;
 using ParqueSur.API.Extensions;
 using ParqueSur.Members.Contracts.Dtos;
 using ParqueSur.Members.Contracts.Services;
+using ParqueSur.Shared.Time;
 using ParqueSur.Users.Contracts.Authorization;
 
 namespace ParqueSur.API.Controllers;
@@ -40,6 +42,29 @@ public class CoachesController(ICoachesService coachesService) : ControllerBase
 
         var result = await coachesService.GetMyRosterAsync(userId, categoryId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : this.ToProblem(result);
+    }
+
+    /// <summary>
+    /// El plantel como planilla de Excel (mismo permiso que el plantel), con los jugadores que coinciden con
+    /// <paramref name="search"/> (nombre o número de socio, como el buscador de la pantalla).
+    /// </summary>
+    [HttpGet("me/categories/{categoryId:guid}/players/export")]
+    [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, ExcelExport.ContentType)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ExportMyRoster(
+        Guid categoryId, [FromQuery] string? search, [FromServices] ClubClock clock, CancellationToken cancellationToken)
+    {
+        if (!User.TryGetUserId(out var userId))
+            return Unauthorized();
+
+        var result = await coachesService.GetMyRosterAsync(userId, categoryId, cancellationToken);
+        if (!result.IsSuccess)
+            return this.ToProblem(result);
+
+        var roster = result.Value!;
+        return ExcelExport.File(
+            "plantel", "Plantel", ClubExports.Roster, roster.Players.Where(p => ClubExports.MatchesPlayer(p, search)), clock.Today);
     }
 
     /// <summary>Asignaciones vigentes y programadas (y, con <c>includeEnded</c>, también las terminadas).</summary>
