@@ -4,6 +4,7 @@ using System.Text.Json;
 using ParqueSur.API.Controllers;
 using ParqueSur.Shared.Enums;
 using ParqueSur.Testing;
+using ParqueSur.Users.Contracts.Authorization;
 using ParqueSur.Users.Contracts.Dtos;
 
 namespace ParqueSur.API.Tests;
@@ -137,6 +138,21 @@ public class AuthEndpointsTests(ApiFixture fixture) : ApiTest(fixture)
         var response = await Anonymous().PostAsJsonAsync("/api/Auth/login", new LoginRequest(email, password), Json, Ct);
 
         await Problem(response, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Login_AfterFiveWrongPasswords_ReturnsTooManyRequestsWithTheLockedOutCode()
+    {
+        await Register(NewUser("juana@parquesur.test"));
+        for (var i = 0; i < 4; i++)
+            await Problem(await Anonymous().PostAsJsonAsync(
+                "/api/Auth/login", new LoginRequest("juana@parquesur.test", "Otra123!"), Json, Ct), HttpStatusCode.Unauthorized);
+
+        var fifth = await Anonymous().PostAsJsonAsync("/api/Auth/login", new LoginRequest("juana@parquesur.test", "Otra123!"), Json, Ct);
+        var withTheRightPassword = await Anonymous().PostAsJsonAsync("/api/Auth/login", new LoginRequest("juana@parquesur.test", Password), Json, Ct);
+
+        await Problem(fifth, HttpStatusCode.TooManyRequests, AuthErrorCodes.AccountLockedOut);
+        await Problem(withTheRightPassword, HttpStatusCode.TooManyRequests, AuthErrorCodes.AccountLockedOut);
     }
 
     // --- Refresh y logout ------------------------------------------------------------------------

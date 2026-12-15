@@ -93,4 +93,10 @@ internal static partial class LoggingExtensions
         Level = LogLevel.Information,
         Message = "Role {Role} removed from user Id: {UserId}")]
     internal static partial void LogStaffRoleRemoved(this ILogger logger, Guid userId, string role);
+
+    [LoggerMessage(
+        EventId = 1016,
+        Level = LogLevel.Warning,
+        Message = "Account of user Id: {UserId} locked out until {LockoutEnd} after too many failed login attempts")]
+    internal static partial void LogAccountLockedOut(this ILogger logger, Guid userId, DateTimeOffset? lockoutEnd);
 }

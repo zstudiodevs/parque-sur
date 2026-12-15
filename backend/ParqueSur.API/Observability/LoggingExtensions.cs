@@ -14,4 +14,8 @@ internal static partial class LoggingExtensions
     [LoggerMessage(EventId = 7003, Level = LogLevel.Warning,
         Message = "Invalid correlation id received ({Length} characters); a new one was generated")]
     internal static partial void LogInvalidCorrelationId(this ILogger logger, int length);
+
+    [LoggerMessage(EventId = 7004, Level = LogLevel.Warning,
+        Message = "Request to {Path} rejected by the rate limiter (client {ClientIp})")]
+    internal static partial void LogRequestRateLimited(this ILogger logger, string path, string clientIp);
 }

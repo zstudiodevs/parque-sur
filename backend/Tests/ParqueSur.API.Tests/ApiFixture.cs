@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ParqueSur.API;
+using ParqueSur.API.RateLimiting;
 using ParqueSur.API.Tests;
 using ParqueSur.Billing.Persistence;
 using ParqueSur.Members.Persistence;
@@ -106,6 +107,8 @@ public class ApiFixture() : DatabaseFixture(
             .UseSetting("Cors:AllowedOrigins:0", AllowedOrigin)
             // Los procesos periódicos (recordatorios, limpieza) no corren solos: se prueban llamando al job
             .UseSetting(RecurringJobExtensions.EnabledKey, "false")
+            // Los tests hacen cientos de logins desde la misma "IP": el límite se prueba aparte (RateLimitingTests)
+            .UseSetting($"{RateLimitingOptions.SectionName}:{nameof(RateLimitingOptions.Enabled)}", "false")
             // La base ya está migrada: no cambia nada, pero recorre el arranque de producción (Render)
             .UseSetting(DatabaseMigrator.MigrateOnStartupKey, "true")
             // Los avisos salen por todos los canales, capturados (apagados es la configuración por defecto)
