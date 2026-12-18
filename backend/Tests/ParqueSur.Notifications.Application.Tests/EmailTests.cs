@@ -158,4 +158,17 @@ public class EmailTests
                 Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("Juana", "Hola, Juana:")]
+    // Nombres guardados antes de las reglas de TextRules: no salen en un email del club
+    [InlineData("<a href='https://sitio.com'>Juana</a>", "Hola:")]
+    [InlineData("Gana sitio.com", "Hola:")]
+    public void Greeting_OnlyWithARealName(string firstName, string expected) =>
+        Assert.Equal(expected, EmailTemplates.Greeting(firstName));
+
+    [Fact]
+    public void Template_SubjectIsASingleLine() =>
+        Assert.Equal("Asunto Bcc: otro@parquesur.test",
+            EmailTemplates.Build("a@parquesur.test", "Asunto\r\nBcc: otro@parquesur.test", ["Texto"], null, "Pie").Subject);
 }

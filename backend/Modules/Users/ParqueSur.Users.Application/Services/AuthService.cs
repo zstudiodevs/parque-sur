@@ -154,7 +154,7 @@ internal class AuthService(
         user.Email,
         "Elige una contraseña nueva",
         [
-            $"Hola, {user.FirstName}:",
+            EmailTemplates.Greeting(user.FirstName),
             "Recibimos un pedido para cambiar la contraseña de tu cuenta de Parque Sur. Para elegir una nueva, usa el enlace de abajo (vale por una hora y una sola vez).",
             "Si no lo pediste tú, ignora este email: tu contraseña sigue siendo la misma.",
         ],

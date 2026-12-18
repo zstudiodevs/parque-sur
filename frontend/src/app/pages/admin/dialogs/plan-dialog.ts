@@ -22,6 +22,7 @@ import { PlansService } from '../../../services/plans.service';
 import { Plan, PlanKind } from '../../../types/membership.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { PLAN_KIND_LABELS } from '../../../utils/membership';
+import { freeTextRule, labelRule } from '../../../utils/safe-text';
 import { MEMBERSHIP_LIMITS as L } from '../../../utils/validation';
 
 export interface PlanDialogData {
@@ -76,10 +77,12 @@ export class PlanDialog {
     required(path.name, { message: 'Introduce un nombre' });
     minLength(path.name, L.planName.min, { message: `Mínimo ${L.planName.min} caracteres` });
     maxLength(path.name, L.planName.max, { message: `Máximo ${L.planName.max} caracteres` });
+    labelRule(path.name);
     required(path.kind, { message: 'Elige el tipo' });
     maxLength(path.description, L.planDescription.max, {
       message: `Máximo ${L.planDescription.max} caracteres`,
     });
+    freeTextRule(path.description);
     disabled(path.isPublic, () => this.model().isBonified);
   });
 

@@ -156,4 +156,25 @@ public partial class PasswordResetEndpointsTests(ApiFixture fixture) : ApiTest(f
 
         await Fixture.Emails.AssertNone(_ => true);
     }
+
+    /// <summary>El ataque: registrar la cuenta con el email de otro y un "nombre" con HTML o un enlace, y que el club se lo mande.</summary>
+    [Theory]
+    [InlineData("<a href=https://sitio.test>Entra</a>", "Pérez")]
+    [InlineData("Juana", "https://sitio.test")]
+    public async Task Register_WithMarkupOrLinksInTheName_IsRejectedAndNothingIsSent(string firstName, string lastName)
+    {
+        var response = await Anonymous().PostAsJsonAsync(
+            "/api/Auth/register", NewUser("victima@parquesur.test", firstName, lastName), Json, Ct);
+        await AssertStatus(response, HttpStatusCode.BadRequest);
+
+        await AssertStatus(await Forgot("victima@parquesur.test"), HttpStatusCode.NoContent);
+
+        await Fixture.Emails.AssertNone(_ => true);
+    }
+
+    [Fact]
+    public async Task Register_WithAHugeName_IsRejected() =>
+        await AssertStatus(
+            await Anonymous().PostAsJsonAsync("/api/Auth/register", NewUser("juana@parquesur.test", new string('a', 200_000)), Json, Ct),
+            HttpStatusCode.BadRequest);
 }

@@ -293,4 +293,8 @@ public class NotificationPublisherTests
     [Fact]
     public void WhatsAppText_WithoutLink_EndsWithTheBody() =>
         Assert.Equal("Hola, Pedro.\n\n*Título*\n\nCuerpo", NotificationPublisher.WhatsAppText("Pedro", New(Guid.NewGuid(), link: null), null));
+
+    [Fact]
+    public void WhatsAppText_WithAnUnsafeName_GreetsWithoutIt() =>
+        Assert.StartsWith("Hola.\n\n", NotificationPublisher.WhatsAppText("Gana sitio.com", New(Guid.NewGuid(), link: null), null));
 }

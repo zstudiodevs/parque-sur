@@ -1,6 +1,7 @@
 using ParqueSur.Schedule.Contracts.Enums;
 using ParqueSur.Schedule.Domain.Constants;
 using ParqueSur.Schedule.Domain.Exceptions;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Schedule.Domain.Entities;
 
@@ -128,9 +129,9 @@ internal class Match
 
     private static string ValidateOpponent(string opponent)
     {
-        if (string.IsNullOrWhiteSpace(opponent))
+        opponent = TextRules.Label(opponent);
+        if (opponent.Length == 0)
             throw new MatchOpponentNullOrEmptyException(opponent);
-        opponent = opponent.Trim();
         if (opponent.Length < MatchConstants.OpponentMinLength)
             throw new MatchOpponentMinLengthException(opponent);
         if (opponent.Length > MatchConstants.OpponentMaxLength)
@@ -138,14 +139,12 @@ internal class Match
         return opponent;
     }
 
-    /// <summary>Texto opcional: vacío = null; recortado y con largo máximo.</summary>
+    /// <summary>Texto libre opcional (<see cref="TextRules.FreeText"/>): vacío = null; con largo máximo.</summary>
     internal static string? Optional(string? value, int maxLength, Func<string, Exception> tooLong)
     {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-        value = value.Trim();
-        if (value.Length > maxLength)
-            throw tooLong(value);
-        return value;
+        var text = TextRules.FreeText(value);
+        if (text.Length > maxLength)
+            throw tooLong(text);
+        return text.Length == 0 ? null : text;
     }
 }

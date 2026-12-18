@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using ParqueSur.Shared.Exceptions;
 
 namespace ParqueSur.Shared.Text;
 
@@ -19,17 +21,51 @@ public static partial class TextNormalizer
     /// <summary>En calles y ciudades también "al" ("Camino al Puerto").</summary>
     private static readonly HashSet<string> PlaceParticles = new(Particles, StringComparer.Ordinal) { "al" };
 
-    /// <summary>Recorta, colapsa los espacios, saca los caracteres de control y compone los acentos (NFC).</summary>
+    /// <summary>
+    /// Tope de lo que se procesa, muy por encima del campo más largo (1000): componer los acentos de un texto enorme
+    /// preparado a propósito consume CPU en proporción al cuadrado del largo, y el registro es anónimo. El largo de
+    /// cada campo lo valida su entidad.
+    /// </summary>
+    public const int MaxInputLength = 5000;
+
+    /// <summary>
+    /// Recorta, colapsa los espacios, saca los caracteres de control y los invisibles (espacios de ancho cero, marcas
+    /// que invierten el sentido del texto: sirven para disfrazar lo que se lee) y compone los acentos (NFC).
+    /// </summary>
     public static string Clean(string? value)
     {
         if (string.IsNullOrEmpty(value)) return string.Empty;
 
+        EnsureProcessable(value);
         var composed = value.Normalize(NormalizationForm.FormC);
         var builder = new StringBuilder(composed.Length);
         foreach (var c in composed)
-            builder.Append(char.IsControl(c) ? ' ' : c);
+        {
+            if (char.IsControl(c))
+                builder.Append(' ');
+            else if (!IsInvisible(c))
+                builder.Append(c);
+        }
         return Whitespace().Replace(builder.ToString(), " ").Trim();
     }
+
+    /// <summary>Como <see cref="Clean"/>, pero conserva los saltos de línea (como mucho uno en blanco entre párrafos).</summary>
+    public static string CleanMultiline(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+
+        EnsureProcessable(value);
+        var lines = value.ReplaceLineEndings("\n").Split('\n').Select(Clean);
+        return BlankLines().Replace(string.Join('\n', lines), "\n\n").Trim();
+    }
+
+    private static void EnsureProcessable(string value)
+    {
+        if (value.Length > MaxInputLength)
+            throw new TextTooLongException(value.Length);
+    }
+
+    private static bool IsInvisible(char c) => char.GetUnicodeCategory(c) == UnicodeCategory.Format;
 
     /// <summary>Nombre o apellido: "MARIA DEL carmen" → "Maria del Carmen", "garcía-lópez" → "García-López".</summary>
     public static string PersonName(string? value) => Words(value, Particles, romanNumerals: false);
@@ -60,9 +96,14 @@ public static partial class TextNormalizer
                 : Capitalize(word)));
     }
 
+    /// <summary>
+    /// Además de las mayúsculas, unifica el apóstrofo ("D´Angelo") y separa lo que sigue a un punto ("Av.Mitre" →
+    /// "Av. Mitre"): así tampoco queda nada con forma de dirección web.
+    /// </summary>
     private static string Words(string? value, HashSet<string> particles, bool romanNumerals)
     {
-        var words = Clean(value).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var text = DotBeforeLetter().Replace(Apostrophes().Replace(Clean(value), "'"), ". ");
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i < words.Length; i++)
         {
             var word = words[i];
@@ -94,6 +135,15 @@ public static partial class TextNormalizer
 
     private static string Capitalize(string word) =>
         word.Length == 0 ? word : char.ToUpperInvariant(word[0]) + word[1..].ToLowerInvariant();
+
+    [GeneratedRegex("[´`‘ʼ]")]
+    private static partial Regex Apostrophes();
+
+    [GeneratedRegex(@"\.(?=\p{L})")]
+    private static partial Regex DotBeforeLetter();
+
+    [GeneratedRegex(@"\n{3,}")]
+    private static partial Regex BlankLines();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

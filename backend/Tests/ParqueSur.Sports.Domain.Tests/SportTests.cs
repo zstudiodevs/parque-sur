@@ -1,4 +1,5 @@
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Exceptions;
 using ParqueSur.Sports.Domain.Constants;
 using ParqueSur.Sports.Domain.Entities;
 using ParqueSur.Sports.Domain.Exceptions;
@@ -169,5 +170,15 @@ public class SportTests
 
         Assert.Throws<SportFeeNotRemovableException>(() => sport.RemoveFee(fee, Today));
         Assert.Single(sport.Fees);
+    }
+
+    [Fact]
+    public void Names_WithMarkupOrLinks_Throw()
+    {
+        var sport = Sport.Create("Hockey");
+
+        Assert.Throws<MarkupNotAllowedException>(() => sport.SetName("<b>Hockey</b>"));
+        Assert.Throws<LinkNotAllowedException>(() => sport.SetName("Hockey sitio.com"));
+        Assert.Throws<MarkupNotAllowedException>(() => sport.AddCategory("<i>Sub 14", CategoryGender.Female, null, 14));
     }
 }

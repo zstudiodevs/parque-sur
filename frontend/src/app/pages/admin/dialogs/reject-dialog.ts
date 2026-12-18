@@ -15,6 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom, Observable } from 'rxjs';
 import { toApiErrorMessage } from '../../../utils/api-errors';
+import { freeTextRule } from '../../../utils/safe-text';
 import { MEMBERSHIP_LIMITS as L } from '../../../utils/validation';
 
 export interface RejectDialogData<T> {
@@ -92,6 +93,7 @@ export class RejectDialog<T> {
     maxLength(path.reason, this.maxReason, {
       message: `Máximo ${this.maxReason} caracteres`,
     });
+    freeTextRule(path.reason);
   });
   protected readonly submitting = computed(() => this.rejectForm().submitting());
 

@@ -18,6 +18,7 @@ import { firstValueFrom } from 'rxjs';
 import { SportsService } from '../../../services/sports.service';
 import { Sport } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
+import { labelRule } from '../../../utils/safe-text';
 import { SPORT_LIMITS as L } from '../../../utils/validation';
 
 export interface SportDialogData {
@@ -89,6 +90,7 @@ export class SportDialog {
     required(path.name, { message: 'Introduce un nombre' });
     minLength(path.name, L.sportName.min, { message: `Mínimo ${L.sportName.min} caracteres` });
     maxLength(path.name, L.sportName.max, { message: `Máximo ${L.sportName.max} caracteres` });
+    labelRule(path.name);
   });
 
   protected readonly submitting = computed(() => this.sportForm().submitting());

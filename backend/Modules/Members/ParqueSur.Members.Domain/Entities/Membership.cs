@@ -4,6 +4,7 @@ using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Exceptions;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Members.Domain.Entities;
 
@@ -72,7 +73,7 @@ internal class Membership
     public void Reject(Guid adminUserId, string reason, DateTime now)
     {
         EnsureStatus(MembershipStatus.Pending);
-        reason = reason?.Trim() ?? string.Empty;
+        reason = TextRules.FreeText(reason);
         if (reason.Length == 0)
             throw new RejectionReasonNullOrEmptyException(reason);
         if (reason.Length > MembershipConstants.RejectionReasonMaxLength)

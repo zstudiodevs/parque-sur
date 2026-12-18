@@ -1,3 +1,4 @@
+using ParqueSur.Shared.Exceptions;
 using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Shared.Tests;
@@ -78,4 +79,45 @@ public class TextNormalizerTests
     [InlineData("  ", "")]
     public void Unit_UppercasesShortCodes(string value, string expected) =>
         Assert.Equal(expected, TextNormalizer.Unit(value));
+
+    [Theory]
+    [InlineData("Jua\u200Bna", "Juana")]
+    [InlineData("\u202EanauJ", "anauJ")]
+    [InlineData("\uFEFFJuana", "Juana")]
+    public void Clean_DropsInvisibleCharacters(string value, string expected) =>
+        Assert.Equal(expected, TextNormalizer.Clean(value));
+
+    [Theory]
+    [InlineData("ma.laura", "Ma. Laura")]
+    [InlineData("d´angelo", "D'Angelo")]
+    [InlineData("gana sitio.com", "Gana Sitio. Com")]
+    [InlineData("sitio.\u200Bcom", "Sitio. Com")]
+    public void PersonName_SeparatesDotsAndUnifiesApostrophes(string value, string expected) =>
+        Assert.Equal(expected, TextNormalizer.PersonName(value));
+
+    [Fact]
+    public void PlaceName_SeparatesTheAbbreviation() =>
+        Assert.Equal("Av. Mitre", TextNormalizer.PlaceName("av.mitre"));
+
+    [Fact]
+    public void Clean_UpToTheLimit_IsProcessedAndFastEvenWithCraftedText()
+    {
+        // Acentos combinados en el orden que más cuesta componer
+        var crafted = "a" + string.Concat(Enumerable.Repeat("\u0301\u0323", TextNormalizer.MaxInputLength / 2 - 1));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        Assert.NotEmpty(TextNormalizer.Clean(crafted));
+
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public void Clean_OverTheLimit_Throws()
+    {
+        var text = new string('a', TextNormalizer.MaxInputLength + 1);
+
+        Assert.Throws<TextTooLongException>(() => TextNormalizer.Clean(text));
+        Assert.Throws<TextTooLongException>(() => TextNormalizer.CleanMultiline(text));
+        Assert.Throws<TextTooLongException>(() => TextNormalizer.PersonName(text));
+    }
 }

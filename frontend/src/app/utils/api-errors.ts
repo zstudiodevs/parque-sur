@@ -9,6 +9,12 @@ export const OFFLINE_ERROR = 'No se puede conectar con el servidor. Revisa tu co
  * `Exception`). Los que no están aquí caen en un mensaje genérico según el status.
  */
 const ERROR_CODE_MESSAGES: Record<string, string> = {
+  // Textos (TextRules de Shared)
+  TextTooLong: 'El texto es demasiado largo.',
+  MarkupNotAllowed: 'El texto no puede tener etiquetas HTML.',
+  LinkNotAllowed:
+    'El nombre no puede tener enlaces ni direcciones web. Deja un espacio después de cada punto.',
+
   SportNameAlreadyExists: 'Ya existe un deporte con ese nombre.',
   SportsUniqueConstraint: 'Ya existe un registro con esos datos.',
   SportNotFound: 'El deporte no existe o está desactivado.',
@@ -50,6 +56,8 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
   BonifiedPlanCannotBePublic: 'Un plan bonificado no se puede ofrecer a los socios.',
   MinorRequiresFamilyPlan: 'Los menores sin cuenta solo pueden sumarse a un grupo familiar.',
   DependentMaxAge: `Los menores sin cuenta deben tener menos de ${MEMBERSHIP_LIMITS.dependentMaxAge} años. A partir de esa edad necesitan su propia cuenta.`,
+  MinorFirstNameInvalidCharacters: 'El nombre solo puede tener letras.',
+  MinorLastNameInvalidCharacters: 'Los apellidos solo pueden tener letras.',
   MinorBirthDateInFuture: 'La fecha de nacimiento no puede ser futura.',
   HolderCannotBeRemoved: 'El titular no se puede quitar del grupo.',
   RejectionReasonNullOrEmpty: 'Indica el motivo del rechazo.',

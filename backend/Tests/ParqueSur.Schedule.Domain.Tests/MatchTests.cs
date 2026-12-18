@@ -2,6 +2,7 @@ using ParqueSur.Schedule.Contracts.Enums;
 using ParqueSur.Schedule.Domain.Constants;
 using ParqueSur.Schedule.Domain.Entities;
 using ParqueSur.Schedule.Domain.Exceptions;
+using ParqueSur.Shared.Exceptions;
 
 namespace ParqueSur.Schedule.Domain.Tests;
 
@@ -227,4 +228,17 @@ public class MatchTests
             (MatchConstants.OpponentMinLength, MatchConstants.OpponentMaxLength, MatchConstants.LocationMaxLength,
                 MatchConstants.NotesMaxLength, MatchConstants.CallupNoteMaxLength));
     }
+
+    [Fact]
+    public void Create_WithMarkupOrLinks_Throws()
+    {
+        Assert.Throws<MarkupNotAllowedException>(() => Create(opponent: "<b>Club</b>"));
+        Assert.Throws<LinkNotAllowedException>(() => Create(opponent: "Club sitio.com"));
+        Assert.Throws<MarkupNotAllowedException>(() => Create(location: "<a href=x>"));
+        Assert.Throws<MarkupNotAllowedException>(() => Create(notes: "<script>"));
+    }
+
+    [Fact]
+    public void Create_LocationAdmitsTheLinkToTheMap() =>
+        Assert.Equal("Cancha 2 https://maps.test/x", Create(location: "Cancha 2 https://maps.test/x").Location);
 }

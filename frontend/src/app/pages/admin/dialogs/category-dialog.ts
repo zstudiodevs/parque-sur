@@ -26,6 +26,7 @@ import {
 } from '../../../types/sport.type';
 import { toApiErrorMessage } from '../../../utils/api-errors';
 import { parseAge } from '../../../utils/sports';
+import { labelRule } from '../../../utils/safe-text';
 import { MIXED_CATEGORY_MAX_AGE, SPORT_LIMITS as L } from '../../../utils/validation';
 
 export interface CategoryDialogData {
@@ -89,6 +90,7 @@ export class CategoryDialog {
     maxLength(path.name, L.categoryName.max, {
       message: `Máximo ${L.categoryName.max} caracteres`,
     });
+    labelRule(path.name);
 
     required(path.gender, { message: 'Elige una opción' });
 

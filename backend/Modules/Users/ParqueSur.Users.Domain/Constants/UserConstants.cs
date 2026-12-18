@@ -14,6 +14,7 @@ internal static class UserConstants
     public const int CityMinLength = 3;
     public const int CityMaxLength = 50;
     public const int EmailMaxLength = 255;
+    public static readonly char[] EmailForbiddenCharacters = ['"', '<', '>', '(', ')', '[', ']', '\\', ',', ';', ':'];
     public const int PhoneNumberMinLength = 5;
     public const int PhoneNumberMaxLength = 20;
     public const int PasswordMinLength = 8;

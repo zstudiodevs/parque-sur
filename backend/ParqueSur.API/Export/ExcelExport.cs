@@ -96,6 +96,9 @@ public static class ExcelExport
             default:
                 var text = value.ToString() ?? string.Empty;
                 cell.Value = text;
+                // Ya es texto y no fórmula; con el prefijo sigue siéndolo si alguien edita la celda
+                if (text is ['=' or '+' or '-' or '@', ..])
+                    cell.Style.IncludeQuotePrefix = true;
                 return text;
         }
     }

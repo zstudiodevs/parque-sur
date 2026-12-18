@@ -26,6 +26,7 @@ import { toApiErrorMessage } from '../../utils/api-errors';
 import { provideSpanishDates, startOfToday } from '../../utils/dates';
 import { DateMask } from '../../utils/date-mask';
 import { splitLocal, toUtcIso } from '../../utils/match';
+import { freeTextRule, labelRule } from '../../utils/safe-text';
 import { MATCH_LIMITS } from '../../utils/validation';
 
 /** Un jugador que se puede citar (de la categoría, con inscripción activa). */
@@ -203,6 +204,7 @@ export class MatchDialog {
     maxLength(path.opponent, MATCH_LIMITS.opponentMax, {
       message: `Como máximo ${MATCH_LIMITS.opponentMax} caracteres`,
     });
+    labelRule(path.opponent);
     required(path.day, { message: 'Elige el día' });
     required(path.time, { message: 'Indica la hora' });
     validate(path.time, ({ value }) =>
@@ -219,9 +221,11 @@ export class MatchDialog {
     maxLength(path.location, MATCH_LIMITS.locationMax, {
       message: `Como máximo ${MATCH_LIMITS.locationMax} caracteres`,
     });
+    freeTextRule(path.location);
     maxLength(path.notes, MATCH_LIMITS.notesMax, {
       message: `Como máximo ${MATCH_LIMITS.notesMax} caracteres`,
     });
+    freeTextRule(path.notes);
   });
 
   protected readonly submitting = computed(() => this.matchForm().submitting());

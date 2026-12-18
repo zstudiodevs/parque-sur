@@ -1,6 +1,7 @@
 using ParqueSur.Billing.Contracts.Enums;
 using ParqueSur.Billing.Domain.Constants;
 using ParqueSur.Billing.Domain.Exceptions;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Billing.Domain.Entities;
 
@@ -43,8 +44,8 @@ internal class Payment
             throw new PaymentMethodInvalidException(method);
         if (paidOn > today)
             throw new PaymentDateInFutureException(paidOn);
-        note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        if (note?.Length > BillingConstants.NoteMaxLength)
+        note = TextRules.FreeText(note);
+        if (note.Length > BillingConstants.NoteMaxLength)
             throw new PaymentNoteMaxLengthException(note);
 
         var open = charges
@@ -61,7 +62,7 @@ internal class Payment
             Amount = amount,
             Method = method,
             PaidOn = paidOn,
-            Note = note,
+            Note = note.Length == 0 ? null : note,
             Status = PaymentStatus.Active,
             RegisteredByUserId = registeredByUserId,
             RegisteredAt = now,

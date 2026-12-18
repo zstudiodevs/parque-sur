@@ -25,6 +25,7 @@ import { PAYMENT_METHODS } from '../../../utils/billing';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../../utils/dates';
 import { DateMask } from '../../../utils/date-mask';
 import { formatMoney, parseAmount } from '../../../utils/money';
+import { freeTextRule } from '../../../utils/safe-text';
 import { BILLING_LIMITS as L } from '../../../utils/validation';
 
 export interface PaymentDialogData {
@@ -186,6 +187,7 @@ export class PaymentDialog {
         : undefined;
     });
     maxLength(path.note, L.noteMax, { message: `Máximo ${L.noteMax} caracteres` });
+    freeTextRule(path.note);
   });
 
   protected readonly submitting = computed(() => this.paymentForm().submitting());

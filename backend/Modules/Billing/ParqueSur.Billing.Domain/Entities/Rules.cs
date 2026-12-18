@@ -1,5 +1,6 @@
 using ParqueSur.Billing.Domain.Constants;
 using ParqueSur.Billing.Domain.Exceptions;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Billing.Domain.Entities;
 
@@ -17,12 +18,12 @@ internal static class Reasons
     /// <summary>El motivo de una anulación: obligatorio y con largo máximo.</summary>
     public static string Require(string? reason)
     {
-        if (string.IsNullOrWhiteSpace(reason))
+        var text = TextRules.FreeText(reason);
+        if (text.Length == 0)
             throw new VoidReasonNullOrEmptyException(reason);
-        reason = reason.Trim();
-        if (reason.Length > BillingConstants.VoidReasonMaxLength)
-            throw new VoidReasonMaxLengthException(reason);
-        return reason;
+        if (text.Length > BillingConstants.VoidReasonMaxLength)
+            throw new VoidReasonMaxLengthException(text);
+        return text;
     }
 }
 

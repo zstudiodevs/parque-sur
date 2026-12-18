@@ -57,6 +57,10 @@ Orden acordado con la dirigencia (octubre 2026): **lo más importante es que los
 
 - [ ] **Salida durable** de emails y WhatsApp (outbox en la base): con socios reales, perder avisos al reiniciar ya importa (también en "Técnico").
 - [x] **Lockout** por intentos fallidos en el login (5 seguidos → 15 min; recuperar la contraseña desbloquea) y **rate limiting** por IP en `login`, `register` y `forgot-password` (14/12/2026). Falta confirmar en los logs de Render que `ClientIp` es la IP del socio y no la de un proxy.
+- [x] **Inyección en los textos** (18/12/2026, `TextRules`): nombres, direcciones, títulos y textos libres rechazan HTML y, en los nombres y títulos, también enlaces, para que nadie use un aviso del club como phishing. Decisión: los lugares, notas y motivos (los carga quien gestiona) sí admiten enlaces, por el mapa de la cancha.
+- [ ] Correr `sql/check-unsafe-text.sql` en producción (solo lectura): busca textos guardados antes de esas reglas.
+- [ ] **Paquetes con vulnerabilidades conocidas** (avisos NU1902/NU1903 del build, 18/12/2026): `Microsoft.AspNetCore.Identity.EntityFrameworkCore` y `Microsoft.Extensions.Identity.Core` 10.0.15, `Microsoft.Bcl.Cryptography` 10.0.2.
+- [ ] **Content-Security-Policy** en el frontend (`render.yaml` y `nginx.conf`): no hay; los tokens viven en `localStorage`, así que limitaría el daño de un XSS.
 - [x] **CI** (02/12/2026, Fase 5 del roadmap): `.github/workflows/ci.yml` en cada push y PR; Render despliega `main` solo si pasa (`render.yaml`).
 - [ ] Limpieza periódica de refresh tokens vencidos o revocados.
 

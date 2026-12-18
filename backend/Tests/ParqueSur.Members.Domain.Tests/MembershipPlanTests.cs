@@ -2,6 +2,7 @@ using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Domain.Exceptions;
+using ParqueSur.Shared.Exceptions;
 using static ParqueSur.Members.Domain.Tests.TestData;
 
 namespace ParqueSur.Members.Domain.Tests;
@@ -172,5 +173,13 @@ public class MembershipPlanTests
         var fee = plan.AddFee(1000, Today);
 
         Assert.Throws<PlanFeeNotRemovableException>(() => plan.RemoveFee(fee, Today));
+    }
+
+    [Fact]
+    public void Create_WithMarkupOrLinks_Throws()
+    {
+        Assert.Throws<MarkupNotAllowedException>(() => Create(name: "<b>Plan</b>"));
+        Assert.Throws<LinkNotAllowedException>(() => Create(name: "Plan sitio.com"));
+        Assert.Throws<MarkupNotAllowedException>(() => Create(description: "Ver <a href=x>"));
     }
 }

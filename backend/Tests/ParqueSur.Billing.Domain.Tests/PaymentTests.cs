@@ -2,6 +2,7 @@ using ParqueSur.Billing.Contracts.Enums;
 using ParqueSur.Billing.Domain.Constants;
 using ParqueSur.Billing.Domain.Entities;
 using ParqueSur.Billing.Domain.Exceptions;
+using ParqueSur.Shared.Exceptions;
 
 namespace ParqueSur.Billing.Domain.Tests;
 
@@ -144,5 +145,12 @@ public class PaymentTests
         var charges = Charges();
 
         Assert.Throws<VoidReasonNullOrEmptyException>(() => Register(100m, charges).Void("", AdminId, charges, Now));
+    }
+
+    [Fact]
+    public void NoteAndVoidReason_WithMarkup_Throw()
+    {
+        Assert.Throws<MarkupNotAllowedException>(() => Register(100m, Charges(), note: "<img src=x>"));
+        Assert.Throws<MarkupNotAllowedException>(() => Reasons.Require("<b>Error</b>"));
     }
 }
