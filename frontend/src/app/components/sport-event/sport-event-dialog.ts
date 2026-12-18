@@ -25,6 +25,7 @@ import { toApiErrorMessage } from '../../utils/api-errors';
 import { DateMask } from '../../utils/date-mask';
 import { provideSpanishDates, startOfToday } from '../../utils/dates';
 import { splitLocal, toUtcIso } from '../../utils/match';
+import { freeTextRule, labelRule } from '../../utils/safe-text';
 import { SPORT_EVENT_LIMITS } from '../../utils/validation';
 
 export interface SportEventDialogData {
@@ -208,6 +209,7 @@ export class SportEventDialog {
     maxLength(path.title, SPORT_EVENT_LIMITS.titleMax, {
       message: `Como máximo ${SPORT_EVENT_LIMITS.titleMax} caracteres`,
     });
+    labelRule(path.title);
     required(path.day, { message: 'Elige el día' });
     required(path.time, { message: 'Indica la hora' });
     validate(path.time, ({ value }) =>
@@ -233,9 +235,11 @@ export class SportEventDialog {
     maxLength(path.location, SPORT_EVENT_LIMITS.locationMax, {
       message: `Como máximo ${SPORT_EVENT_LIMITS.locationMax} caracteres`,
     });
+    freeTextRule(path.location);
     maxLength(path.description, SPORT_EVENT_LIMITS.descriptionMax, {
       message: `Como máximo ${SPORT_EVENT_LIMITS.descriptionMax} caracteres`,
     });
+    freeTextRule(path.description);
   });
 
   protected readonly submitting = computed(() => this.eventForm().submitting());

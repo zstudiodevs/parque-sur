@@ -8,6 +8,7 @@ using ParqueSur.Notifications.Contracts.Publishing;
 using ParqueSur.Notifications.Contracts.Repositories;
 using ParqueSur.Notifications.Contracts.WhatsApp;
 using ParqueSur.Shared.Infrastructure;
+using ParqueSur.Shared.Text;
 using ParqueSur.Users.Contracts.Directory;
 
 namespace ParqueSur.Notifications.Application.Publishing;
@@ -93,7 +94,7 @@ internal class NotificationPublisher(
                         EmailTemplates.Build(
                             user.Email,
                             notification.Title,
-                            [$"Hola, {user.FirstName}:", notification.Body],
+                            [EmailTemplates.Greeting(user.FirstName), notification.Body],
                             link is null ? null : ("Ver en Parque Sur", link),
                             EmailFooter),
                         cancellationToken);
@@ -110,7 +111,7 @@ internal class NotificationPublisher(
     internal static string WhatsAppText(string firstName, NewNotification notification, string? link) =>
         string.Join("\n\n", new[]
         {
-            $"Hola, {firstName}.",
+            TextRules.IsPersonName(firstName) ? $"Hola, {firstName}." : "Hola.",
             $"*{notification.Title}*",
             notification.Body,
             link is null ? null : $"Ver en Parque Sur: {link}",

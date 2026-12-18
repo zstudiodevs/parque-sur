@@ -52,6 +52,7 @@ import {
   validatePhoneParts,
 } from '../../utils/phone';
 import { parseUtc } from '../../utils/relative-time';
+import { personNameRule } from '../../utils/safe-text';
 import { PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 
 interface ProfileModel {
@@ -145,6 +146,7 @@ export class Profile {
       required(path[key], { message: `Introduce ${label}` });
       minLength(path[key], L[key].min, { message: `Mínimo ${L[key].min} caracteres` });
       maxLength(path[key], L[key].max, { message: `Máximo ${L[key].max} caracteres` });
+      personNameRule(path[key]);
     }
 
     addressRules(path);

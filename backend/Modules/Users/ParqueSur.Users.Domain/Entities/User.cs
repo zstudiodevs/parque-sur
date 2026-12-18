@@ -62,6 +62,8 @@ internal partial class User : IdentityUser<Guid>
             throw new FirstNameMinLengthException(firstName);
         if (value.Length > UserConstants.FirstNameMaxLength)
             throw new FirstNameMaxLengthException(firstName);
+        if (!TextRules.IsPersonName(value))
+            throw new FirstNameInvalidCharactersException(firstName);
 
         FirstName = value;
     }
@@ -75,6 +77,8 @@ internal partial class User : IdentityUser<Guid>
             throw new LastNameMinLengthException(lastName);
         if (value.Length > UserConstants.LastNameMaxLength)
             throw new LastNameMaxLengthException(lastName);
+        if (!TextRules.IsPersonName(value))
+            throw new LastNameInvalidCharactersException(lastName);
 
         LastName = value;
     }
@@ -88,6 +92,8 @@ internal partial class User : IdentityUser<Guid>
             throw new StreetMinLengthException(street);
         if (value.Length > UserConstants.StreetMaxLength)
             throw new StreetMaxLengthException(street);
+        if (!TextRules.IsPlace(value))
+            throw new StreetInvalidCharactersException(street);
 
         Street = value;
     }
@@ -110,6 +116,8 @@ internal partial class User : IdentityUser<Guid>
         var value = TextNormalizer.Unit(unit);
         if (value.Length > UserConstants.UnitMaxLength)
             throw new UnitMaxLengthException(unit ?? string.Empty);
+        if (value.Length > 0 && !TextRules.IsPlace(value))
+            throw new UnitInvalidCharactersException(unit ?? string.Empty);
 
         Unit = value.Length == 0 ? null : value;
     }
@@ -123,6 +131,8 @@ internal partial class User : IdentityUser<Guid>
             throw new CityMinLengthException(city);
         if (value.Length > UserConstants.CityMaxLength)
             throw new CityMaxLengthException(city);
+        if (!TextRules.IsPlace(value))
+            throw new CityInvalidCharactersException(city);
 
         City = value;
     }
@@ -154,7 +164,9 @@ internal partial class User : IdentityUser<Guid>
             throw new EmailMaxLengthException(email);
         // MailAddress acepta dominios sin extensión ("juana@parquesur"), que en la práctica no existen: se exige
         // al menos un punto y una extensión de 2 letras o más ("juana@parquesur.com.ar")
-        if (!MailAddress.TryCreate(email, out var mailAddress) || mailAddress.Address != email
+        // Sin comillas ni signos: son válidos en un email ("<b>"@sitio.com), pero nadie los usa y solo sirven para inyectar
+        if (email.IndexOfAny(UserConstants.EmailForbiddenCharacters) >= 0
+            || !MailAddress.TryCreate(email, out var mailAddress) || mailAddress.Address != email
             || !EmailDomainRegex().IsMatch(mailAddress.Host))
             throw new EmailInvalidFormatException(email);
 

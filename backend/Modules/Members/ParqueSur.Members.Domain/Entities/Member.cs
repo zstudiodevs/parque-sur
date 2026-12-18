@@ -164,6 +164,8 @@ internal class Member
             throw new MinorFirstNameMinLengthException(firstName);
         if (firstName.Length > MemberConstants.FirstNameMaxLength)
             throw new MinorFirstNameMaxLengthException(firstName);
+        if (!TextRules.IsPersonName(firstName))
+            throw new MinorFirstNameInvalidCharactersException(firstName);
         return firstName;
     }
 
@@ -176,6 +178,8 @@ internal class Member
             throw new MinorLastNameMinLengthException(lastName);
         if (lastName.Length > MemberConstants.LastNameMaxLength)
             throw new MinorLastNameMaxLengthException(lastName);
+        if (!TextRules.IsPersonName(lastName))
+            throw new MinorLastNameInvalidCharactersException(lastName);
         return lastName;
     }
 }

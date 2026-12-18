@@ -334,4 +334,46 @@ public class UserTests
 
         Assert.Equal(Now, user.PrivacyPolicyAcceptedAt);
     }
+
+    // --- Textos que podrían terminar en un email del club -------------------------------------------
+
+    [Theory]
+    [InlineData("<a href='https://sitio.com'>Juana</a>")]
+    [InlineData("Gana en https://sitio.com")]
+    [InlineData("Juana 123")]
+    public void SetNames_WithMarkupOrLinks_Throws(string value)
+    {
+        var user = Create();
+
+        Assert.Throws<FirstNameInvalidCharactersException>(() => user.SetFirstName(value));
+        Assert.Throws<LastNameInvalidCharactersException>(() => user.SetLastName(value));
+        Assert.Equal(("Juana", "Pérez"), (user.FirstName, user.LastName));
+    }
+
+    [Fact]
+    public void SetFirstName_WithADomain_IsNoLongerALink()
+    {
+        var user = Create();
+
+        user.SetFirstName("Gana sitio.com");
+
+        Assert.Equal("Gana Sitio. Com", user.FirstName);
+    }
+
+    [Fact]
+    public void SetAddress_WithMarkup_Throws()
+    {
+        var user = Create();
+
+        Assert.Throws<StreetInvalidCharactersException>(() => user.SetStreet("<b>Mitre</b>"));
+        Assert.Throws<CityInvalidCharactersException>(() => user.SetCity("<b>Rosario</b>"));
+        Assert.Throws<UnitInvalidCharactersException>(() => user.SetUnit("<b>4"));
+    }
+
+    [Theory]
+    [InlineData("\"<b>\"@parquesur.test")]
+    [InlineData("\"juana\"@parquesur.test")]
+    [InlineData("Juana <juana@parquesur.test>")]
+    public void SetEmail_WithQuotesOrSigns_Throws(string email) =>
+        Assert.Throws<EmailInvalidFormatException>(() => Create().SetEmail(email));
 }

@@ -1,4 +1,5 @@
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Text;
 using ParqueSur.Sports.Domain.Constants;
 using ParqueSur.Sports.Domain.Exceptions;
 
@@ -31,7 +32,7 @@ internal class Category
 
     public void SetName(string name)
     {
-        name = name?.Trim() ?? string.Empty;
+        name = TextRules.Label(name);
         if (name.Length == 0)
             throw new CategoryNameNullOrEmptyException(name);
         if (name.Length < CategoryConstants.NameMinLength)
@@ -73,7 +74,7 @@ internal class Category
         (MinAge is null || sportAge >= MinAge) && (MaxAge is null || sportAge <= MaxAge);
 
     internal bool Matches(string name, CategoryGender gender) =>
-        Gender == gender && string.Equals(Name, name.Trim(), StringComparison.OrdinalIgnoreCase);
+        Gender == gender && string.Equals(Name, TextNormalizer.Clean(name), StringComparison.OrdinalIgnoreCase);
 
     private static void EnsureAgeInRange(int? age)
     {

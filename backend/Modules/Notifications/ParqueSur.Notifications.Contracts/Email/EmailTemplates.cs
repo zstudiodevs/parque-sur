@@ -1,4 +1,5 @@
 using System.Net;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Notifications.Contracts.Email;
 
@@ -6,6 +7,12 @@ namespace ParqueSur.Notifications.Contracts.Email;
 public static class EmailTemplates
 {
     private const string ClubBlue = "#003398";
+
+    /// <summary>
+    /// "Hola, Juana:". Si el nombre guardado no es un nombre (una cuenta anterior a las reglas de <see cref="TextRules"/>),
+    /// solo "Hola:": el email lo firma el club y cualquiera puede registrar una cuenta con el email de otro.
+    /// </summary>
+    public static string Greeting(string firstName) => TextRules.IsPersonName(firstName) ? $"Hola, {firstName}:" : "Hola:";
 
     /// <param name="paragraphs">Párrafos del cuerpo (texto plano; se escapan para el HTML).</param>
     /// <param name="action">Botón con su enlace (absoluto), si hay.</param>
@@ -25,6 +32,6 @@ public static class EmailTemplates
             </div>
             """;
 
-        return new EmailMessage(to, subject, text, html);
+        return new EmailMessage(to, TextNormalizer.Clean(subject), text, html);
     }
 }

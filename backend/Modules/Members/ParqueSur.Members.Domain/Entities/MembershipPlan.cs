@@ -1,6 +1,7 @@
 using ParqueSur.Members.Contracts.Enums;
 using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Exceptions;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Members.Domain.Entities;
 
@@ -57,7 +58,7 @@ internal class MembershipPlan
 
     public void SetName(string name)
     {
-        name = name?.Trim() ?? string.Empty;
+        name = TextRules.Label(name);
         if (name.Length == 0)
             throw new PlanNameNullOrEmptyException(name);
         if (name.Length < PlanConstants.NameMinLength)
@@ -70,11 +71,11 @@ internal class MembershipPlan
 
     public void SetDescription(string? description)
     {
-        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
-        if (description?.Length > PlanConstants.DescriptionMaxLength)
-            throw new PlanDescriptionMaxLengthException(description);
+        var text = TextRules.FreeText(description);
+        if (text.Length > PlanConstants.DescriptionMaxLength)
+            throw new PlanDescriptionMaxLengthException(text);
 
-        Description = description;
+        Description = text.Length == 0 ? null : text;
     }
 
     public void Activate()

@@ -19,6 +19,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { DayOfWeek, TrainingSlot, TrainingSlotRequest } from '../../types/training.type';
 import { toApiErrorMessage } from '../../utils/api-errors';
 import { apiTime, DAYS, shortTime } from '../../utils/training';
+import { freeTextRule } from '../../utils/safe-text';
 import { TRAINING_LIMITS } from '../../utils/validation';
 
 export interface TrainingDialogData {
@@ -135,6 +136,7 @@ export class TrainingDialog {
     maxLength(path.location, TRAINING_LIMITS.locationMax, {
       message: `Como máximo ${TRAINING_LIMITS.locationMax} caracteres`,
     });
+    freeTextRule(path.location);
   });
 
   protected readonly submitting = computed(() => this.trainingForm().submitting());

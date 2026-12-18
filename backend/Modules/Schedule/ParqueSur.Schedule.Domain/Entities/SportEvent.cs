@@ -1,6 +1,7 @@
 using ParqueSur.Schedule.Contracts.Enums;
 using ParqueSur.Schedule.Domain.Constants;
 using ParqueSur.Schedule.Domain.Exceptions;
+using ParqueSur.Shared.Text;
 
 namespace ParqueSur.Schedule.Domain.Entities;
 
@@ -116,9 +117,9 @@ internal class SportEvent
 
     private static string ValidateTitle(string title)
     {
-        if (string.IsNullOrWhiteSpace(title))
+        title = TextRules.Label(title);
+        if (title.Length == 0)
             throw new SportEventTitleNullOrEmptyException(title);
-        title = title.Trim();
         if (title.Length < SportEventConstants.TitleMinLength)
             throw new SportEventTitleMinLengthException(title);
         if (title.Length > SportEventConstants.TitleMaxLength)

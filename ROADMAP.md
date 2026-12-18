@@ -1,5 +1,8 @@
 # Roadmap
 
+> **Histórico (septiembre de 2026)**: todo lo de este documento está hecho. El plan vigente está en `PENDING.md`, el
+> despliegue en `ROADMAP-DESPLIEGUE.md` y el estado para retomar el proyecto en `docs/handoff/README.md`.
+
 Próximos pasos, según las prioridades que marcó el club (encuesta de funcionalidades, 27/09/2026). La fase 1 (base de
 comunicación) empezó con las notificaciones en la app, ya implementadas.
 

@@ -3,6 +3,7 @@ using ParqueSur.Members.Domain.Constants;
 using ParqueSur.Members.Domain.Entities;
 using ParqueSur.Members.Domain.Exceptions;
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Exceptions;
 using static ParqueSur.Members.Domain.Tests.TestData;
 
 namespace ParqueSur.Members.Domain.Tests;
@@ -480,5 +481,14 @@ public class MembershipTests
         Assert.Same(member, found.Value.Member);
         Assert.Same(enrollment, found.Value.Enrollment);
         Assert.Null(membership.FindEnrollment(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void Reject_WithMarkupInTheReason_ThrowsAndStaysPending()
+    {
+        var membership = Pending();
+
+        Assert.Throws<MarkupNotAllowedException>(() => membership.Reject(Guid.NewGuid(), "Entra <a href=x>acá</a>", Now));
+        Assert.Equal(MembershipStatus.Pending, membership.Status);
     }
 }

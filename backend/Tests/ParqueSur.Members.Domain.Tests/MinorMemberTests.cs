@@ -104,4 +104,11 @@ public class MinorMemberTests
     public void AddMinor_NameTooShortOnceNormalized_Throws() =>
         // Los espacios de más no cuentan para el largo
         Assert.Throws<MinorFirstNameMinLengthException>(() => AddMinor(firstName: "  ab  "));
+
+    [Fact]
+    public void AddMinor_WithMarkupOrLinks_Throws()
+    {
+        Assert.Throws<MinorFirstNameInvalidCharactersException>(() => AddMinor(firstName: "<b>Juana</b>"));
+        Assert.Throws<MinorLastNameInvalidCharactersException>(() => AddMinor(lastName: "https://sitio.com"));
+    }
 }

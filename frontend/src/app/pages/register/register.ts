@@ -49,6 +49,7 @@ import {
   PHONE_NATIONAL_MAX,
   validatePhoneParts,
 } from '../../utils/phone';
+import { personNameRule } from '../../utils/safe-text';
 import { EMAIL_WITH_DOMAIN, PASSWORD_RULES, USER_LIMITS as L } from '../../utils/validation';
 
 type RegisterModel = Omit<RegisterRequest, 'birthDate' | 'gender' | 'phoneNumber' | 'unit'> & {
@@ -165,6 +166,7 @@ export class Register {
       required(path[key], { message: `Introduce ${label}` });
       minLength(path[key], L[key].min, { message: `Mínimo ${L[key].min} caracteres` });
       maxLength(path[key], L[key].max, { message: `Máximo ${L[key].max} caracteres` });
+      personNameRule(path[key]);
     }
 
     addressRules(path);

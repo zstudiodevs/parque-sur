@@ -1,4 +1,5 @@
 using ParqueSur.Shared.Enums;
+using ParqueSur.Shared.Text;
 using ParqueSur.Sports.Domain.Constants;
 using ParqueSur.Sports.Domain.Exceptions;
 
@@ -32,7 +33,7 @@ internal class Sport
 
     public void SetName(string name)
     {
-        name = name?.Trim() ?? string.Empty;
+        name = TextRules.Label(name);
         if (name.Length == 0)
             throw new SportNameNullOrEmptyException(name);
         if (name.Length < SportConstants.NameMinLength)

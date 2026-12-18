@@ -2,6 +2,7 @@ using ParqueSur.Schedule.Contracts.Enums;
 using ParqueSur.Schedule.Domain.Constants;
 using ParqueSur.Schedule.Domain.Entities;
 using ParqueSur.Schedule.Domain.Exceptions;
+using ParqueSur.Shared.Exceptions;
 
 namespace ParqueSur.Schedule.Domain.Tests;
 
@@ -156,4 +157,12 @@ public class SportEventTests
     [Fact]
     public void Respond_Started_Throws() =>
         Assert.Throws<SportEventAlreadyStartedException>(() => Create().Respond(Juana, CallupResponse.Confirmed, UserId, StartsAt));
+
+    [Fact]
+    public void Create_WithMarkupOrLinks_Throws()
+    {
+        Assert.Throws<MarkupNotAllowedException>(() => Create(title: "<b>Torneo</b>"));
+        Assert.Throws<LinkNotAllowedException>(() => Create(title: "Torneo sitio.com"));
+        Assert.Throws<MarkupNotAllowedException>(() => Create(description: "<p>Hola</p>"));
+    }
 }

@@ -27,6 +27,7 @@ import { toApiErrorMessage } from '../../utils/api-errors';
 import { provideSpanishDates, startOfToday, toIsoDate } from '../../utils/dates';
 import { DateMask } from '../../utils/date-mask';
 import { ageFrom } from '../../utils/membership';
+import { personNameRule } from '../../utils/safe-text';
 import { MEMBERSHIP_LIMITS, USER_LIMITS as L } from '../../utils/validation';
 
 export interface MinorDialogData {
@@ -95,6 +96,7 @@ export class MinorDialog {
       });
       minLength(path[key], L[key].min, { message: `Mínimo ${L[key].min} caracteres` });
       maxLength(path[key], L[key].max, { message: `Máximo ${L[key].max} caracteres` });
+      personNameRule(path[key]);
     }
 
     required(path.birthDate, { message: 'Introduce la fecha de nacimiento' });
